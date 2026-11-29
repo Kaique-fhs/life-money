@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { applyAction } from './actions';
+import { INFLUENCER, QUALIFICACOES } from '../config/careers';
+import { brl } from './money';
+import { startGame } from './year';
+import type { GameState } from './types';
+
+const ok = (s: GameState, a: Parameters<typeof applyAction>[1]): GameState => {
+  const r = applyAction(s, a);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+};
+const withJob = (s: GameState, extra: Partial<GameState['career']> = {}): GameState => ({
+  ...s, cash: brl(1000000), career: { ...s.career, current: 'professor', job: 'full', ...extra },
+});
+
+describe('applyAction', () => {
+  it('rejeita qualquer ação após gameOver', () => {
+    const s = { ...startGame('A', 'x', 1), gameOver: { reason: 'morte', age: 80 } } as GameState;
+    expect(applyAction(s, { type: 'END_YEAR' })).toEqual({ ok: false, error: 'O jogo terminou.' });
+    expect(applyAction(s, { type: 'BUY_CAR', tier: 'popular' })).toEqual({ ok: false, error: 'O jogo terminou.' });
+  });
+  it('rejeita compra sem saldo', () => {
+    expect(applyAction(startGame('A', 'x', 1), { type: 'DO_LEISURE', id: 'viagem_internacional' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
+  it('rejeita cursinho e bootcamp sem saldo, e vestibular duplicado', () => {
+    const s = startGame('A', 'x', 1);
+    expect(applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+    expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+    const r = applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: false, partTime: false }); if (!r.ok) throw 0;
+    expect(applyAction(r.state, { type: 'TAKE_VESTIBULAR', course: 'computacao', cursinho: false, partTime: false })).toEqual({ ok: false, error: 'Você já vai prestar vestibular este ano.' });
+  });
+  it('não aceita emprego de professor sem formação', () => {
+    expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_JOB', career: 'professor' })).toEqual({ ok: false, error: 'Você precisa se formar antes.' });
+  });
+  it('emprego sem formação gera salário no ano seguinte', () => {
+    const r = applyAction(startGame('A', 'x', 1), { type: 'TAKE_JOB', career: 'sem_formacao' }); if (!r.ok) throw 0;
+    const next = applyAction({ ...r.state, cash: brl(5000) }, { type: 'END_YEAR' }); if (!next.ok) throw 0;
+    expect(next.state.currentYear[0].label).toBe('Salário líquido (Sem formação)');
+    expect(next.state.currentYear[0].amount).toBeGreaterThan(0);
+  });
+  it('medicina não permite meio período', () => {
+    expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_VESTIBULAR', course: 'medicina', cursinho: false, partTime: true }))
+      .toEqual({ ok: false, error: 'Este curso não permite estudar e trabalhar.' });
+  });
+  it('matrícula particular começa no ano seguinte', () => {
+    const r = applyAction(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: true, partTime: false }); if (!r.ok) throw 0;
+    expect(r.state.career.pendingStudy).toMatchObject({ courseId: 'licenciatura', mode: 'particular', fies: true, yearsTotal: 4 });
+  });
+
+  it('QUIT_JOB zera o emprego e mantém a carreira', () => {
+    const s = ok(withJob(startGame('A', 'x', 1)), { type: 'QUIT_JOB' });
+    expect(s.career.job).toBe('none');
+    expect(s.career.current).toBe('professor');
+  });
+  it('TAKE_JOB zera a experiência ao trocar de carreira e mantém na mesma', () => {
+    const base = withJob(startGame('A', 'x', 1), { experience: 5, graduated: ['licenciatura'] });
+    expect(ok(base, { type: 'TAKE_JOB', career: 'professor' }).career.experience).toBe(5);
+    const t = ok(base, { type: 'TAKE_JOB', career: 'sem_formacao' });
+    expect(t.career).toMatchObject({ current: 'sem_formacao', experience: 0, job: 'full' });
+  });
+  it('TAKE_JOB bloqueado em estudo integral', () => {
+    const s = ok(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false });
+    expect(applyAction(s, { type: 'TAKE_JOB', career: 'sem_formacao' })).toEqual({ ok: false, error: 'Você está estudando em tempo integral.' });
+  });
+  it('TAKE_JOB durante estudo em meio período grava job part', () => {
+    const base = startGame('A', 'x', 1);
+    const study = { courseId: 'licenciatura' as const, mode: 'particular' as const, fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 };
+    const emCurso = ok({ ...base, career: { ...base.career, study } }, { type: 'TAKE_JOB', career: 'sem_formacao' });
+    expect(emCurso.career).toMatchObject({ current: 'sem_formacao', job: 'part' });
+    const pendente = ok({ ...base, career: { ...base.career, pendingStudy: study } }, { type: 'TAKE_JOB', career: 'sem_formacao' });
+    expect(pendente.career.job).toBe('part');
+  });
+  it('ENROLL_PRIVATE de medicina em meio período é recusado', () => {
+    expect(applyAction(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'medicina', fies: false, partTime: true }))
+      .toEqual({ ok: false, error: 'Este curso não permite estudar e trabalhar.' });
+  });
+  it('programador aceita bootcamp formado', () => {
+    const s = withJob(startGame('A', 'x', 1), { graduated: ['bootcamp'] });
+    expect(ok(s, { type: 'TAKE_JOB', career: 'programador' }).career.current).toBe('programador');
+  });
+  it('FIES no bootcamp é recusado e bootcamp cobra o custo na hora', () => {
+    const s = { ...startGame('A', 'x', 1), cash: brl(100000) };
+    expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: true, partTime: false })).toEqual({ ok: false, error: 'O FIES não financia este curso.' });
+    const r = ok(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false });
+    expect(r.cash).toBe(s.cash - 1500000);
+    expect(r.currentYear.at(-1)).toEqual({ label: 'Bootcamp de programação', amount: -1500000 });
+    expect(r.career.pendingStudy).toMatchObject({ courseId: 'bootcamp', yearsTotal: 1 });
+  });
+  it('recusa matrícula com curso em andamento', () => {
+    const s = ok(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false });
+    expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'computacao', fies: false, partTime: false })).toEqual({ ok: false, error: 'Você já tem um curso em andamento.' });
+    expect(applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'computacao', cursinho: false, partTime: false })).toEqual({ ok: false, error: 'Você já tem um curso em andamento.' });
+  });
+  it('cursinho cobra na hora e grava o vestibular', () => {
+    const s = { ...startGame('A', 'x', 1), cash: brl(100000) };
+    const r = ok(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: true });
+    expect(r.cash).toBe(s.cash - 600000);
+    expect(r.currentYear.at(-1)).toEqual({ label: 'Cursinho', amount: -600000 });
+    expect(r.career.pendingVestibular).toEqual({ courseId: 'licenciatura', cursinho: true, partTime: true });
+  });
+  it('qualificação exige carreira em tempo integral', () => {
+    expect(applyAction({ ...startGame('A', 'x', 1), cash: brl(100000) }, { type: 'BUY_QUALIFICATION', id: 'mba' }))
+      .toEqual({ ok: false, error: 'Você precisa estar trabalhando na sua carreira.' });
+  });
+  it('curso online aplica o bônus na hora e atualiza o rngState', () => {
+    const s = withJob(startGame('A', 'x', 1));
+    const r = ok(s, { type: 'BUY_QUALIFICATION', id: 'curso_online' });
+    const [min, max] = QUALIFICACOES.curso_online.bonus;
+    expect(r.career.qualificationBonus).toBeGreaterThanOrEqual(min);
+    expect(r.career.qualificationBonus).toBeLessThanOrEqual(max);
+    expect(r.career.qualificationsInProgress).toEqual([]);
+    expect(r.rngState).not.toBe(s.rngState);
+    expect(r.cash).toBe(s.cash - QUALIFICACOES.curso_online.custo);
+    expect(r.currentYear.at(-1)).toEqual({ label: 'Curso: Curso online', amount: -QUALIFICACOES.curso_online.custo });
+  });
+  it('pós entra em andamento com yearsLeft', () => {
+    const r = ok(withJob(startGame('A', 'x', 1)), { type: 'BUY_QUALIFICATION', id: 'pos' });
+    expect(r.career.qualificationBonus).toBe(0);
+    expect(r.career.qualificationsInProgress).toHaveLength(1);
+    expect(r.career.qualificationsInProgress[0]).toMatchObject({ id: 'pos', yearsLeft: 2 });
+    expect(r.currentYear.at(-1)?.label).toBe('Curso: Pós-graduação');
+  });
+  it('qualificação sem saldo é recusada', () => {
+    const s = { ...withJob(startGame('A', 'x', 1)), cash: 0 };
+    expect(applyAction(s, { type: 'BUY_QUALIFICATION', id: 'mba' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
+  it('equipamento de influenciador sobe até o máximo', () => {
+    let s = withJob(startGame('A', 'x', 1));
+    for (let i = 0; i < INFLUENCER.equipamentoMax; i++) s = ok(s, { type: 'BUY_INFLUENCER_GEAR' });
+    expect(s.career.influencer.equipment).toBe(INFLUENCER.equipamentoMax);
+    expect(s.currentYear.at(-1)?.label).toBe('Equipamento de influenciador');
+    expect(applyAction(s, { type: 'BUY_INFLUENCER_GEAR' })).toEqual({ ok: false, error: 'Equipamento já está no máximo.' });
+  });
+  it('equipamento sem saldo é recusado', () => {
+    expect(applyAction({ ...startGame('A', 'x', 1), cash: 0 }, { type: 'BUY_INFLUENCER_GEAR' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
+  it('não muta o estado de entrada', () => {
+    const s = withJob(startGame('A', 'x', 1));
+    const snap = JSON.stringify(s);
+    ok(s, { type: 'BUY_QUALIFICATION', id: 'curso_online' });
+    ok(s, { type: 'QUIT_JOB' });
+    ok(s, { type: 'BUY_INFLUENCER_GEAR' });
+    expect(JSON.stringify(s)).toBe(snap);
+  });
+  it('delega moradia, carro, lazer e assinatura', () => {
+    let s: GameState = { ...startGame('A', 'x', 1), cash: brl(1000000) };
+    s = ok(s, { type: 'SET_HOUSING', housing: { kind: 'aluguel', tier: 'padrao' } });
+    s = ok(s, { type: 'BUY_CAR', tier: 'popular' });
+    s = ok(s, { type: 'SELL_CAR' });
+    s = ok(s, { type: 'DO_LEISURE', id: 'restaurantes' });
+    s = ok(s, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
+    s = ok(s, { type: 'BUY_HOUSE', tier: 'economica' });
+    expect(s.housing.kind).toBe('propria');
+  });
+});

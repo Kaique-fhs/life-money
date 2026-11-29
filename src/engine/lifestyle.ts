@@ -1,0 +1,99 @@
+import {
+  ALUGUEL_MENSAL, ASSINATURAS, CARRO_CUSTO_ANUAL_FRACAO, CARRO_DEPRECIACAO, CARRO_PRECO, CASA_CUSTO_ANUAL_FRACAO,
+  CASA_PRECO, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
+} from '../config/lifestyle';
+import { courseName, tuitionThisYear } from './careers';
+import { applyRate, type Cents } from './money';
+import { price } from './state';
+import type { CarTier, GameState, LeisureId, LedgerLine, SubscriptionId, Tier4 } from './types';
+
+export type Result = { ok: true; state: GameState } | { ok: false; error: string };
+export const insufficientFunds = 'Saldo insuficiente.';
+
+const NOME_CARRO: Record<CarTier, string> = { popular: 'popular', medio: 'médio', luxo: 'de luxo' };
+const NOME_CASA: Record<Tier4, string> = { economica: 'econômica', padrao: 'padrão', premium: 'premium', luxo: 'de luxo' };
+
+const fail = (error: string): Result => ({ ok: false, error });
+const post = (s: GameState, lines: LedgerLine[], patch: Partial<GameState>): Result => ({
+  ok: true,
+  state: {
+    ...s,
+    ...patch,
+    cash: s.cash + lines.reduce((sum, l) => sum + l.amount, 0),
+    currentYear: [...s.currentYear, ...lines],
+  },
+});
+
+export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result {
+  if (s.housing.kind === 'propria') return fail('Você mora na sua casa própria.');
+  return { ok: true, state: { ...s, housing: h } };
+}
+
+export function buyHouse(s: GameState, tier: Tier4): Result {
+  if (s.housing.kind === 'propria') return fail('Você já tem casa própria.');
+  const cost = price(CASA_PRECO[tier], s);
+  if (s.cash < cost) return fail(insufficientFunds);
+  return post(s, [{ label: `Compra: casa ${NOME_CASA[tier]}`, amount: -cost }], { housing: { kind: 'propria', tier, value: cost } });
+}
+
+export function buyCar(s: GameState, tier: CarTier): Result {
+  const cost = price(CARRO_PRECO[tier], s);
+  const sale = s.car ? s.car.value : 0;
+  if (s.cash + sale < cost) return fail(insufficientFunds);
+  const lines: LedgerLine[] = [];
+  if (s.car) lines.push({ label: 'Venda: carro', amount: sale });
+  lines.push({ label: `Compra: carro ${NOME_CARRO[tier]}`, amount: -cost });
+  return post(s, lines, { car: { tier, value: cost } });
+}
+
+export function sellCar(s: GameState): Result {
+  if (!s.car) return fail('Você não tem carro.');
+  return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null });
+}
+
+export function doLeisure(s: GameState, id: LeisureId): Result {
+  if (s.leisureThisYear.includes(id)) return fail('Você já fez isso este ano.');
+  const cost = price(LAZER[id].custo, s);
+  if (s.cash < cost) return fail(insufficientFunds);
+  return post(s, [{ label: `Lazer: ${LAZER[id].nome}`, amount: -cost }], { leisureThisYear: [...s.leisureThisYear, id] });
+}
+
+export function toggleSubscription(s: GameState, id: SubscriptionId): Result {
+  if (s.subscriptions[id]) return { ok: true, state: { ...s, subscriptions: { ...s.subscriptions, [id]: false } } };
+  const cost = price(ASSINATURAS[id].custoAnual, s);
+  if (s.cash < cost) return fail(insufficientFunds);
+  return post(s, [{ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -cost }], { subscriptions: { ...s.subscriptions, [id]: true } });
+}
+
+export function annualCostLines(s: GameState, netIncome: Cents): LedgerLine[] {
+  const lines: LedgerLine[] = [];
+  const h = s.housing;
+  const withParents = h.kind === 'pais';
+  lines.push({
+    label: 'Custo de vida',
+    amount: -(withParents ? applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA) : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
+  });
+  if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -price(ALUGUEL_MENSAL[h.tier] * 12, s) });
+  // Proporcional ao valor do bem, que já está em reais do momento: não passa por price().
+  if (h.kind === 'propria') lines.push({ label: 'Condomínio e IPTU', amount: -applyRate(h.value, CASA_CUSTO_ANUAL_FRACAO) });
+  if (s.car) lines.push({ label: 'Custos do carro', amount: -applyRate(s.car.value, CARRO_CUSTO_ANUAL_FRACAO) });
+  else if (!withParents) lines.push({ label: 'Transporte público', amount: -price(TRANSPORTE_PUBLICO_MENSAL * 12, s) });
+  (Object.keys(ASSINATURAS) as SubscriptionId[]).forEach((id) => {
+    if (s.subscriptions[id]) lines.push({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) });
+  });
+  const st = s.career.study;
+  if (st && st.mode === 'particular' && !st.fies) lines.push({ label: `Mensalidade: ${courseName(st.courseId)}`, amount: -tuitionThisYear(s) });
+  return lines.filter((l) => l.amount !== 0);
+}
+
+// Custo mensal total de sair da casa dos pais para um aluguel: aluguel + custo de vida sozinho
+// + transporte público (só quem não tem carro).
+export function moveOutMonthlyCost(s: GameState, tier: Tier4): Cents {
+  const transporte = s.car ? 0 : TRANSPORTE_PUBLICO_MENSAL;
+  return price(ALUGUEL_MENSAL[tier] + CUSTO_VIDA_SOZINHO_MENSAL + transporte, s);
+}
+
+export function depreciateCar(s: GameState): GameState {
+  if (!s.car) return s;
+  return { ...s, car: { ...s.car, value: Math.round(s.car.value * (1 - CARRO_DEPRECIACAO)) } };
+}

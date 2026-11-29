@@ -1,0 +1,95 @@
+import {
+  ALUGUEL, ENVELHECIMENTO, ESTRESSE_PARCELAS, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
+  IDADE_CARRO, IDADE_PAIS_PENALIDADE, MORTE, SAUDE_BAIXA, SAUDE_LAZER, SAUDE_MAX, SAUDE_MIN, SEM_CARRO, SEM_LAZER, SEM_MORADIA,
+} from '../config/wellbeing';
+import { ASSINATURAS, EXTRA_CARRO, EXTRA_CASA_PROPRIA, LAZER } from '../config/lifestyle';
+import type { Cents } from './money';
+import type { Rng } from './rng';
+import type { GameState, LeisureId, ScoreLine, SubscriptionId } from './types';
+
+const LEISURE_IDS = Object.keys(LAZER) as LeisureId[];
+const SUBSCRIPTION_IDS = Object.keys(ASSINATURAS) as SubscriptionId[];
+
+const CAR_LABEL = { popular: 'Carro popular', medio: 'Carro médio', luxo: 'Carro de luxo' } as const;
+const HOUSE_LABEL = { economica: 'Casa própria econômica', padrao: 'Casa própria padrão', premium: 'Casa própria premium', luxo: 'Casa própria de luxo' } as const;
+
+// Retorno decrescente: cada ano seguido no mesmo extra rende 1 ponto a menos, no mínimo 1.
+export function extraBonus(base: number, streak: number): number {
+  return base <= 0 ? 0 : Math.max(1, base - streak);
+}
+
+export function clampHappiness(n: number): number {
+  return Math.min(FELICIDADE_MAX, Math.max(FELICIDADE_MIN, n));
+}
+
+export function clampHealth(n: number): number {
+  return Math.min(SAUDE_MAX, Math.max(SAUDE_MIN, n));
+}
+
+export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNetIncome: Cents): ScoreLine[] {
+  const lines: ScoreLine[] = [];
+  const streak = (key: string): number => s.streaks[key] ?? 0;
+
+  if (s.age >= IDADE_CARRO && !s.car) lines.push({ label: 'Sem carro', delta: SEM_CARRO });
+  if (s.housing.kind === 'aluguel') lines.push({ label: 'Mora de aluguel', delta: ALUGUEL });
+  else if (s.housing.kind === 'pais' && s.age >= IDADE_PAIS_PENALIDADE) lines.push({ label: 'Mora com os pais', delta: SEM_MORADIA });
+
+  if (s.leisureThisYear.length === 0) lines.push({ label: 'Sem lazer no ano', delta: SEM_LAZER });
+  else {
+    for (const id of LEISURE_IDS) {
+      if (s.leisureThisYear.includes(id)) lines.push({ label: LAZER[id].nome, delta: extraBonus(LAZER[id].felicidade, streak(`leisure:${id}`)) });
+    }
+  }
+
+  if (s.car) {
+    const base = EXTRA_CARRO[s.car.tier];
+    if (base > 0) lines.push({ label: CAR_LABEL[s.car.tier], delta: extraBonus(base, streak(`car:${s.car.tier}`)) });
+  }
+  if (s.housing.kind === 'propria') {
+    const base = EXTRA_CASA_PROPRIA[s.housing.tier];
+    if (base > 0) lines.push({ label: HOUSE_LABEL[s.housing.tier], delta: extraBonus(base, streak(`house:${s.housing.tier}`)) });
+  }
+
+  for (const id of SUBSCRIPTION_IDS) {
+    if (s.subscriptions[id]) lines.push({ label: ASSINATURAS[id].nome, delta: extraBonus(ASSINATURAS[id].felicidade, streak(`sub:${id}`)) });
+  }
+
+  const low = SAUDE_BAIXA.find((f) => s.health < f.abaixo);
+  if (low) lines.push({ label: 'Saúde baixa', delta: low.delta });
+  if (annualDebtPayments > ESTRESSE_PARCELAS.fracao * annualNetIncome) {
+    lines.push({ label: 'Parcelas acima de 30% da renda', delta: ESTRESSE_PARCELAS.delta });
+  }
+  if (s.cash < 0) lines.push({ label: 'Conta no negativo', delta: ESTRESSE_SALDO_NEGATIVO });
+  return lines;
+}
+
+export function previewHappiness(s: GameState, annualDebtPayments: Cents, annualNetIncome: Cents): number {
+  const sum = happinessLines(s, annualDebtPayments, annualNetIncome).reduce((acc, l) => acc + l.delta, 0);
+  return clampHappiness(s.happiness + sum);
+}
+
+export function healthLines(s: GameState, rng: Rng): { lines: ScoreLine[]; medicalCost: Cents } {
+  const aging = ENVELHECIMENTO.find((f) => s.age <= f.ate) ?? ENVELHECIMENTO[ENVELHECIMENTO.length - 1];
+  const lines: ScoreLine[] = [{ label: 'Idade', delta: aging.delta }];
+  if (s.subscriptions.academia) lines.push({ label: 'Academia', delta: ASSINATURAS.academia.saude });
+  if (s.leisureThisYear.length > 0) lines.push({ label: 'Lazer', delta: SAUDE_LAZER });
+  const medicalCost = s.health < GASTO_MEDICO.abaixo ? Math.round(rng.uniform(GASTO_MEDICO.min, GASTO_MEDICO.max) * s.priceIndex) : 0;
+  return { lines, medicalCost };
+}
+
+export function naturalDeathChance(age: number, health: number): number {
+  if (age < MORTE.idadeInicio) return 0;
+  const p = MORTE.base * 2 ** ((age - MORTE.idadeInicio) / MORTE.dobraACada) * (1.5 - health / 100);
+  return Math.min(1, Math.max(0, p));
+}
+
+export function nextStreaks(s: GameState): Record<string, number> {
+  const keys: string[] = [];
+  if (s.car) keys.push(`car:${s.car.tier}`);
+  if (s.housing.kind === 'propria') keys.push(`house:${s.housing.tier}`);
+  for (const id of SUBSCRIPTION_IDS) if (s.subscriptions[id]) keys.push(`sub:${id}`);
+  for (const id of s.leisureThisYear) keys.push(`leisure:${id}`);
+  const next: Record<string, number> = {};
+  for (const k of keys) next[k] = (s.streaks[k] ?? 0) + 1;
+  return next;
+}

@@ -1,0 +1,57 @@
+import type { Cents } from './money';
+
+export type CareerId = 'sem_formacao' | 'professor' | 'medico' | 'programador' | 'influenciador';
+export type CourseId = 'licenciatura' | 'computacao' | 'medicina' | 'bootcamp';
+export type QualificationId = 'curso_online' | 'pos' | 'mba';
+export type Tier4 = 'economica' | 'padrao' | 'premium' | 'luxo';
+export type CarTier = 'popular' | 'medio' | 'luxo';
+export type LeisureId = 'restaurantes' | 'viagem_nacional' | 'viagem_internacional';
+export type SubscriptionId = 'academia' | 'streaming' | 'delivery' | 'clube';
+export type Housing = { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 } | { kind: 'propria'; tier: Tier4; value: Cents };
+export interface Study { courseId: CourseId; mode: 'publica' | 'particular'; fies: boolean; partTime: boolean; yearsDone: number; yearsTotal: number }
+export interface Debt { id: string; kind: 'fies'; label: string; principal: Cents; annualRate: number; yearsLeft: number; annualPayment: Cents; carencia: boolean }
+export interface LedgerLine { label: string; amount: Cents }      // + entrada, − saída
+export interface ScoreLine { label: string; delta: number }
+export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
+export interface LogEntry { age: number; text: string }
+export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
+export interface GameState {
+  version: 1;
+  rngState: number;
+  player: { name: string; avatar: string };
+  age: number;
+  year: number;                // 1 no primeiro ano
+  cash: Cents;
+  happiness: number;           // 0..200
+  health: number;              // 0..100
+  priceIndex: number;          // 1 no início
+  demand: number;              // fator de demanda do ano (0,9..1,1)
+  burnoutStreak: number;
+  burnoutPenalty: boolean;     // salário −30% neste ano
+  career: {
+    current: CareerId | null;  // carreira em que trabalha
+    job: 'none' | 'full' | 'part';
+    experience: number;        // anos na carreira atual
+    bootcamp: boolean;         // programador formado por bootcamp
+    residencyYearsLeft: number;
+    graduated: CourseId[];
+    study: Study | null;
+    pendingStudy: Study | null;              // matrícula aprovada que começa no próximo ano
+    pendingVestibular: { courseId: CourseId; cursinho: boolean; partTime: boolean } | null;
+    qualificationBonus: number;              // soma dos bônus (0,05 = +5%)
+    qualificationsInProgress: { id: QualificationId; yearsLeft: number; bonus: number }[];
+    influencer: { equipment: number; viralMultiplier: number };
+  };
+  housing: Housing;
+  car: { tier: CarTier; value: Cents } | null;
+  subscriptions: Record<SubscriptionId, boolean>;
+  leisureThisYear: LeisureId[];
+  streaks: Record<string, number>;   // anos seguidos de cada extra (chave: 'car:medio', 'house:premium', 'sub:academia', 'leisure:viagem_nacional')
+  debts: Debt[];
+  currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
+  log: LogEntry[];
+  lastReport: YearReport | null;
+  peakNetWorth: Cents;
+  fiAge: number | null;              // sempre null no Plano 1 (Plano 3 preenche)
+  gameOver: { reason: GameOverReason; age: number } | null;
+}
