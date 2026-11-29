@@ -71,7 +71,7 @@ export function annualCostLines(s: GameState, netIncome: Cents): LedgerLine[] {
   const withParents = h.kind === 'pais';
   lines.push({
     label: 'Custo de vida',
-    amount: -(withParents ? applyRate(netIncome, CUSTO_VIDA_PAIS_FRACAO_RENDA) : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
+    amount: -(withParents ? applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA) : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
   });
   if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -price(ALUGUEL_MENSAL[h.tier] * 12, s) });
   // Proporcional ao valor do bem, que já está em reais do momento: não passa por price().

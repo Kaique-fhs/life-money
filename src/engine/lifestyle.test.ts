@@ -64,6 +64,9 @@ describe('estilo de vida', () => {
     expect(annualCostLines(newGame('A', 'x', 1), 0)).toEqual([]);
     expect(annualCostLines(newGame('A', 'x', 1), brl(20000))).toEqual([{ label: 'Custo de vida', amount: -200000 }]);
   });
+  it('renda negativa morando com os pais não gera custo de vida positivo', () => {
+    expect(annualCostLines(newGame('A', 'x', 1), -brl(1000))).toEqual([]);
+  });
   it('custos de quem aluga, tem carro e academia', () => {
     const s = { ...rich(), housing: { kind: 'aluguel', tier: 'economica' }, car: { tier: 'popular', value: 7500000 }, subscriptions: { academia: true, streaming: false, delivery: false, clube: false } } as GameState;
     expect(annualCostLines(s, brl(50000))).toEqual([

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { brl } from './money';
+import { brl, compound } from './money';
 import { newGame } from './state';
 import type { GameState } from './types';
-import { annualDebtPayments, endYear, openYear, startGame } from './year';
+import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
 
 describe('ciclo do ano', () => {
   it('primeiro ano aos 18 sem renda não gera dívida', () => {
@@ -58,6 +58,30 @@ describe('ciclo do ano', () => {
     const a = endYear({ ...startGame('A', 'x', 5), cash: brl(5000) });
     const b = endYear({ ...startGame('A', 'x', 5), cash: brl(5000) });
     expect(a).toEqual(b);
+  });
+  it('creditLimit é metade da renda líquida do ano dividida por 12; sem renda é 0', () => {
+    const base = startGame('Ana', '👩', 99);
+    expect(creditLimit(base)).toBe(0);
+    const comRenda = { ...base, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(60000) }] };
+    expect(creditLimit(comRenda)).toBe(brl(2500));
+  });
+  it('juros do cheque especial são lançados sobre a conta negativa', () => {
+    const s = endYear({ ...startGame('Ana', '👩', 99), cash: -brl(1000) });
+    const esperado = -Math.round(brl(1000) * compound(0.08, 12));
+    expect(s.lastReport!.money).toContainEqual({ label: 'Juros do cheque especial', amount: esperado });
+  });
+  it('venda forçada da casa a 80% vira aluguel econômico e evita a falência', () => {
+    const base = startGame('Ana', '👩', 99);
+    const valor = brl(300000);
+    const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor } });
+    expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(valor * 0.8) });
+    expect(s.housing).toEqual({ kind: 'aluguel', tier: 'economica' });
+    expect(s.gameOver).toBeNull();
+  });
+  it('peakNetWorth sobe com o patrimônio e nunca desce', () => {
+    const base = startGame('Ana', '👩', 99);
+    expect(endYear({ ...base, cash: brl(50000) }).peakNetWorth).toBe(brl(50000));
+    expect(endYear({ ...base, cash: brl(50000), peakNetWorth: brl(900000) }).peakNetWorth).toBe(brl(900000));
   });
   it('FIES entra na carência e não sai da conta', () => {
     const study = { courseId: 'computacao', mode: 'particular', fies: true, partTime: false, yearsDone: 0, yearsTotal: 4 } as const;

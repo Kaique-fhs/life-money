@@ -5,6 +5,7 @@ import {
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
+import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
 import { annuityPayment, compound, type Cents } from './money';
 import { rngFrom } from './rng';
@@ -29,6 +30,11 @@ export function incomeOfYear(s: GameState): Cents {
     (l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')),
   );
   return line ? line.amount : 0;
+}
+
+// Limite do cheque especial: fração da renda líquida mensal do ano (0 sem renda). Usado no fechamento e na UI.
+export function creditLimit(s: GameState): Cents {
+  return Math.round((CHEQUE_ESPECIAL_LIMITE_FRACAO * incomeOfYear(s)) / 12);
 }
 
 export function startGame(name: string, avatar: string, seed: number): GameState {
@@ -112,7 +118,7 @@ export function endYear(s: GameState): GameState {
   if (st.cash < 0) post('Juros do cheque especial', -Math.round(-st.cash * compound(CHEQUE_ESPECIAL_JUROS_MES, 12)));
 
   // 4. Limite e venda forçada
-  const limite = Math.round((CHEQUE_ESPECIAL_LIMITE_FRACAO * renda) / 12);
+  const limite = creditLimit(s);
   if (st.cash < -limite && st.car) {
     post('Venda forçada: carro', st.car.value);
     st.car = null;
@@ -128,7 +134,7 @@ export function endYear(s: GameState): GameState {
 
   // 6. Esgotamento
   if (!over) {
-    if (st.happiness < 50) {
+    if (st.happiness < FELICIDADE_MINIMA_ANO) {
       st.burnoutStreak += 1;
       if (st.burnoutStreak >= 2) over = 'esgotamento';
       else {

@@ -1,6 +1,7 @@
 import type { Cents } from '../engine/money';
 
-// Valores iniciais (tabelas 2026), em centavos.
+// Valores iniciais, em centavos. As faixas de INSS e IR são da tabela 2025, usadas como valor inicial
+// (o salário mínimo em economy.ts já é o de 2026); atualizar junto com os testes de borda.
 export const INSS_FAIXAS: { ate: Cents; aliq: number }[] = [
   { ate: 151800, aliq: 0.075 },
   { ate: 279388, aliq: 0.09 },
