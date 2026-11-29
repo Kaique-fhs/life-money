@@ -3,6 +3,7 @@ import { BOOTCAMP_CUSTO, CURSINHO_BONUS, CURSINHO_CUSTO, CURSOS } from '../../..
 import { courseName, vestibularChance } from '../../../engine/careers';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
+import { incomeOfYear } from '../../../engine/year';
 import type { CourseId } from '../../../engine/types';
 import { useGame } from '../../GameContext';
 
@@ -14,6 +15,8 @@ export function CartaoCurso({ course }: { course: CourseId }) {
   if (!state) return null;
   const c = CURSOS[course];
   const bootcamp = course === 'bootcamp';
+  const mensalidadeAnual = price(c.mensalidade * 12, state);
+  const renda = incomeOfYear(state);
   const anos = partTime && c.anosMeioPeriodo !== null ? c.anosMeioPeriodo : c.anos;
   return (
     <div>
@@ -22,6 +25,14 @@ export function CartaoCurso({ course }: { course: CourseId }) {
           ? `${courseName(course)} · ${anos} ano · ${formatBRL(price(BOOTCAMP_CUSTO, state))} à vista`
           : `${courseName(course)} · ${anos} anos · particular ${formatBRL(price(c.mensalidade, state))}/mês · vestibular ${Math.round(vestibularChance(course, cursinho) * 100)}% de chance`}
       </p>
+      {!bootcamp && (
+        <p>{`Mensalidade anual: ${formatBRL(mensalidadeAnual)} (sem FIES, sai da conta todo ano do curso).`}</p>
+      )}
+      {!bootcamp && !fies && mensalidadeAnual > renda && (
+        <p role="status" className="neg">
+          {`Atenção: a mensalidade anual de ${formatBRL(mensalidadeAnual)} é maior que a sua renda líquida anual (${formatBRL(renda)}). A conta pode ficar negativa e levar à falência.`}
+        </p>
+      )}
       {!bootcamp && (
         <label>
           <input type="checkbox" checked={cursinho} onChange={(e) => setCursinho(e.target.checked)} />

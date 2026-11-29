@@ -1,7 +1,9 @@
 import { ALUGUEL_MENSAL, CASA_PRECO, EXTRA_CASA_PROPRIA } from '../../../config/lifestyle';
 import { ALUGUEL, IDADE_PAIS_PENALIDADE, SEM_MORADIA } from '../../../config/wellbeing';
 import { formatBRL } from '../../../engine/money';
+import { moveOutMonthlyCost } from '../../../engine/lifestyle';
 import { price } from '../../../engine/state';
+import { creditLimit } from '../../../engine/year';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
 import { menos, NOME_TIER, TIERS } from './textos';
@@ -20,6 +22,7 @@ export function Moradia() {
       regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria é paga à vista e rende felicidade.`}
     >
       <p><strong>{atual}</strong></p>
+      <p>{`Limite do cheque especial neste ano: ${formatBRL(creditLimit(state))}. Se a conta passar disso no fim do ano, você vai à falência.`}</p>
       <ul className="lista">
         <li>
           <span>{`Morar com os pais · R$ 0 · ${menos(SEM_MORADIA)} de felicidade/ano a partir dos ${IDADE_PAIS_PENALIDADE}`}</span>
@@ -27,7 +30,7 @@ export function Moradia() {
         </li>
         {TIERS.map((tier) => (
           <li key={`a-${tier}`}>
-            <span>{`Aluguel ${NOME_TIER[tier]} · ${formatBRL(price(ALUGUEL_MENSAL[tier], state))}/mês · ${menos(ALUGUEL)} de felicidade/ano`}</span>
+            <span>{`Aluguel ${NOME_TIER[tier]} · ${formatBRL(price(ALUGUEL_MENSAL[tier], state))}/mês · ${menos(ALUGUEL)} de felicidade/ano · saindo da casa dos pais custa ${formatBRL(moveOutMonthlyCost(state, tier))}/mês no total (aluguel + custo de vida + transporte)`}</span>
             <button type="button" className="btn" onClick={() => dispatch({ type: 'SET_HOUSING', housing: { kind: 'aluguel', tier } })}>{`Alugar ${NOME_TIER[tier]}`}</button>
           </li>
         ))}

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { annualDebtPayments, incomeOfYear } from '../../engine/year';
+import { FELICIDADE_MINIMA_ANO } from '../../config/wellbeing';
+import { formatBRL } from '../../engine/money';
+import { annualDebtPayments, creditLimit, incomeOfYear } from '../../engine/year';
 import { previewHappiness } from '../../engine/wellbeing';
 import { Card } from '../components/Card';
 import { Money } from '../components/Money';
@@ -7,7 +9,6 @@ import { useGame } from '../GameContext';
 import { ExtratoAno } from './ExtratoAno';
 
 const DIARIO_MAX = 30;
-const FELICIDADE_ALERTA = 50;
 
 export function Resumo() {
   const { state, dispatch } = useGame();
@@ -15,6 +16,7 @@ export function Resumo() {
   if (!state) return null;
 
   const previa = previewHappiness(state, annualDebtPayments(state), incomeOfYear(state));
+  const limite = creditLimit(state);
   const diario = state.log.slice(-DIARIO_MAX).reverse();
 
   const fimDoAno = () => {
@@ -33,7 +35,14 @@ export function Resumo() {
       <Card title="Prévia do fim do ano">
         <p>Felicidade prevista: <span className="num">{previa}</span></p>
         <p>Saldo atual: <Money value={state.cash} /></p>
-        {previa < FELICIDADE_ALERTA && (
+        <p>Limite do cheque especial: <span className="num">{formatBRL(limite)}</span></p>
+        {state.cash < -limite && (
+          <p role="status" className="neg">Risco de falência: sua conta passou do limite do cheque especial. Venda bens ou corte gastos antes de fechar o ano.</p>
+        )}
+        {state.cash < 0 && state.cash >= -limite && (
+          <p role="status" className="neg">Conta negativa: você pagará juros do cheque especial (~152% ao ano).</p>
+        )}
+        {previa < FELICIDADE_MINIMA_ANO && (
           <p role="status" className="neg">Sua felicidade vai ficar abaixo de 50. Faça algum lazer ou cuide das necessidades.</p>
         )}
       </Card>

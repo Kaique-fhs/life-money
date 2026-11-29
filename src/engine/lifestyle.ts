@@ -86,6 +86,13 @@ export function annualCostLines(s: GameState, netIncome: Cents): LedgerLine[] {
   return lines.filter((l) => l.amount !== 0);
 }
 
+// Custo mensal total de sair da casa dos pais para um aluguel: aluguel + custo de vida sozinho
+// + transporte público (só quem não tem carro).
+export function moveOutMonthlyCost(s: GameState, tier: Tier4): Cents {
+  const transporte = s.car ? 0 : TRANSPORTE_PUBLICO_MENSAL;
+  return price(ALUGUEL_MENSAL[tier] + CUSTO_VIDA_SOZINHO_MENSAL + transporte, s);
+}
+
 export function depreciateCar(s: GameState): GameState {
   if (!s.car) return s;
   return { ...s, car: { ...s.car, value: Math.round(s.car.value * (1 - CARRO_DEPRECIACAO)) } };

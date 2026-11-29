@@ -61,3 +61,36 @@ it('Vida abre as carreiras num modal', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Ver carreiras' }));
   expect(screen.getByRole('dialog', { name: 'Carreiras' })).toBeInTheDocument();
 });
+
+it('aluguel mostra o custo mensal total de sair da casa dos pais', () => {
+  renderWithGame(<Vida />, startGame('Ana', '👩', 1));
+  // 1.200 de aluguel + 1.500 de custo de vida + 250 de transporte público
+  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent('R$ 2.950,00/mês no total');
+});
+
+it('com carro o custo total de sair não inclui transporte público', () => {
+  const s = startGame('Ana', '👩', 1);
+  renderWithGame(<Vida />, { ...s, car: { tier: 'popular', value: 7500000 } });
+  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent('R$ 2.700,00/mês no total');
+});
+
+it('Vida mostra o limite do cheque especial', () => {
+  renderWithGame(<Vida />, startGame('Ana', '👩', 1));
+  expect(screen.getByText(/Limite do cheque especial/)).toHaveTextContent('R$ 0,00');
+});
+
+it('curso particular mostra a mensalidade anual e alerta quando passa da renda líquida anual', async () => {
+  renderWithGame(<Carreiras />, startGame('Ana', '👩', 1));
+  const alertas = screen.getAllByText(/Atenção: a mensalidade anual de R\$ 18\.000,00/);
+  expect(alertas.length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Mensalidade anual: R\$ 18\.000,00/).length).toBeGreaterThan(0);
+  const antes = screen.getAllByText(/Atenção: a mensalidade anual/).length;
+  await userEvent.click(screen.getAllByRole('checkbox', { name: /Usar FIES/ })[0]);
+  expect(screen.getAllByText(/Atenção: a mensalidade anual/).length).toBe(antes - 1);
+});
+
+it('sem alerta quando a renda líquida anual cobre a mensalidade', () => {
+  const s = startGame('Ana', '👩', 1);
+  renderWithGame(<Carreiras />, { ...s, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(500000) }] });
+  expect(screen.queryByText(/Atenção: a mensalidade anual/)).toBeNull();
+});
