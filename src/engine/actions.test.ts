@@ -63,6 +63,18 @@ describe('applyAction', () => {
     const s = ok(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false });
     expect(applyAction(s, { type: 'TAKE_JOB', career: 'sem_formacao' })).toEqual({ ok: false, error: 'Você está estudando em tempo integral.' });
   });
+  it('TAKE_JOB durante estudo em meio período grava job part', () => {
+    const base = startGame('A', 'x', 1);
+    const study = { courseId: 'licenciatura' as const, mode: 'particular' as const, fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 };
+    const emCurso = ok({ ...base, career: { ...base.career, study } }, { type: 'TAKE_JOB', career: 'sem_formacao' });
+    expect(emCurso.career).toMatchObject({ current: 'sem_formacao', job: 'part' });
+    const pendente = ok({ ...base, career: { ...base.career, pendingStudy: study } }, { type: 'TAKE_JOB', career: 'sem_formacao' });
+    expect(pendente.career.job).toBe('part');
+  });
+  it('ENROLL_PRIVATE de medicina em meio período é recusado', () => {
+    expect(applyAction(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'medicina', fies: false, partTime: true }))
+      .toEqual({ ok: false, error: 'Este curso não permite estudar e trabalhar.' });
+  });
   it('programador aceita bootcamp formado', () => {
     const s = withJob(startGame('A', 'x', 1), { graduated: ['bootcamp'] });
     expect(ok(s, { type: 'TAKE_JOB', career: 'programador' }).career.current).toBe('programador');

@@ -42,7 +42,9 @@ function takeJob(s: GameState, career: CareerId): Result {
   const pending = s.career.pendingStudy;
   if ((study && !study.partTime) || (pending && !pending.partTime)) return fail('Você está estudando em tempo integral.');
   const experience = s.career.current === career ? s.career.experience : 0;
-  return { ok: true, state: { ...s, career: { ...s.career, current: career, job: 'full', experience } } };
+  // Estudando em meio período, o emprego é de meio período (spec 6.1).
+  const job = study?.partTime || pending?.partTime ? 'part' : 'full';
+  return { ok: true, state: { ...s, career: { ...s.career, current: career, job, experience } } };
 }
 
 function hasStudyOrPending(s: GameState): boolean {
