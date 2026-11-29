@@ -69,3 +69,12 @@ describe('aviso de erro do dispatch', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+it('patrimônio lista fatura e rotativo', async () => {
+  const s = estado();
+  const comCartao = { ...s, bank: { ...s.bank, cardInvoice: 120000, revolving: 30000 } };
+  render(<GameProvider initialState={comCartao}><Painel /></GameProvider>);
+  await userEvent.click(screen.getByRole('button', { name: /Patrimônio/ }));
+  expect(screen.getByText('Fatura do cartão')).toBeInTheDocument();
+  expect(screen.getByText('Rotativo do cartão')).toBeInTheDocument();
+});

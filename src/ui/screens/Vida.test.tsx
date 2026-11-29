@@ -2,8 +2,10 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { brl } from '../../engine/money';
 import type { GameState } from '../../engine/types';
+import { comRenda } from '../../engine/testFixtures';
 import { startGame } from '../../engine/year';
 import { renderWithGame } from '../testUtils';
+import { Painel } from '../components/Painel';
 import { Carreiras } from './Carreiras';
 import { Vida } from './Vida';
 
@@ -93,4 +95,16 @@ it('sem alerta quando a renda líquida anual cobre a mensalidade', () => {
   const s = startGame('Ana', '👩', 1);
   renderWithGame(<Carreiras />, { ...s, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(500000) }] });
   expect(screen.queryByText(/Atenção: a mensalidade anual/)).toBeNull();
+});
+
+it('paga lazer com cartão', async () => {
+  renderWithGame(<><Painel /><Vida /></>, comRenda(brl(1000)));
+  const disponivel = () => screen.getByText(/Cartão disponível/).textContent;
+  const antes = disponivel();
+  expect(screen.getByRole('button', { name: 'Pagar com conta' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Pagar com cartão' }));
+  expect(screen.getByRole('button', { name: 'Pagar com cartão' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: /Restaurantes/ }));
+  expect(disponivel()).not.toBe(antes);
+  expect(screen.getByText('Conta').nextSibling).toHaveTextContent('R$ 1.000,00');
 });

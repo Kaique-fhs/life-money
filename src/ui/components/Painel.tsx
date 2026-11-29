@@ -14,6 +14,8 @@ function patrimonio(s: GameState): LedgerLine[] {
   if (s.housing.kind === 'propria') linhas.push({ label: 'Casa própria', amount: s.housing.value });
   if (s.car) linhas.push({ label: 'Carro', amount: s.car.value });
   for (const d of s.debts) linhas.push({ label: `Dívida: ${d.label}`, amount: -d.principal });
+  if (s.bank.cardInvoice > 0) linhas.push({ label: 'Fatura do cartão', amount: -s.bank.cardInvoice });
+  if (s.bank.revolving > 0) linhas.push({ label: 'Rotativo do cartão', amount: -s.bank.revolving });
   return linhas;
 }
 

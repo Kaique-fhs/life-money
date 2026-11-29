@@ -4,11 +4,13 @@ import { price } from '../../../engine/state';
 import type { LeisureId } from '../../../engine/types';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
+import { useFormaPagamento } from './pagamento';
 
 const IDS = Object.keys(LAZER) as LeisureId[];
 
 export function Lazer() {
   const { state, dispatch } = useGame();
+  const { forma } = useFormaPagamento();
   if (!state) return null;
   return (
     <Secao
@@ -26,7 +28,7 @@ export function Lazer() {
               type="button"
               className="btn"
               aria-pressed={feito}
-              onClick={() => dispatch({ type: 'DO_LEISURE', id })}
+              onClick={() => dispatch({ type: 'DO_LEISURE', id, pay: forma })}
             >
               {`${l.nome} · ${formatBRL(price(l.custo, state))} · +${l.felicidade}${feito ? ' · feito' : ''}`}
             </button>

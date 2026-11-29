@@ -22,7 +22,7 @@ export function Moradia() {
       regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria é paga à vista e rende felicidade.`}
     >
       <p><strong>{atual}</strong></p>
-      <p>{`Limite do cheque especial neste ano: ${formatBRL(creditLimit(state))}. Se a conta passar disso no fim do ano, você vai à falência.`}</p>
+      <p>{`Limite do cheque especial neste ano: ${formatBRL(creditLimit(state))}. Se, depois dos juros, a conta passar disso no fim do ano, o banco vende seus bens; se não bastar, é falência.`}</p>
       <ul className="lista">
         <li>
           <span>{`Morar com os pais · R$ 0 · ${menos(SEM_MORADIA)} de felicidade/ano a partir dos ${IDADE_PAIS_PENALIDADE}`}</span>

@@ -6,9 +6,11 @@ import { price } from '../../../engine/state';
 import { incomeOfYear } from '../../../engine/year';
 import type { CourseId } from '../../../engine/types';
 import { useGame } from '../../GameContext';
+import { useFormaPagamento } from './pagamento';
 
 export function CartaoCurso({ course }: { course: CourseId }) {
   const { state, dispatch } = useGame();
+  const { forma } = useFormaPagamento();
   const [cursinho, setCursinho] = useState(false);
   const [partTime, setPartTime] = useState(false);
   const [fies, setFies] = useState(false);
@@ -56,13 +58,13 @@ export function CartaoCurso({ course }: { course: CourseId }) {
           <button
             type="button"
             className="btn"
-            onClick={() => dispatch({ type: 'TAKE_VESTIBULAR', course, cursinho, partTime })}
+            onClick={() => dispatch({ type: 'TAKE_VESTIBULAR', course, cursinho, partTime, pay: forma })}
           >Prestar vestibular</button>
         )}
         <button
           type="button"
           className="btn"
-          onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies, partTime })}
+          onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies, partTime, pay: forma })}
         >Matricular na particular</button>
       </div>
     </div>
