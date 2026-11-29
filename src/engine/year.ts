@@ -24,7 +24,7 @@ export function annualDebtPayments(s: GameState): Cents {
 
 // Renda líquida de trabalho lançada na abertura do ano (0 se não houver).
 // Não recalcula annualNetIncome: isso consumiria o rng do influenciador de novo.
-function incomeOfYear(s: GameState): Cents {
+export function incomeOfYear(s: GameState): Cents {
   const line = s.currentYear.find(
     (l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')),
   );

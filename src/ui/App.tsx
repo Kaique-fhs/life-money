@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Painel } from './components/Painel';
 import { TabBar, type Tab } from './components/TabBar';
 import { GameProvider, useGame } from './GameContext';
+import { FimDeJogo } from './screens/FimDeJogo';
+import { Resumo } from './screens/Resumo';
 import './styles.css';
 
 function Jogo() {
@@ -12,7 +14,7 @@ function Jogo() {
     <>
       <Painel />
       <main className="conteudo">
-        {tab === 'resumo' ? <p>Resumo do ano (em construção).</p> : <p>Vida (em construção).</p>}
+        {state.gameOver ? <FimDeJogo /> : tab === 'resumo' ? <Resumo /> : <p>Vida (em construção).</p>}
       </main>
       <TabBar tab={tab} onChange={setTab} />
     </>
