@@ -91,8 +91,8 @@ Testes ficam ao lado do arquivo: `x.ts` → `x.test.ts` (ou `.test.tsx`).
 **Interfaces:**
 - Produces: scripts `npm test` (vitest run), `npm run build`, `npm run dev`; `App` default export em `src/ui/App.tsx`.
 
-- [ ] **Step 1:** Na raiz do projeto (`7 - Investimentos`), rodar `git init` e criar o projeto com `npm create vite@latest . -- --template react-ts` (aceitar diretório não vazio; preservar `0 - ideia/` e `docs/`). Mover `src/App.tsx` para `src/ui/App.tsx` e apagar os assets de exemplo.
-- [ ] **Step 2:** Instalar `vitest jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event` como devDependencies. Em `vite.config.ts`, adicionar `test: { environment: 'jsdom', setupFiles: './src/setupTests.ts', globals: true }`. `src/setupTests.ts` importa `@testing-library/jest-dom/vitest`. Script `"test": "vitest run"`.
+- [ ] **Step 1:** Na raiz do projeto (`7 - Investimentos`) — o repositório git, o branch `feat/plano-1-nucleo` e o `.gitignore` **já existem**: não rodar `git init` e preservar as linhas atuais do `.gitignore` (só acrescentar o que faltar) — criar o projeto com `npm create vite@latest . -- --template react-ts` (aceitar diretório não vazio; preservar `0 - ideia/` e `docs/`). Mover `src/App.tsx` para `src/ui/App.tsx` e apagar os assets de exemplo.
+- [ ] **Step 2:** Instalar `vitest jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event` como devDependencies. Em `vite.config.ts`, usar `defineConfig` importado de `vitest/config` e adicionar `test: { environment: 'jsdom', setupFiles: './src/setupTests.ts', globals: true }`. Em `tsconfig.app.json`, `"types": ["vitest/globals", "@testing-library/jest-dom"]`, para que `npm run build` (tsc) aceite os testes. `src/setupTests.ts` importa `@testing-library/jest-dom/vitest`. Script `"test": "vitest run"`.
 - [ ] **Step 3: Escrever o teste que falha** em `src/ui/App.test.tsx`:
 
 ```tsx
@@ -178,13 +178,13 @@ it('fixedRng', () => { const r = fixedRng([0.5, 0.1]); expect(r.float()).toBe(0.
 ### Task 3: Configuração e impostos
 
 **Files:**
-- Create: `src/config/economy.ts`, `src/config/taxes.ts`, `src/config/careers.ts`, `src/config/lifestyle.ts`, `src/config/wellbeing.ts`, `src/engine/taxes.ts`, `src/engine/taxes.test.ts`
+- Create: `src/config/economy.ts`, `src/config/taxes.ts`, `src/engine/taxes.ts`, `src/engine/taxes.test.ts`
 
 **Interfaces:**
 - Produces (constantes; todos os valores em centavos, *valores iniciais*):
   - `economy.ts`: `SALARIO_MINIMO = 162100`; `IPCA_FIXO = 0.045` (o Plano 3 troca por IPCA variável); `CHEQUE_ESPECIAL_JUROS_MES = 0.08`; `CHEQUE_ESPECIAL_LIMITE_FRACAO = 0.5` (do salário líquido mensal); `VENDA_FORCADA_DESCONTO_IMOVEL = 0.2`; `MESES_RENDA_CLT = 13` (inclui o 13º).
   - `taxes.ts`: `INSS_FAIXAS = [{ate: 151800, aliq: 0.075}, {ate: 279388, aliq: 0.09}, {ate: 419083, aliq: 0.12}, {ate: 815741, aliq: 0.14}]`; `IR_FAIXAS = [{ate: 242880, aliq: 0, deducao: 0}, {ate: 282665, aliq: 0.075, deducao: 18216}, {ate: 375105, aliq: 0.15, deducao: 39416}, {ate: 466468, aliq: 0.225, deducao: 67549}, {ate: Infinity, aliq: 0.275, deducao: 90873}]`; `IR_ISENCAO_ATE = 500000`; `IR_REDUTOR = { ate: 735000, constante: 97862, fator: 0.133145 }`; `SIMPLES_ALIQUOTA = 0.10`; `INSS_PJ_ALIQUOTA = 0.11` (sobre o salário mínimo).
-  - `careers.ts`, `lifestyle.ts`, `wellbeing.ts`: tabelas detalhadas nas Tasks 5, 6 e 7. Nesta task, criar só os tipos e as constantes que as Tasks 5–7 listam (o implementador da Task 3 copia os valores de lá).
+  - `config/careers.ts`, `config/lifestyle.ts` e `config/wellbeing.ts` **não** são criados aqui: cada um nasce na sua task (5, 6 e 7), porque dependem dos tipos da Task 4.
   - `engine/taxes.ts`:
     - `inssMensal(bruto: Cents): Cents` — progressivo por faixa, limitado ao teto, arredonda só no final.
     - `irMensal(bruto: Cents): Cents` — base = bruto − INSS; tabela progressiva; se bruto ≤ `IR_ISENCAO_ATE` → 0; se bruto ≤ `IR_REDUTOR.ate`, subtrai `constante − fator × bruto` (mínimo 0).
@@ -312,8 +312,7 @@ it('price aplica inflação acumulada', () => { const s = { ...newGame('A', 'x',
 ### Task 5: Carreiras, estudo e salário
 
 **Files:**
-- Modify: `src/config/careers.ts`
-- Create: `src/engine/careers.ts`, `src/engine/careers.test.ts`
+- Create: `src/config/careers.ts`, `src/engine/careers.ts`, `src/engine/careers.test.ts`
 
 **Config (`config/careers.ts`, valores iniciais do spec 6.1 e 6.5):**
 
@@ -337,11 +336,11 @@ Outros valores: `CURSINHO_CUSTO = 600000`, `CURSINHO_BONUS = 0.10`; `FIES_JUROS 
 **Interfaces:**
 - Consumes: `GameState`, `price`, `Rng`, `taxes.ts`.
 - Produces:
-  - `monthlyGross(s: GameState, rng: Rng): Cents` — 0 se `job` 'none'. `job` 'part' → `price(SALARIO_MINIMO) × 0,5`. `job` 'full' → base da carreira × crescimento^exp × `demand` × (1 + `qualificationBonus`) × penalidades, tudo × `priceIndex`. Residência: bolsa 410000 × `priceIndex`, sem demanda/bônus. Só o influenciador consome o `rng`.
+  - `monthlyGross(s: GameState, rng: Rng): Cents` — 0 se `job` 'none'. `job` 'part' → `price(SALARIO_MINIMO) × 0,5`. `job` 'full' → base da carreira × **fator de experiência linear** (spec 6.5: `1 + taxa × min(exp, 30)`; programador: `1 + 0,12 × min(exp, 8) + 0,02 × max(min(exp, 30) − 8, 0)`) × `demand` × (1 + `qualificationBonus`) × penalidades, tudo × `priceIndex`. Residência: bolsa 410000 × `priceIndex`, sem demanda/bônus. Só o influenciador consome o `rng`.
   - `annualNetIncome(s: GameState, rng: Rng): { amount: Cents; label: string }` — CLT: `MESES_RENDA_CLT × salarioLiquidoMensal(bruto)`; influenciador: `12 × pjLiquidoMensal(receita)`; meio período: `12 × salarioLiquidoMensal`. Label ex.: `'Salário líquido (Professor)'`.
   - `vestibularChance(course: CourseId, cursinho: boolean): number`
   - `resolveVestibular(s, rng): { state: GameState; passed: boolean } ` — chamada no fim do ano; se passou, cria `pendingStudy` (modo 'publica').
-  - `advanceStudy(s): GameState` — chamada no fim do ano: `yearsDone++`; ao formar, adiciona ao `graduated`, zera `study`, ajusta a carreira (`current`, `job 'full'`, `experience 0`, `bootcamp`) e registra no log `Formou-se em <nome do curso>.`. Medicina → `residencyYearsLeft = 3`. Também move `pendingStudy` → `study` (o curso começa no ano seguinte) e ajusta `job`: estudo integral → `'none'`; meio período → `'part'`.
+  - `advanceStudy(s): GameState` — chamada no fim do ano. **Ordem:** primeiro avança o estudo atual (se houver); só depois move `pendingStudy` → `study` com `yearsDone = 0` (o curso novo nunca ganha o ano corrente). Avançar: `yearsDone++`; ao formar, adiciona ao `graduated`, zera `study`, ajusta a carreira (`current`, `job 'full'`, `experience 0`, `bootcamp`) e registra no log `Formou-se em <nome do curso>.`. Medicina → `residencyYearsLeft = 3`. Também move `pendingStudy` → `study` (o curso começa no ano seguinte) e ajusta `job`: estudo integral → `'none'`; meio período → `'part'`.
   - `advanceCareer(s, rng): GameState` — fim do ano: `experience++` se `job` 'full'; residência decrementa e, ao chegar a 0, loga `Terminou a residência. Agora é médico(a).`; qualificações em andamento decrementam e aplicam o bônus ao concluir; influenciador: `chance(viralChance)` → `viralMultiplier = min(×5, 125)` e loga `Viralizou!`.
   - `viralChance(equipment: number): number` = min(0,05 + 0,02 × equipment, 0,15).
   - `tuitionThisYear(s): Cents` — mensalidade × 12 × `priceIndex` se o estudo for particular; 0 nos outros casos.
@@ -357,9 +356,10 @@ const working = (career: CareerId, exp = 0, extra: Partial<GameState['career']> 
 it('salário bruto por carreira', () => {
   const r = fixedRng([0.5]);
   expect(monthlyGross(working('sem_formacao'), r)).toBe(162100);
-  expect(monthlyGross(working('professor', 2), r)).toBe(468180);
+  expect(monthlyGross(working('professor', 2), r)).toBe(468000);
   expect(monthlyGross(working('programador', 0, { bootcamp: true }), r)).toBe(360000);
-  expect(monthlyGross(working('programador', 8), r)).toBe(1485578);
+  expect(monthlyGross(working('programador', 8), r)).toBe(1176000);
+  expect(monthlyGross(working('programador', 10), r)).toBe(1200000);
   expect(monthlyGross(working('medico'), r)).toBe(1700000);
   expect(monthlyGross(working('medico', 0, { residencyYearsLeft: 2 }), r)).toBe(410000);
 });
@@ -396,6 +396,12 @@ it('medicina leva à residência', () => {
   const s = advanceStudy({ ...base(), career: { ...base().career, study } } as GameState);
   expect(s.career).toMatchObject({ current: 'medico', residencyYearsLeft: 3 });
 });
+it('matrícula pendente começa com 0 anos feitos', () => {
+  const pendingStudy = { courseId: 'computacao', mode: 'particular', fies: false, partTime: false, yearsDone: 0, yearsTotal: 4 } as const;
+  const s = advanceStudy({ ...base(), career: { ...base().career, pendingStudy } } as GameState);
+  expect(s.career.study).toMatchObject({ courseId: 'computacao', yearsDone: 0 });
+  expect(s.career.pendingStudy).toBeNull();
+});
 it('chance de viralizar', () => { expect(viralChance(0)).toBe(0.05); expect(viralChance(5)).toBe(0.15); expect(viralChance(9)).toBe(0.15); });
 ```
 
@@ -409,8 +415,7 @@ it('chance de viralizar', () => { expect(viralChance(0)).toBe(0.05); expect(vira
 ### Task 6: Estilo de vida e custos do ano
 
 **Files:**
-- Modify: `src/config/lifestyle.ts`
-- Create: `src/engine/lifestyle.ts`, `src/engine/lifestyle.test.ts`
+- Create: `src/config/lifestyle.ts`, `src/engine/lifestyle.ts`, `src/engine/lifestyle.test.ts`
 
 **Config (`config/lifestyle.ts`, valores iniciais):**
 - `ALUGUEL_MENSAL: Record<Tier4, Cents> = { economica: 120000, padrao: 250000, premium: 600000, luxo: 1500000 }`
@@ -426,8 +431,9 @@ it('chance de viralizar', () => { expect(viralChance(0)).toBe(0.05); expect(vira
 - Consumes: `GameState`, `price`, `annualNetIncome` (para o custo morando com os pais).
 - Produces (funções puras que **recusam** com `{ ok: false, error }` quando falta saldo; o débito entra em `cash` e em `currentYear`):
   - `type Result = { ok: true; state: GameState } | { ok: false; error: string }`
-  - `setHousing(s, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result` — `pais` só se solteiro (no Plano 1 sempre solteiro) e se não tiver casa própria; trocar não reembolsa nada.
-  - `buyHouse(s, tier): Result` — à vista por `price(CASA_PRECO)`; vira `{kind:'propria', tier, value}`.
+  - `setHousing(s, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result` — com casa própria → `{ ok: false, error: 'Você mora na sua casa própria.' }` (vender casa fica para o Plano 3); trocar entre pais e aluguel não reembolsa nada.
+  - `buyHouse(s, tier): Result` — à vista por `price(CASA_PRECO)`; vira `{kind:'propria', tier, value}`. Já tendo casa própria → `{ ok: false, error: 'Você já tem casa própria.' }`.
+  - Custos proporcionais a um valor de bem (`'Condomínio e IPTU'` = `round(value × 0,008)`, `'Custos do carro'` = `round(value × 0,10)`) **não** passam por `price()`: o valor do bem já está em reais do momento.
   - `buyCar(s, tier): Result` — à vista; se já tiver carro, o atual é vendido pelo valor atual e abatido.
   - `sellCar(s): Result`
   - `doLeisure(s, id): Result` — só uma vez por tipo por ano; adiciona em `leisureThisYear`.
@@ -467,6 +473,17 @@ it('custos de quem aluga, tem carro e academia', () => {
     { label: 'Assinatura: Academia', amount: -120000 },
   ]);
 });
+it('inflação encarece aluguel mas não infla o custo do carro duas vezes', () => {
+  const s = { ...rich(), priceIndex: 1.045, housing: { kind: 'aluguel', tier: 'economica' }, car: { tier: 'popular', value: 7500000 } } as GameState;
+  const lines = annualCostLines(s, brl(50000));
+  expect(lines).toContainEqual({ label: 'Aluguel', amount: -1504800 });
+  expect(lines).toContainEqual({ label: 'Custos do carro', amount: -750000 });
+});
+it('casa própria: não troca moradia nem compra outra', () => {
+  const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000 } } as GameState;
+  expect(setHousing(s, { kind: 'pais' })).toEqual({ ok: false, error: 'Você mora na sua casa própria.' });
+  expect(buyHouse(s, 'padrao')).toEqual({ ok: false, error: 'Você já tem casa própria.' });
+});
 it('carro deprecia 10%', () => { expect(depreciateCar({ ...rich(), car: { tier: 'popular', value: 7500000 } }).car!.value).toBe(6750000); });
 ```
 
@@ -480,8 +497,7 @@ it('carro deprecia 10%', () => { expect(depreciateCar({ ...rich(), car: { tier: 
 ### Task 7: Felicidade e saúde
 
 **Files:**
-- Modify: `src/config/wellbeing.ts`
-- Create: `src/engine/wellbeing.ts`, `src/engine/wellbeing.test.ts`
+- Create: `src/config/wellbeing.ts`, `src/engine/wellbeing.ts`, `src/engine/wellbeing.test.ts`
 
 **Config (`config/wellbeing.ts`, spec 6.7):** `FELICIDADE_MIN = 0`, `FELICIDADE_MAX = 200`, `FELICIDADE_MINIMA_ANO = 50`; `SEM_CARRO = -5` (a partir de `IDADE_CARRO = 22`); `ALUGUEL = -5`; `SEM_MORADIA = -10` (morar com os pais a partir de `IDADE_PAIS_PENALIDADE = 25`); `SEM_LAZER = -5`; `SAUDE_BAIXA = [{abaixo: 30, delta: -10}, {abaixo: 50, delta: -5}]` (aplica só a mais grave); `ESTRESSE_PARCELAS = { fracao: 0.30, delta: -3 }`; `ESTRESSE_SALDO_NEGATIVO = -5`. Saúde: `ENVELHECIMENTO = [{ate: 40, delta: -2}, {ate: 60, delta: -4}, {ate: Infinity, delta: -6}]`; `SAUDE_LAZER = 1`; `GASTO_MEDICO = { abaixo: 50, min: 300000, max: 1500000 }`; `MORTE = { idadeInicio: 60, base: 0.01, dobraACada: 8 }`.
 
@@ -667,6 +683,8 @@ Regras de validação (mensagens exatas):
 - `TAKE_VESTIBULAR` / `ENROLL_PRIVATE` com estudo em andamento ou pendente → `'Você já tem um curso em andamento.'`; `partTime` em medicina ou bootcamp → `'Este curso não permite estudar e trabalhar.'`; FIES no bootcamp → `'O FIES não financia este curso.'`; cursinho e bootcamp cobram na hora (saldo insuficiente → `'Saldo insuficiente.'`). A matrícula particular cria `pendingStudy` (começa no ano seguinte).
 - `BUY_QUALIFICATION` sem carreira em tempo integral → `'Você precisa estar trabalhando na sua carreira.'`; o bônus é sorteado com o rng do estado (o `rngState` é atualizado); curso online aplica na hora, pós e MBA entram em `qualificationsInProgress`.
 - `BUY_INFLUENCER_GEAR` acima do máximo → `'Equipamento já está no máximo.'`.
+- **Saldo** (Review Focus 1): toda ação que cobra na hora — cursinho, bootcamp, qualificação, equipamento, compras, lazer, assinatura — recusa com `'Saldo insuficiente.'` se `cash < custo`, sem alterar nada. A matrícula particular não cobra na hora (a mensalidade sai na abertura do ano), então não é recusada por saldo.
+- `TAKE_VESTIBULAR` com vestibular já marcado no ano → `'Você já vai prestar vestibular este ano.'`.
 - `END_YEAR` → `endYear`.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -679,6 +697,13 @@ it('rejeita qualquer ação após gameOver', () => {
 });
 it('rejeita compra sem saldo', () => {
   expect(applyAction(startGame('A', 'x', 1), { type: 'DO_LEISURE', id: 'viagem_internacional' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+});
+it('rejeita cursinho e bootcamp sem saldo, e vestibular duplicado', () => {
+  const s = startGame('A', 'x', 1);
+  expect(applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  const r = applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: false, partTime: false }); if (!r.ok) throw 0;
+  expect(applyAction(r.state, { type: 'TAKE_VESTIBULAR', course: 'computacao', cursinho: false, partTime: false })).toEqual({ ok: false, error: 'Você já vai prestar vestibular este ano.' });
 });
 it('não aceita emprego de professor sem formação', () => {
   expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_JOB', career: 'professor' })).toEqual({ ok: false, error: 'Você precisa se formar antes.' });
@@ -714,7 +739,7 @@ it('matrícula particular começa no ano seguinte', () => {
 **Interfaces:**
 - Consumes: `GameState`, `netWorth`.
 - Produces:
-  - `SAVE_KEY = 'lifemoney.save.v1'`; `saveGame(s: GameState): void`; `loadGame(): GameState | null` (null se ausente, se o JSON for inválido ou se `version !== 1`); `clearGame(): void`.
+  - `SAVE_KEY = 'lifemoney.save.v1'`; `saveGame(s: GameState): void`; `loadGame(): GameState | null` (null se ausente, se o JSON for inválido, se `version !== 1` ou se faltar a forma mínima: `age`, `cash`, `happiness`, `health` e `rngState` numéricos, `player`, `career`, `housing`, `subscriptions` objetos, `log` e `currentYear` arrays); `clearGame(): void`.
   - `RANKINGS_KEY = 'lifemoney.rankings.v1'`
   - `interface RankingEntry { id: string; name: string; avatar: string; career: CareerId; yearsLived: number; finalAge: number; peakNetWorth: Cents; fiAge: number | null; reason: GameOverReason; date: string }`
   - `entryFromGame(s: GameState, date: Date): RankingEntry` — `career` = `s.career.current ?? 'sem_formacao'`; `yearsLived = finalAge − 18`; `id` = `date.toISOString()`.
@@ -738,6 +763,7 @@ it('save/load preserva rngState e o resultado do fim do ano', () => {
 it('loadGame retorna null para JSON inválido e versão diferente', () => {
   localStorage.setItem(SAVE_KEY, '{quebrado'); expect(loadGame()).toBeNull();
   localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 99 })); expect(loadGame()).toBeNull();
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1 })); expect(loadGame()).toBeNull();
 });
 const e = (o: Partial<RankingEntry>): RankingEntry => ({ id: Math.random().toString(), name: 'X', avatar: 'x', career: 'professor', yearsLived: 10, finalAge: 28, peakNetWorth: 0, fiAge: null, reason: 'morte', date: '2026-01-01T00:00:00.000Z', ...o });
 it('rankings', () => {
@@ -770,19 +796,20 @@ it('entryFromGame', () => {
 **Interfaces:**
 - Consumes: `applyAction`, `Action`, `GameState`, `saveGame`, `loadGame`, `netWorth`, `monthlyGross`, `salarioLiquidoMensal`.
 - Produces:
-  - `GameProvider` + `useGame(): { state: GameState | null; dispatch(a: Action): string | null; newGame(name, avatar): void; abandon(): void }` — `dispatch` devolve a mensagem de erro (ou null) e salva após cada ação bem-sucedida. A UI mostra o erro num aviso temporário.
+  - `GameProvider` + `useGame(): { state: GameState | null; dispatch(a: Action): string | null; startNewGame(name: string, avatar: string): void; abandon(): void }` — `startNewGame` chama `startGame(name, avatar, newSeed())` e salva; `abandon` limpa o save e volta `state` para null. `App` envolve todo o conteúdo em `<GameProvider>` (que carrega o save com `loadGame()` se não receber `initialState`); `main.tsx` só renderiza `<App />`. `dispatch` devolve a mensagem de erro (ou null) e salva após cada ação bem-sucedida. A UI mostra o erro num aviso temporário.
   - `<Money value={cents} />` — `formatBRL`, classe `pos` (verde) ou `neg` (vermelho), fonte tabular.
   - `yearSummary(s: GameState): { incomeYear: Cents; expensesYear: Cents; surplusYear: Cents; monthlyNet: Cents; monthlyExpenses: Cents }` (em `GameContext.tsx` ou `src/ui/summary.ts`) — calculado a partir de `s.currentYear`: entradas = soma dos positivos; despesas = soma dos negativos (em módulo); sobra = entradas − despesas; mensais = anuais ÷ 12 arredondado.
-  - `<Painel />` — topo fixo (spec 6.2): `Ano N · X anos`; Patrimônio (`netWorth`); Conta (`cash`); 😊 Felicidade; ❤️ Saúde; `Renda R$ x/mês · Despesas R$ y/mês`; `Sobra do ano: R$ z`. Cada número abre um `Modal` com as linhas do `currentYear` relacionadas.
+  - `<Painel />` — topo fixo (spec 6.2): `Ano N · X anos`; Patrimônio (`netWorth`); Conta (`cash`); 😊 Felicidade; ❤️ Saúde; `Renda R$ x/mês · Despesas R$ y/mês` (renderizado como **um único nó de texto**, montado com `formatBRL`); rótulo `Sobra do ano:` seguido de `<Money>`. Cada número abre um `Modal` com as linhas do `currentYear` relacionadas.
   - `<TabBar tab onChange />` — abas com ícone **e** texto: `🏠 Resumo`, `🧭 Vida` (Banco, Investir e Eventos entram nos Planos 2, 3 e 5).
   - Tema: fundo escuro em gradiente urbano (CSS, sem imagens), cartões claros arredondados (raio 20px), destaque amarelo `#FFC83D`, verde `#1F9D6B` para entradas, vermelho `#D64545` para saídas, fonte do sistema com `font-variant-numeric: tabular-nums`.
 
-- [ ] **Step 1: Escrever os testes que falham** em `Painel.test.tsx`, renderizando `Painel` dentro de um provider de teste com um estado em que `currentYear = [{label:'Salário líquido (Professor)', amount: 5278520}, {label:'Aluguel', amount:-1440000}]`, `cash = 3838520`, idade 26, ano 9:
+- [ ] **Step 1: Escrever os testes que falham** em `Painel.test.tsx`, renderizando `Painel` dentro de um provider de teste com um estado em que `currentYear = [{label:'Salário líquido (Professor)', amount: 5278520}, {label:'Aluguel', amount:-1440000}]`, `cash = 1000000` (Patrimônio e Conta = R$ 10.000,00, diferente da sobra), idade 26, ano 9:
 
 ```tsx
 expect(screen.getByText('Ano 9 · 26 anos')).toBeInTheDocument();
 expect(screen.getByText('Sobra do ano:')).toBeInTheDocument();
-expect(screen.getByText('R$ 38.385,20', { exact: false })).toBeInTheDocument();
+expect(screen.getByText('R$ 38.385,20')).toBeInTheDocument();
+expect(screen.getAllByText('R$ 10.000,00')).toHaveLength(2);
 expect(screen.getByText(/Renda R\$ 4\.398,77\/mês/)).toBeInTheDocument();
 ```
 
@@ -851,7 +878,7 @@ it('FimDeJogo grava ranking uma vez', () => {
 - Produces: `<Vida />` com seções empilhadas, cada uma com título, uma linha de explicação com números e um botão **(?)** que abre a regra completa num `Modal`:
   1. **Carreira e estudo** → abre `<Carreiras />`: um cartão por carreira (spec 6.1) com requisitos, anos, custo (com `price`), salário inicial e salário estimado em 10 anos (calculado com a mesma fórmula de `monthlyGross`, com experiência 10, demanda 1 e sem bônus). Botões conforme o estado: `Prestar vestibular` (com opções de cursinho e meio período), `Matricular na particular` (com FIES ou não), `Aceitar emprego: <nome da carreira>`. No topo, mostra o estudo atual (`2/4 anos de Licenciatura`) e o emprego atual (`Trabalhando como <nome da carreira>` ou `Sem emprego`).
   2. **Aprendizado** — qualificações com custo e faixa de aumento (`+3% a 6% no salário`).
-  3. **Moradia** — opção atual em destaque; Morar com os pais (`R$ 0`, com o aviso `−10 de felicidade/ano a partir dos 25`); aluguel por classe (`R$ x/mês`, `−5 de felicidade/ano`); comprar casa à vista por classe (preço e `+N de felicidade/ano`).
+  3. **Moradia** — opção atual em destaque; Morar com os pais (`R$ 0`, com o aviso `−10 de felicidade/ano a partir dos 25`); aluguel por classe (texto em um único nó: `Aluguel econômica · R$ 1.200,00/mês · −5 de felicidade/ano`); comprar casa à vista por classe (preço e `+N de felicidade/ano`).
   4. **Transporte** — carro atual (valor de hoje e custo anual) ou transporte público; comprar ou vender carro.
   5. **Lazer do ano** — os 3 lazeres como botões cujo nome acessível começa pelo nome do lazer (ex.: `Viagem internacional · R$ 25.000,00 · +10`); os já feitos aparecem marcados.
   6. **Assinaturas** — interruptor por item, com `R$ x/ano` e `+N felicidade/ano`.
@@ -890,7 +917,7 @@ it('aceitar emprego sem formação', async () => {
 
 **Files:**
 - Create: `src/ui/screens/NovoJogo.tsx`, `src/ui/screens/Menu.tsx`, `src/ui/screens/Rankings.tsx`, `src/ui/screens/Rankings.test.tsx`, `src/ui/screens/NovoJogo.test.tsx`
-- Modify: `src/ui/App.tsx`, `src/ui/App.test.tsx`
+- Modify: `src/ui/App.tsx`, `src/ui/App.test.tsx`, `src/ui/components/Painel.tsx` (botão ☰)
 
 **Interfaces:**
 - Consumes: `useGame`, `loadEntries`, `rankByCareer`, `rankByPeak`, `rankByFi`, `history`, `newSeed`.
@@ -914,8 +941,9 @@ it('criar personagem leva ao Resumo', async () => {
   expect(screen.getByText('Ano 1 · 18 anos')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Fim do ano (+1 ano)' })).toBeInTheDocument();
 });
-it('Rankings vazios mostram mensagem', () => {
+it('Rankings vazios mostram mensagem', async () => {
   localStorage.clear(); render(<Rankings onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('tab', { name: 'Independência' }));
   expect(screen.getByText('Ninguém atingiu a independência financeira ainda.', { exact: false })).toBeInTheDocument();
 });
 ```
