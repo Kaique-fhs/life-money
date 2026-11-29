@@ -69,7 +69,7 @@ export function previewHappiness(s: GameState, annualDebtPayments: Cents, annual
 }
 
 export function healthLines(s: GameState, rng: Rng): { lines: ScoreLine[]; medicalCost: Cents } {
-  const aging = ENVELHECIMENTO.find((f) => s.age < f.ate) ?? ENVELHECIMENTO[ENVELHECIMENTO.length - 1];
+  const aging = ENVELHECIMENTO.find((f) => s.age <= f.ate) ?? ENVELHECIMENTO[ENVELHECIMENTO.length - 1];
   const lines: ScoreLine[] = [{ label: 'Idade', delta: aging.delta }];
   if (s.subscriptions.academia) lines.push({ label: 'Academia', delta: ASSINATURAS.academia.saude });
   if (s.leisureThisYear.length > 0) lines.push({ label: 'Lazer', delta: SAUDE_LAZER });

@@ -70,6 +70,13 @@ describe('wellbeing', () => {
     expect(healthLines(s, fixedRng([0.5])).lines).toEqual([{ label: 'Idade', delta: -2 }, { label: 'Lazer', delta: 1 }]);
     expect(healthLines({ ...s, age: 70 }, fixedRng([0.5])).lines[0]).toEqual({ label: 'Idade', delta: -6 });
   });
+  it('envelhecimento: limites de idade são inclusivos', () => {
+    const idade = (age: number) => healthLines({ ...newGame('A', 'x', 1), age }, fixedRng([0.5])).lines[0];
+    expect(idade(40)).toEqual({ label: 'Idade', delta: -2 });
+    expect(idade(41)).toEqual({ label: 'Idade', delta: -4 });
+    expect(idade(60)).toEqual({ label: 'Idade', delta: -4 });
+    expect(idade(61)).toEqual({ label: 'Idade', delta: -6 });
+  });
   it('gasto médico com saúde baixa', () => {
     expect(healthLines({ ...newGame('A', 'x', 1), health: 40 }, fixedRng([0.5])).medicalCost).toBe(900000);
   });
