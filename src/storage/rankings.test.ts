@@ -35,7 +35,15 @@ describe('rankings', () => {
   });
   it('entryFromGame', () => {
     const s = { ...startGame('Ana', '👩', 1), age: 70, peakNetWorth: 500, gameOver: { reason: 'morte', age: 70 } } as GameState;
-    expect(entryFromGame(s, new Date('2026-11-29T00:00:00Z'))).toMatchObject({ career: 'sem_formacao', yearsLived: 52, finalAge: 70, peakNetWorth: 500, id: '2026-11-29T00:00:00.000Z' });
+    expect(entryFromGame(s, new Date('2026-11-29T00:00:00Z'))).toMatchObject({ career: 'sem_formacao', yearsLived: 52, finalAge: 70, peakNetWorth: 500, id: `Ana|70|${s.rngState}` });
+  });
+  it('a mesma partida gravada duas vezes entra uma só vez', () => {
+    const s = { ...startGame('Ana', '👩', 1), age: 70, gameOver: { reason: 'morte', age: 70 } } as GameState;
+    addEntry(entryFromGame(s, new Date('2026-11-29T00:00:00Z')));
+    addEntry(entryFromGame(s, new Date('2026-11-30T09:00:00Z')));
+    expect(loadEntries()).toHaveLength(1);
+    addEntry(entryFromGame({ ...s, rngState: s.rngState + 1 }, new Date('2026-12-01T00:00:00Z')));
+    expect(loadEntries()).toHaveLength(2);
   });
   it('entryFromGame sem gameOver usa age e o maior patrimônio', () => {
     const s = { ...startGame('Ana', '👩', 1), age: 40, peakNetWorth: 0, cash: 12345 } as GameState;

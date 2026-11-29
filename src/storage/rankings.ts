@@ -17,7 +17,8 @@ export interface RankingEntry {
 export function entryFromGame(s: GameState, date: Date): RankingEntry {
   const finalAge = s.gameOver?.age ?? s.age;
   return {
-    id: date.toISOString(),
+    // id estável da partida: a mesma partida nunca entra duas vezes no ranking.
+    id: `${s.player.name}|${finalAge}|${s.rngState}`,
     name: s.player.name,
     avatar: s.player.avatar,
     career: s.career.current ?? 'sem_formacao',
@@ -53,7 +54,9 @@ export function loadEntries(): RankingEntry[] {
 
 export function addEntry(e: RankingEntry): void {
   try {
-    const all = [...loadEntries(), e].slice(-MAX_ENTRIES);
+    const atuais = loadEntries();
+    if (atuais.some(x => x.id === e.id)) return;
+    const all = [...atuais, e].slice(-MAX_ENTRIES);
     localStorage.setItem(RANKINGS_KEY, JSON.stringify(all));
   } catch {
     // quota cheia ou armazenamento indisponível: ignora
