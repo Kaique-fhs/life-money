@@ -4,6 +4,7 @@ import { TabBar, type Tab } from './components/TabBar';
 import { GameProvider, useGame } from './GameContext';
 import { FimDeJogo } from './screens/FimDeJogo';
 import { Resumo } from './screens/Resumo';
+import { Vida } from './screens/Vida';
 import './styles.css';
 
 function Jogo() {
@@ -14,7 +15,7 @@ function Jogo() {
     <>
       <Painel />
       <main className="conteudo">
-        {state.gameOver ? <FimDeJogo /> : tab === 'resumo' ? <Resumo /> : <p>Vida (em construção).</p>}
+        {state.gameOver ? <FimDeJogo /> : tab === 'resumo' ? <Resumo /> : <Vida />}
       </main>
       <TabBar tab={tab} onChange={setTab} />
     </>
