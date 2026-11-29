@@ -146,9 +146,11 @@ it('migrate recusa versão desconhecida', () => {
   - `export const cardLimitError = 'Limite do cartão insuficiente.'`
 - `Action`: os tipos `DO_LEISURE`, `TOGGLE_SUBSCRIPTION` (ao ligar), `BUY_QUALIFICATION`, `BUY_INFLUENCER_GEAR`, `BUY_CAR`, `TAKE_VESTIBULAR` (cursinho) e `ENROLL_PRIVATE` (bootcamp) ganham `pay?: PayMethod` (padrão `'conta'`). `BUY_HOUSE` continua só conta, agora também até o limite do cheque especial.
 - `buyCar` com carro antigo: a venda do antigo entra na conta antes; com cartão, só o preço novo vai à fatura e a venda do antigo entra na conta.
-- O `charge` de `actions.ts` e o `post` de `lifestyle.ts` passam a usar `pay`. As funções públicas de `lifestyle.ts` ganham parâmetro final opcional `method: PayMethod = 'conta'`.
+- O `charge` de `actions.ts` e o `post` de `lifestyle.ts` passam a usar `pay`, e **todos os pré-checks `s.cash < cost`** (hoje em `lifestyle.ts` buyHouse/doLeisure/toggleSubscription/buyCar e em `actions.ts` buyQualification) são removidos: a validação de saldo passa a ser só a de `pay`.
+- Para não criar ciclo `lifestyle.ts` ↔ `bank.ts`: `Result` e `insufficientFunds` passam a ser definidos em `bank.ts`; `lifestyle.ts` os reexporta (`export { insufficientFunds, type Result } from './bank';`) para não quebrar imports. `bank.ts` não importa `lifestyle.ts`, `year.ts` nem `loans.ts`.
+- Helper de teste compartilhado `src/engine/testFixtures.ts`: `comRenda(cash: Cents, rendaAnual: Cents = brl(60000)): GameState` = `startGame('Ana', '👩', 1)` com `cash` e `currentYear: [{ label: 'Salário líquido (CLT)', amount: rendaAnual }]`. Todos os testes deste plano (motor e UI) usam este helper. As funções públicas de `lifestyle.ts` ganham parâmetro final opcional `method: PayMethod = 'conta'`.
 
-- [ ] **Step 1: Testes que falham** (`bank.test.ts`; `comRenda` = estado com linha `'Salário líquido (CLT)'` de `brl(60000)` em `currentYear`, renda mensal R$ 5.000)
+- [ ] **Step 1: Testes que falham** (`bank.test.ts`; `comRenda` de `testFixtures.ts`: renda mensal R$ 5.000)
 
 ```ts
 it('limites saem da renda do ano', () => {
@@ -177,8 +179,8 @@ it('cartão recusa acima do disponível e sem renda', () => {
 });
 // actions.test.ts
 it('lazer no cartão via ação', () => {
-  const r = applyAction(comRenda(0), { type: 'DO_LEISURE', id: 'viagem_nacional', pay: 'cartao' });
-  expect(r.ok && r.state.bank.cardInvoice).toBe(brl(6000));
+  const r = applyAction(comRenda(0), { type: 'DO_LEISURE', id: 'restaurantes', pay: 'cartao' });
+  expect(r.ok && r.state.bank.cardInvoice).toBe(brl(2400));
 });
 ```
 
@@ -205,12 +207,13 @@ Os testes antigos "rejeita compra sem saldo" continuam valendo (sem renda o limi
     3. juros do cheque especial se `cash < 0`: `'Juros do cheque especial'` `-Math.round(-cash * compound(s.bank.overdraftRate, 12))`;
     4. cartão estourado: se `revolving > cardLimit(s)`, o excedente sai da conta em `'Cartão estourado: excedente cobrado na conta'` e `revolving = cardLimit(s)`.
   - `forcedSale(s, limit: Cents): { state: GameState; lines: LedgerLine[]; bankrupt: boolean }` — enquanto `cash < -limit`: vende o carro (`'Venda forçada: carro'`, valor cheio), depois a casa (`'Venda forçada: casa'`, `Math.round(value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL))`; se houver dívida `imobiliario`, lança `'Quitação do financiamento'` `-principal` e remove a dívida; moradia vira `{ kind: 'aluguel', tier: 'economica' }`). `bankrupt = cash < -limit` no fim.
-  - `closingProjection(s): { cashAfter: Cents; limit: Cents; forcedSale: boolean; bankrupt: boolean }` — aplica `bankClose` e `forcedSale` sobre `s` (sem rng, sem gastos médicos); `cashAfter` é o saldo depois de `bankClose`; `forcedSale = cashAfter < -limit`.
+  - `closingProjection(s): { cashAfter: Cents; limit: Cents; forcedSale: boolean; bankrupt: boolean; state: GameState }` — aplica `bankClose` e `forcedSale` sobre `s` (sem rng, sem gastos médicos); `cashAfter` é o saldo depois de `bankClose`; `forcedSale = cashAfter < -limit`; `state` é o estado depois dos dois passos (a prévia de felicidade usa esse estado).
   - `bankEvents(s, rng): { state: GameState; notes: string[] }` — três sorteios, nesta ordem, com `rng.chance`:
     - limite do cheque: `overdraftFraction = Math.min(max, fraction + passo)` (só se < max), nota `Seu limite do cheque especial aumentou para R$ X.` (X = `creditLimit` com a nova fração);
     - limite do cartão: igual com `cardFactor`, nota `Seu limite do cartão aumentou para R$ X.`;
     - juros: `overdraftRate = Math.round(rng.uniform(min, max) * 1000) / 1000`, nota `Seus juros do cheque especial mudaram para Y% ao mês.` (Y = `formatPct`).
 - `year.ts` `endYear`, nova ordem: 1 saúde (sem mudança); 2 `bankClose` (lança as linhas e as notas no diário); 3 `forcedSale` com `creditLimit(s)`; falência se `bankrupt`; 4 felicidade (agora depois do banco); 5–8 como hoje; 9 morte natural; **10 novo: se não acabou, `bankEvents`** (notas no diário). O antigo passo de juros e venda forçada some.
+- A regra "cartão estourado" é decisão deste plano (a spec não diz o que acontece quando o rotativo passa do limite): o excedente vira cobrança na conta, que pode levar a venda forçada e falência.
 - `wellbeing.ts`: `ESTRESSE_ROTATIVO = -5` em `config/wellbeing.ts`; `happinessLines` adiciona `{ label: 'Rotativo do cartão', delta: ESTRESSE_ROTATIVO }` quando `s.bank.revolving > 0`.
 - `Action` nova: `{ type: 'PAY_CARD' }` — paga da conta o máximo de `revolving` e depois de `cardInvoice` com `Math.max(0, cash)`, lançando `'Pagamento do cartão'`. Recusa `Nada a pagar no cartão.` se ambos 0 e `Saldo insuficiente.` se `cash <= 0`.
 
@@ -256,10 +259,10 @@ it('projeção conta os juros: -2.000 com limite 2.500 vira falência', () => {
   expect(p.bankrupt).toBe(true);
 });
 it('eventos do banco com sorte total aumentam limites e mudam juros', () => {
-  const r = bankEvents(comRenda(0), fixedRng([0, 0, 0, 0.5]));
+  const r = bankEvents(comRenda(0), fixedRng([0, 0, 0, 0.25]));
   expect(r.state.bank.overdraftFraction).toBeCloseTo(0.6);
   expect(r.state.bank.cardFactor).toBe(1.25);
-  expect(r.state.bank.overdraftRate).toBe(0.08);
+  expect(r.state.bank.overdraftRate).toBe(0.07);
   expect(r.notes).toHaveLength(3);
 });
 // year.test.ts
@@ -283,12 +286,15 @@ it('rotativo tira 5 de felicidade', () => { /* happinessLines com revolving > 0 
 
 **Interfaces:**
 - Consumes: Tasks 1–3 (`pay`, `incomeOfYear`, `BankState.nextDebtId`, `SELIC_FIXA`, `EMPRESTIMO`, `FINANCIAMENTO`).
+- Ciclo de imports: `annualDebtPayments` **passa de `year.ts` para `loans.ts`** (soma `paymentDue`); `year.ts` reexporta (`export { annualDebtPayments } from './loans';`). `loans.ts` importa de `bank.ts`, nunca de `year.ts`.
+- Mensagens com números montadas da config: `Prazo de ${EMPRESTIMO.anosMin} a ${EMPRESTIMO.anosMax} anos.`, `Prazo de 1 a ${FINANCIAMENTO.anosMax} anos.`, `Entrada mínima de ${formatPct(FINANCIAMENTO.entradaMin)}: R$ X.`, `Parcela acima de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda.` (os textos resultantes são os dos testes).
 - Produces (em `loans.ts`):
-  - `paymentDue(d: Debt): Cents` — `price`: `d.annualPayment`; `sac`: `Math.round(d.principal / d.yearsLeft) + Math.round(d.principal * d.annualRate)`; dívida em carência: 0.
+  - `firstSacPayment(principal: Cents, rate: number, years: number): Cents` = `Math.round(principal / years) + Math.round(principal * rate)`; usado por `paymentDue`, `financeHouse` e pela UI (sem copiar a fórmula).
+  - `paymentDue(d: Debt): Cents` — `price`: `d.annualPayment`; `sac`: `firstSacPayment(d.principal, d.annualRate, d.yearsLeft)`; dívida em carência: 0.
   - `loanRate(): number` = `SELIC_FIXA + EMPRESTIMO.spread`; `mortgageRate(): number` = `SELIC_FIXA + FINANCIAMENTO.spread`.
   - `maxLoan(s, years: number): Cents` — `folga = Math.round(EMPRESTIMO.fracaoRendaMax * incomeOfYear(s)) - annualDebtPayments(s)`; se `folga <= 0` → 0; senão `Math.floor(folga * (1 - (1 + r) ** -years) / r)`.
   - `takeLoan(s, amount: Cents, years: number): Result` — recusas, nesta ordem: `years` não inteiro ou fora de 1–5 → `Prazo de 1 a 5 anos.`; `amount` não inteiro ou ≤ 0 → `Valor inválido.`; `amount > maxLoan(s, years)` → `Valor acima do disponível: R$ X.`. Aceito: dívida `{ id: \`d${nextDebtId}\`, kind: 'pessoal', label: 'Empréstimo pessoal', principal: amount, annualRate: loanRate(), yearsLeft: years, annualPayment: annuityPayment(amount, loanRate(), years), carencia: false, system: 'price' }`, `nextDebtId + 1`, `cash += amount`, linha `'Empréstimo pessoal recebido'` `+amount`.
-  - `financeHouse(s, tier: Tier4, downPayment: Cents, years: number): Result` — `valor = price(CASA_PRECO[tier], s)`; recusas: já tem casa própria → `Você já tem casa própria.`; `years` fora de 1–30 → `Prazo de 1 a 30 anos.`; `downPayment < Math.ceil(valor * entradaMin)` ou `> valor` ou não inteiro → `Entrada mínima de 20%: R$ X.`; primeira parcela SAC (`financiado / years + financiado × taxa`, cada parte arredondada) `> Math.round(fracaoRendaMax × incomeOfYear(s))` → `Parcela acima de 30% da renda.`; entrada via `pay(..., 'conta')` (mensagem `Saldo insuficiente.`). Aceito: `housing = { kind: 'propria', tier, value: valor }`, linha `'Entrada: casa <tier>'`, dívida `kind: 'imobiliario'`, `label: 'Financiamento imobiliário'`, `system: 'sac'`, `annualPayment: 0`.
+  - `financeHouse(s, tier: Tier4, downPayment: Cents, years: number): Result` — `valor = price(CASA_PRECO[tier], s)`; recusas: já tem casa própria → `Você já tem casa própria.`; `years` fora de 1–30 → `Prazo de 1 a 30 anos.`; `downPayment < Math.ceil(valor * entradaMin)` ou `> valor` ou não inteiro → `Entrada mínima de 20%: R$ X.`; `firstSacPayment(financiado, mortgageRate(), years)` `> Math.round(fracaoRendaMax × incomeOfYear(s))` → `Parcela acima de 30% da renda.`; entrada via `pay(..., 'conta')` (mensagem `Saldo insuficiente.`). Aceito: `housing = { kind: 'propria', tier, value: valor }`, linha `'Entrada: casa <tier>'`, dívida `kind: 'imobiliario'`, `label: 'Financiamento imobiliário'`, `system: 'sac'`, `annualPayment: 0`. Entrada igual ao valor da casa é compra à vista: não cria dívida.
   - `payOffDebt(s, id: string): Result` — dívida inexistente → `Dívida não encontrada.`; paga `principal` via `pay(..., 'conta')` com linha `'Quitação: <label>'` e remove a dívida (juros futuros não são cobrados: é a quitação antecipada da spec 6.8).
 - `year.ts`: o laço de parcelas da abertura usa `paymentDue(d)` no lugar de `d.annualPayment`, sem mudar a fórmula de juros/principal; `annualDebtPayments` soma `paymentDue`.
 - `Action` novas: `{ type: 'TAKE_LOAN'; amount: Cents; years: number }`, `{ type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }`, `{ type: 'PAY_OFF_DEBT'; id: string }`.
@@ -371,13 +377,13 @@ it('abertura do ano abate a parcela SAC', () => { /* openYear com dívida SAC de
 
 **Files:**
 - Create: `src/ui/screens/vida/pagamento.tsx`
-- Modify: `src/ui/screens/Vida.tsx`, `src/ui/screens/vida/{Lazer,Assinaturas,Aprendizado,Influenciador,Transporte,CartaoCurso}.tsx` (as que compram), `src/ui/components/Painel.tsx`, `src/ui/screens/Resumo.tsx`, `src/ui/screens/Resumo.test.tsx`, `src/ui/screens/Vida.test.tsx`, `src/ui/components/Painel.test.tsx`
+- Modify: `src/ui/screens/Vida.tsx`, `src/ui/screens/vida/{Lazer,Assinaturas,Aprendizado,Influenciador,Transporte,CartaoCurso,Moradia}.tsx` (as que compram; em `Moradia.tsx` o texto do limite vira `Limite do cheque especial neste ano: R$ X. Se, depois dos juros, a conta passar disso no fim do ano, o banco vende seus bens; se não bastar, é falência.`), `src/ui/components/Painel.tsx`, `src/ui/screens/Resumo.tsx`, `src/ui/screens/Resumo.test.tsx`, `src/ui/screens/Vida.test.tsx`, `src/ui/components/Painel.test.tsx`
 
 **Interfaces:**
 - Consumes: Tasks 2–3 (`closingProjection`, `cardAvailable`, `pay` nas ações).
 - `pagamento.tsx`: `FormaPagamentoProvider` (estado `PayMethod`, padrão `'conta'`) e hook `useFormaPagamento(): { forma: PayMethod; setForma(f: PayMethod): void }`; componente `EscolhaPagamento` com dois botões `Pagar com conta` / `Pagar com cartão` (`aria-pressed`) e a linha `Cartão disponível: R$ X`. `Vida` envolve tudo no provider e mostra `EscolhaPagamento` no topo; as seções que compram mandam `pay: forma` nas ações da Task 2.
 - `Painel`: o modal "Patrimônio" lista também `Fatura do cartão` (−) e `Rotativo do cartão` (−) quando > 0.
-- `Resumo` (prévia), usando `p = closingProjection(state)`:
+- `Resumo` (prévia), usando `p = closingProjection(state)`; a felicidade prevista passa a ser `previewHappiness(p.state, annualDebtPayments(state), incomeOfYear(state))` (enxerga rotativo e saldo depois dos juros):
   - `p.bankrupt` → `Risco de falência: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}, e seus bens não cobrem a diferença. Pague dívidas, venda bens ou corte gastos antes de fechar o ano.`
   - senão `p.forcedSale` → `Venda forçada: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}. O banco vai vender seu carro ou sua casa.`
   - senão `state.cash < 0` → `Conta negativa: você pagará juros do cheque especial (${formatPct(compound(state.bank.overdraftRate, 12))} ao ano).`
