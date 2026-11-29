@@ -6,6 +6,7 @@ import {
 } from './careers';
 import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
+import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
@@ -15,14 +16,10 @@ import {
 } from './wellbeing';
 
 export { creditLimit, incomeOfYear } from './bank';
+export { annualDebtPayments } from './loans';
 
 const sumAmount = (lines: { amount: Cents }[]): Cents => lines.reduce((acc, l) => acc + l.amount, 0);
 const sumDelta = (lines: { delta: number }[]): number => lines.reduce((acc, l) => acc + l.delta, 0);
-
-// Soma das parcelas anuais das dívidas fora da carência (usada também pela prévia da UI).
-export function annualDebtPayments(s: GameState): Cents {
-  return s.debts.filter((d) => !d.carencia).reduce((acc, d) => acc + d.annualPayment, 0);
-}
 
 export function startGame(name: string, avatar: string, seed: number): GameState {
   return openYear(newGame(name, avatar, seed));
@@ -43,9 +40,10 @@ export function openYear(s: GameState): GameState {
   const debts: Debt[] = [];
   for (const d of st.debts) {
     if (d.carencia) { debts.push(d); continue; }
-    lines.push({ label: `Parcela: ${d.label}`, amount: -d.annualPayment });
+    const parcela = paymentDue(d);
+    lines.push({ label: `Parcela: ${d.label}`, amount: -parcela });
     const juros = Math.round(d.principal * d.annualRate);
-    const principal = d.principal - (d.annualPayment - juros);
+    const principal = d.principal - (parcela - juros);
     const yearsLeft = d.yearsLeft - 1;
     if (yearsLeft > 0 && principal > 0) debts.push({ ...d, principal, yearsLeft });
   }

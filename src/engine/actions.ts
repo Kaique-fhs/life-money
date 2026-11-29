@@ -2,6 +2,8 @@ import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFIC
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
 import { buyCar, buyHouse, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
+import { financeHouse, payOffDebt, takeLoan } from './loans';
+import type { Cents } from './money';
 import { rngFrom } from './rng';
 import { price } from './state';
 import type {
@@ -23,7 +25,10 @@ export type Action =
   | { type: 'SELL_CAR' }
   | { type: 'DO_LEISURE'; id: LeisureId; pay?: PayMethod }
   | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod }
-  | { type: 'PAY_CARD' };
+  | { type: 'PAY_CARD' }
+  | { type: 'TAKE_LOAN'; amount: Cents; years: number }
+  | { type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }
+  | { type: 'PAY_OFF_DEBT'; id: string };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
@@ -132,5 +137,8 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'DO_LEISURE': return doLeisure(s, a.id, a.pay);
     case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id, a.pay);
     case 'PAY_CARD': return payCard(s);
+    case 'TAKE_LOAN': return takeLoan(s, a.amount, a.years);
+    case 'FINANCE_HOUSE': return financeHouse(s, a.tier, a.downPayment, a.years);
+    case 'PAY_OFF_DEBT': return payOffDebt(s, a.id);
   }
 }

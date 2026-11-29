@@ -175,3 +175,14 @@ describe('applyAction', () => {
     expect(applyAction(s, { type: 'PAY_CARD' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
   });
 });
+
+describe('applyAction: empréstimos', () => {
+  it('TAKE_LOAN, FINANCE_HOUSE e PAY_OFF_DEBT passam pelas funções de loans', () => {
+    const s = ok(comRenda(brl(20000)), { type: 'TAKE_LOAN', amount: brl(10000), years: 2 });
+    expect(s.debts).toHaveLength(1);
+    expect(ok(s, { type: 'PAY_OFF_DEBT', id: 'd1' }).debts).toEqual([]);
+    expect(applyAction(s, { type: 'PAY_OFF_DEBT', id: 'x' })).toEqual({ ok: false, error: 'Dívida não encontrada.' });
+    const rico = { ...comRenda(brl(200000)), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
+    expect(ok(rico, { type: 'FINANCE_HOUSE', tier: 'economica', downPayment: brl(40000), years: 30 }).housing.kind).toBe('propria');
+  });
+});
