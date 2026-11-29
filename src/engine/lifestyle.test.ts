@@ -107,8 +107,8 @@ describe('estilo de vida', () => {
   });
   it('carro deprecia 10%', () => { expect(depreciateCar({ ...rich(), car: { tier: 'popular', value: 7500000 } }).car!.value).toBe(6750000); });
   it('trocar de carro no cartão: venda na conta, só o preço novo na fatura', () => {
-    const s = { ...comRenda(brl(1000), brl(1200000)), car: { tier: 'popular', value: 5000000 } } as GameState;
-    const r = buyCar(s, 'medio', 'cartao'); if (!r.ok) throw 0;
+    const s = { ...comRenda(brl(1000), brl(3000000)), car: { tier: 'popular', value: 5000000 } } as GameState;
+    const r = buyCar(s, 'medio', 'cartao'); if (!r.ok) throw new Error(r.error);
     expect(r.state.cash).toBe(brl(1000) + 5000000);
     expect(r.state.bank.cardInvoice).toBe(r.state.car!.value);
   });
