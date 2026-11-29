@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.superpowers/
+.claude/settings.local.json
+# fotos de referência de um app de terceiros: não versionar
+0 - ideia/
