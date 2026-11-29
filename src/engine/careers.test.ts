@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fixedRng } from './rng';
 import { newGame } from './state';
 import type { CareerId, GameState } from './types';
+import { salarioLiquidoMensal } from './taxes';
 import {
   advanceCareer, advanceStudy, annualNetIncome, monthlyGross, resolveVestibular, tuitionThisYear,
   vestibularChance, viralChance,
@@ -40,6 +41,10 @@ describe('careers', () => {
     const r = annualNetIncome(working('professor'), fixedRng([0.5]));
     expect(r.amount).toBe(13 * 406040);
     expect(r.label).toBe('Salário líquido (Professor)');
+  });
+  it('renda anual de meio período sem carreira definida', () => {
+    const s = { ...base(), career: { ...base().career, current: null, job: 'part' } } as GameState;
+    expect(annualNetIncome(s, fixedRng([0.5]))).toEqual({ amount: 12 * salarioLiquidoMensal(81050), label: 'Salário líquido (meio período)' });
   });
   it('influenciador: volatilidade com rng', () => {
     const s = working('influenciador');

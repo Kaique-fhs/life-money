@@ -63,9 +63,10 @@ export function monthlyGross(s: GameState, rng: Rng): Cents {
 
 export function annualNetIncome(s: GameState, rng: Rng): { amount: Cents; label: string } {
   const { job, current } = s.career;
-  if (job === 'none' || current === null) return { amount: 0, label: 'Sem renda de trabalho' };
+  if (job === 'none') return { amount: 0, label: 'Sem renda de trabalho' };
   const gross = monthlyGross(s, rng);
   if (job === 'part') return { amount: 12 * salarioLiquidoMensal(gross), label: 'Salário líquido (meio período)' };
+  if (current === null) return { amount: 0, label: 'Sem renda de trabalho' };
   if (current === 'influenciador') return { amount: 12 * pjLiquidoMensal(gross), label: 'Receita líquida (Influenciador)' };
   return { amount: MESES_RENDA_CLT * salarioLiquidoMensal(gross), label: `Salário líquido (${careerName(current)})` };
 }
