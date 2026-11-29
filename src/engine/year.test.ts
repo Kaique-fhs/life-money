@@ -111,4 +111,11 @@ describe('ciclo do ano', () => {
     expect(s.debts[0].yearsLeft).toBe(9); // 10 na formatura, -1 na parcela já cobrada na abertura do ano seguinte
     expect(s.debts[0].annualPayment).toBeGreaterThan(0);
   });
+
+  it('endYear paga a fatura e mantém o determinismo', () => {
+    const s = { ...startGame('Ana', '👩', 7), cash: brl(10000), bank: { ...startGame('Ana', '👩', 7).bank, cardInvoice: brl(500) } };
+    const a = endYear(s);
+    expect(a.lastReport?.money).toContainEqual({ label: 'Fatura do cartão', amount: -brl(500) });
+    expect(endYear(s)).toEqual(a);
+  });
 });

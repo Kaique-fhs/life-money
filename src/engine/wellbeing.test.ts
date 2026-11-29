@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { brl } from './money';
 import { fixedRng } from './rng';
 import { newGame } from './state';
 import type { GameState } from './types';
@@ -105,5 +106,12 @@ describe('wellbeing', () => {
     expect(clampHappiness(-3)).toBe(0); expect(clampHappiness(250)).toBe(200); expect(clampHealth(120)).toBe(100); expect(clampHealth(-1)).toBe(0);
     expect(previewHappiness(newGame('A', 'x', 1), 0, 0)).toBe(95);
     expect(previewHappiness({ ...newGame('A', 'x', 1), happiness: 2 }, 0, 0)).toBe(0);
+  });
+
+  it('rotativo tira 5 de felicidade', () => {
+    const s = newGame('A', 'x', 1);
+    expect(happinessLines(s, 0, 0)).not.toContainEqual({ label: 'Rotativo do cartão', delta: -5 });
+    const r = { ...s, bank: { ...s.bank, revolving: brl(100) } };
+    expect(happinessLines(r, 0, 0)).toContainEqual({ label: 'Rotativo do cartão', delta: -5 });
   });
 });

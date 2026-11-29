@@ -1,5 +1,5 @@
 import {
-  ALUGUEL, ENVELHECIMENTO, ESTRESSE_PARCELAS, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
+  ALUGUEL, ENVELHECIMENTO, ESTRESSE_PARCELAS, ESTRESSE_ROTATIVO, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
   IDADE_CARRO, IDADE_PAIS_PENALIDADE, MORTE, SAUDE_BAIXA, SAUDE_LAZER, SAUDE_MAX, SAUDE_MIN, SEM_CARRO, SEM_LAZER, SEM_MORADIA,
 } from '../config/wellbeing';
 import { ASSINATURAS, EXTRA_CARRO, EXTRA_CASA_PROPRIA, LAZER } from '../config/lifestyle';
@@ -60,6 +60,7 @@ export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNe
     lines.push({ label: 'Parcelas acima de 30% da renda', delta: ESTRESSE_PARCELAS.delta });
   }
   if (s.cash < 0) lines.push({ label: 'Conta no negativo', delta: ESTRESSE_SALDO_NEGATIVO });
+  if (s.bank.revolving > 0) lines.push({ label: 'Rotativo do cartão', delta: ESTRESSE_ROTATIVO });
   return lines;
 }
 

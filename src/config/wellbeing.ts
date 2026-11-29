@@ -20,6 +20,7 @@ export const SAUDE_BAIXA: { abaixo: number; delta: number }[] = [
 ];
 export const ESTRESSE_PARCELAS = { fracao: 0.3, delta: -3 };
 export const ESTRESSE_SALDO_NEGATIVO = -5;
+export const ESTRESSE_ROTATIVO = -5;
 
 export const ENVELHECIMENTO: { ate: number; delta: number }[] = [
   { ate: 40, delta: -2 },

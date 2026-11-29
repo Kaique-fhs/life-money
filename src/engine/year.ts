@@ -1,13 +1,12 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
-import { CHEQUE_ESPECIAL_JUROS_MES } from '../config/bank';
-import { creditLimit, incomeOfYear } from './bank';
-import { IPCA_FIXO, VENDA_FORCADA_DESCONTO_IMOVEL } from '../config/economy';
+import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
+import { IPCA_FIXO } from '../config/economy';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
 import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
-import { annuityPayment, compound, type Cents } from './money';
+import { annuityPayment, type Cents } from './money';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
 import type { Debt, GameOverReason, GameState, LedgerLine, LogEntry } from './types';
@@ -97,25 +96,22 @@ export function endYear(s: GameState): GameState {
   if (health.medicalCost > 0) post('Gastos médicos', -health.medicalCost);
   st.health = clampHealth(st.health + sumDelta(health.lines));
 
-  // 2. Felicidade (a renda do ano é a lançada na abertura)
+  // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
+  const closeBank = bankClose(st);
+  st = closeBank.state;
+  closing.push(...closeBank.lines);
+  closeBank.notes.forEach(addLog);
+
+  // 3. Venda forçada até o limite do cheque especial; falência se não bastar
+  const sale = forcedSale(st, creditLimit(s));
+  st = sale.state;
+  closing.push(...sale.lines);
+  if (sale.bankrupt) over = 'falencia';
+
+  // 4. Felicidade (depois do banco; a renda do ano é a lançada na abertura)
   const renda = incomeOfYear(s);
   const happiness = happinessLines(st, annualDebtPayments(st), renda);
   st.happiness = clampHappiness(st.happiness + sumDelta(happiness));
-
-  // 3. Juros da conta negativa
-  if (st.cash < 0) post('Juros do cheque especial', -Math.round(-st.cash * compound(CHEQUE_ESPECIAL_JUROS_MES, 12)));
-
-  // 4. Limite e venda forçada
-  const limite = creditLimit(s);
-  if (st.cash < -limite && st.car) {
-    post('Venda forçada: carro', st.car.value);
-    st.car = null;
-  }
-  if (st.cash < -limite && st.housing.kind === 'propria') {
-    post('Venda forçada: casa', Math.round(st.housing.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL)));
-    st.housing = { kind: 'aluguel', tier: 'economica' };
-  }
-  if (st.cash < -limite) over = 'falencia';
 
   // 5. Fim por saúde
   if (!over && st.health <= 0) over = 'morte';
@@ -162,9 +158,16 @@ export function endYear(s: GameState): GameState {
 
     // 9. Morte natural
     if (rng.chance(naturalDeathChance(s.age, st.health))) over = 'morte';
+
+    // 10. Eventos do banco (só se o jogo continua)
+    if (!over) {
+      const ev = bankEvents(st, rng);
+      st = ev.state;
+      ev.notes.forEach(addLog);
+    }
   }
 
-  // 10. Relatório
+  // 11. Relatório
   const money = [...s.currentYear, ...closing];
   st.lastReport = {
     age: s.age, money, happiness, health: health.lines, events: st.log.slice(logStart).map((l) => l.text),
@@ -173,7 +176,7 @@ export function endYear(s: GameState): GameState {
   st.peakNetWorth = Math.max(st.peakNetWorth, netWorth(st));
   st.rngState = rng.state();
 
-  // 11. Próximo ano ou fim
+  // 12. Próximo ano ou fim
   if (over) {
     st.gameOver = { reason: over, age: s.age };
     addLog(`Fim: ${MOTIVO[over]} aos ${s.age} anos.`);

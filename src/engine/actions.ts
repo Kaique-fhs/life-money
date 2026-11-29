@@ -1,6 +1,6 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { courseName } from './careers';
-import { pay, type Result } from './bank';
+import { insufficientFunds, pay, type Result } from './bank';
 import { buyCar, buyHouse, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
 import { rngFrom } from './rng';
 import { price } from './state';
@@ -22,7 +22,8 @@ export type Action =
   | { type: 'BUY_CAR'; tier: CarTier; pay?: PayMethod }
   | { type: 'SELL_CAR' }
   | { type: 'DO_LEISURE'; id: LeisureId; pay?: PayMethod }
-  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod };
+  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod }
+  | { type: 'PAY_CARD' };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
@@ -32,6 +33,29 @@ const NOME_QUALIFICACAO: Record<QualificationId, string> = {
 // Cobra na hora: a validação de saldo (conta ou cartão) é a de pay(), antes de qualquer alteração.
 const charge = (s: GameState, label: string, cost: number, patch: Partial<GameState>, method: PayMethod = 'conta'): Result =>
   pay(s, label, cost, method, patch);
+
+// Paga da conta (só saldo positivo) primeiro o rotativo e depois a fatura.
+function payCard(s: GameState): Result {
+  if (s.bank.revolving + s.bank.cardInvoice <= 0) return fail('Nada a pagar no cartão.');
+  if (s.cash <= 0) return fail(insufficientFunds);
+  const rotativo = Math.min(s.bank.revolving, s.cash);
+  const fatura = Math.min(s.bank.cardInvoice, s.cash - rotativo);
+  const total = rotativo + fatura;
+  return {
+    ok: true,
+    state: {
+      ...s,
+      cash: s.cash - total,
+      currentYear: [...s.currentYear, { label: 'Pagamento do cartão', amount: -total }],
+      bank: {
+        ...s.bank,
+        revolving: s.bank.revolving - rotativo,
+        cardInvoice: s.bank.cardInvoice - fatura,
+        cardLines: s.bank.cardInvoice - fatura === 0 ? [] : s.bank.cardLines,
+      },
+    },
+  };
+}
 
 function takeJob(s: GameState, career: CareerId): Result {
   const need = CARREIRAS[career].requires;
@@ -107,5 +131,6 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'SELL_CAR': return sellCar(s);
     case 'DO_LEISURE': return doLeisure(s, a.id, a.pay);
     case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id, a.pay);
+    case 'PAY_CARD': return payCard(s);
   }
 }

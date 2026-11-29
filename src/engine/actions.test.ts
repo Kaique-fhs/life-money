@@ -158,4 +158,20 @@ describe('applyAction', () => {
     s = ok(s, { type: 'BUY_HOUSE', tier: 'economica' });
     expect(s.housing.kind).toBe('propria');
   });
+
+  it('PAY_CARD paga rotativo e depois a fatura com o saldo positivo', () => {
+    const base = comRenda(brl(3000));
+    const s = { ...base, bank: { ...base.bank, revolving: brl(1000), cardInvoice: brl(1500) } };
+    const r = ok(s, { type: 'PAY_CARD' });
+    expect(r.cash).toBe(brl(500));
+    expect(r.bank.revolving).toBe(0);
+    expect(r.bank.cardInvoice).toBe(0);
+    expect(r.currentYear).toContainEqual({ label: 'Pagamento do cartão', amount: -brl(2500) });
+  });
+  it('PAY_CARD recusa sem dívida ou sem saldo', () => {
+    expect(applyAction(comRenda(brl(100)), { type: 'PAY_CARD' })).toEqual({ ok: false, error: 'Nada a pagar no cartão.' });
+    const base = comRenda(0);
+    const s = { ...base, bank: { ...base.bank, cardInvoice: brl(100) } };
+    expect(applyAction(s, { type: 'PAY_CARD' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
 });
