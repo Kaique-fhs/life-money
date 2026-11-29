@@ -4,3 +4,6 @@ dist/
 .claude/settings.local.json
 # fotos de referência de um app de terceiros: não versionar
 0 - ideia/
+
+*.local
+dist-ssr
