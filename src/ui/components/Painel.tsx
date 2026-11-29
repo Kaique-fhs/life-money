@@ -36,7 +36,7 @@ const TITULOS: Record<Detalhe, string> = {
   saude: 'Saúde',
 };
 
-export function Painel() {
+export function Painel({ onMenu }: { onMenu?: () => void }) {
   const { state: s } = useGame();
   const [aberto, setAberto] = useState<Detalhe | null>(null);
   if (!s) return null;
@@ -48,7 +48,10 @@ export function Painel() {
 
   return (
     <header className="painel">
-      <div className="painel-ano">{`Ano ${s.year} · ${s.age} anos`}</div>
+      <div className="painel-topo">
+        <div className="painel-ano">{`Ano ${s.year} · ${s.age} anos`}</div>
+        <button type="button" className="menu-btn" aria-label="Menu" onClick={() => onMenu?.()}>☰</button>
+      </div>
       <div className="painel-grade">
         <button type="button" className="painel-item" onClick={() => setAberto('patrimonio')}>
           <span className="rotulo">Patrimônio</span>

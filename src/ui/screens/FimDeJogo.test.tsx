@@ -46,3 +46,17 @@ it('Novo jogo abandona e Ver rankings chama o callback', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
   expect(screen.queryByRole('button', { name: 'Novo jogo' })).toBeNull();
 });
+
+it('Ver extrato do último ano abre o extrato quando há relatório', async () => {
+  const report = { age: 69, money: [{ label: 'Salário', amount: 100000 }], happiness: [], health: [], events: [] };
+  renderWithGame(<FimDeJogo />, { ...base('morte', 70), lastReport: report });
+  await userEvent.click(screen.getByRole('button', { name: 'Ver extrato do último ano' }));
+  expect(screen.getByRole('dialog', { name: 'Extrato dos 69 anos' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('sem relatório não oferece o extrato', () => {
+  renderWithGame(<FimDeJogo />, base('morte', 70));
+  expect(screen.queryByRole('button', { name: 'Ver extrato do último ano' })).toBeNull();
+});
