@@ -1,0 +1,90 @@
+import type { Cents } from '../engine/money';
+import type { CareerId, CourseId, QualificationId } from '../engine/types';
+import { SALARIO_MINIMO } from './economy';
+
+// Todos os valores abaixo são valores iniciais de balanceamento (centavos quando dinheiro).
+export interface CareerConfig {
+  base: Cents;              // salário-base mensal
+  extra: Cents;             // extra fixo mensal (plantão)
+  growth: number;           // crescimento linear por ano de experiência
+  growthYears: number;      // anos que contam para o crescimento
+  fastGrowth?: number;      // programador: taxa dos primeiros anos
+  fastYears?: number;
+  requires: CourseId[];     // qualquer um destes libera a carreira
+  pj: boolean;
+}
+
+export const CARREIRAS: Record<CareerId, CareerConfig> = {
+  sem_formacao: { base: SALARIO_MINIMO, extra: 0, growth: 0.01, growthYears: 30, requires: [], pj: false },
+  professor: { base: 450000, extra: 0, growth: 0.02, growthYears: 30, requires: ['licenciatura'], pj: false },
+  medico: { base: 1400000, extra: 300000, growth: 0.02, growthYears: 30, requires: ['medicina'], pj: false },
+  programador: {
+    base: 600000, extra: 0, growth: 0.02, growthYears: 30, fastGrowth: 0.12, fastYears: 8,
+    requires: ['computacao', 'bootcamp'], pj: false,
+  },
+  influenciador: { base: 50000, extra: 0, growth: 0, growthYears: 0, requires: [], pj: true },
+};
+
+export const BOOTCAMP_FATOR_SALARIO = 0.6;
+export const RESIDENCIA_ANOS = 3;
+export const RESIDENCIA_BOLSA: Cents = 410000;
+
+export interface CourseConfig {
+  anos: number;
+  anosMeioPeriodo: number | null;   // null = não permite
+  mensalidade: Cents;               // particular, por mês
+  chance: number;                   // vestibular (pública)
+  carreira: CareerId;
+}
+
+export const CURSOS: Record<CourseId, CourseConfig> = {
+  licenciatura: { anos: 4, anosMeioPeriodo: 6, mensalidade: 100000, chance: 0.5, carreira: 'professor' },
+  computacao: { anos: 4, anosMeioPeriodo: 6, mensalidade: 150000, chance: 0.25, carreira: 'programador' },
+  medicina: { anos: 6, anosMeioPeriodo: null, mensalidade: 1000000, chance: 0.05, carreira: 'medico' },
+  bootcamp: { anos: 1, anosMeioPeriodo: null, mensalidade: 0, chance: 0, carreira: 'programador' },
+};
+
+export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem vestibular
+export const CURSINHO_CUSTO: Cents = 600000;
+export const CURSINHO_BONUS = 0.1;
+export const FIES_JUROS = 0.034;
+export const FIES_ANOS = 10;
+export const MEIO_PERIODO_FRACAO = 0.5;   // do salário mínimo
+export const DEMANDA_MIN = 0.9;
+export const DEMANDA_MAX = 1.1;
+
+export const QUALIFICACOES: Record<QualificationId, { custo: Cents; anos: number; bonus: [number, number] }> = {
+  curso_online: { custo: 200000, anos: 0, bonus: [0.03, 0.06] },
+  pos: { custo: 2500000, anos: 2, bonus: [0.1, 0.15] },
+  mba: { custo: 6000000, anos: 1, bonus: [0.15, 0.25] },
+};
+
+export const INFLUENCER = {
+  equipamentoCusto: 500000,
+  equipamentoMax: 5,
+  chanceBase: 0.05,
+  chancePorNivel: 0.02,
+  chanceMax: 0.15,
+  multiplicadorViral: 5,
+  multiplicadorMax: 125,
+  volatilidadeMin: 0.5,
+  volatilidadeMax: 1.5,
+};
+
+export const PENALIDADE_ESGOTAMENTO = 0.7;
+export const PENALIDADE_SAUDE_BAIXA = 0.7;   // saúde < 30
+export const SAUDE_BAIXA_LIMITE = 30;
+
+export const NOMES_CURSO: Record<CourseId, string> = {
+  licenciatura: 'Licenciatura',
+  computacao: 'Computação',
+  medicina: 'Medicina',
+  bootcamp: 'Bootcamp de programação',
+};
+export const NOMES_CARREIRA: Record<CareerId, string> = {
+  sem_formacao: 'Sem formação',
+  professor: 'Professor',
+  medico: 'Médico',
+  programador: 'Programador',
+  influenciador: 'Influenciador',
+};
