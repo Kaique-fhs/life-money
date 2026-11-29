@@ -1,10 +1,11 @@
+import { CARTAO_LIMITE_FATOR, CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO } from '../config/bank';
 import type { Cents } from './money';
 import { rngFrom } from './rng';
 import type { GameState } from './types';
 
 export function newGame(name: string, avatar: string, seed: number): GameState {
   return {
-    version: 1,
+    version: 2,
     rngState: rngFrom(seed).state(),
     player: { name, avatar },
     age: 18,
@@ -36,6 +37,10 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
     leisureThisYear: [],
     streaks: {},
     debts: [],
+    bank: {
+      overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
+      cardFactor: CARTAO_LIMITE_FATOR, cardInvoice: 0, cardLines: [], revolving: 0, nextDebtId: 1,
+    },
     currentYear: [],
     log: [{ age: 18, text: 'Você fez 18 anos. A vida financeira começa agora.' }],
     lastReport: null,
@@ -53,5 +58,5 @@ export function netWorth(s: GameState): Cents {
   const house = s.housing.kind === 'propria' ? s.housing.value : 0;
   const car = s.car ? s.car.value : 0;
   const debts = s.debts.reduce((sum, d) => sum + d.principal, 0);
-  return s.cash + house + car - debts;
+  return s.cash + house + car - debts - s.bank.cardInvoice - s.bank.revolving;
 }

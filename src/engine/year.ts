@@ -1,7 +1,6 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
-import {
-  CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO, IPCA_FIXO, VENDA_FORCADA_DESCONTO_IMOVEL,
-} from '../config/economy';
+import { CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO } from '../config/bank';
+import { IPCA_FIXO, VENDA_FORCADA_DESCONTO_IMOVEL } from '../config/economy';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -72,7 +71,7 @@ export function openYear(s: GameState): GameState {
     else {
       debts.push({
         id: 'fies', kind: 'fies', label: 'FIES', principal: tuition, annualRate: FIES_JUROS,
-        yearsLeft: FIES_ANOS, annualPayment: 0, carencia: true,
+        yearsLeft: FIES_ANOS, annualPayment: 0, carencia: true, system: 'price',
       });
     }
   }

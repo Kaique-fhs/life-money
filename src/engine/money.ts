@@ -12,6 +12,12 @@ export function formatBRL(c: Cents): string {
   return c < 0 ? `-${texto}` : texto;
 }
 
+const fmtPct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+export function formatPct(rate: number): string {
+  return fmtPct.format(rate).replace(/[  ]/g, ' ');
+}
+
 export function applyRate(c: Cents, rate: number): Cents {
   return Math.round(c * rate);
 }

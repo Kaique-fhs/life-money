@@ -1,4 +1,4 @@
-import { annuityPayment, applyRate, brl, compound, formatBRL } from './money';
+import { annuityPayment, applyRate, brl, compound, formatBRL, formatPct } from './money';
 
 describe('money', () => {
   it('formatBRL', () => {
@@ -20,5 +20,10 @@ describe('money', () => {
     const p = annuityPayment(brl(100000), 0.034, 10);
     expect(p).toBeGreaterThan(1196000);
     expect(p).toBeLessThan(1197000);
+  });
+  it('formatPct formata em pt-BR com até 1 casa', () => {
+    expect(formatPct(0.08)).toBe('8%');
+    expect(formatPct(compound(0.08, 12))).toBe('151,8%');
+    expect(formatPct(compound(0.12, 12))).toBe('289,6%');
   });
 });
