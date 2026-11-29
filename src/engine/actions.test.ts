@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction } from './actions';
 import { INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { brl } from './money';
+import { comRenda } from './testFixtures';
 import { startGame } from './year';
 import type { GameState } from './types';
 
@@ -19,6 +20,10 @@ describe('applyAction', () => {
     const s = { ...startGame('A', 'x', 1), gameOver: { reason: 'morte', age: 80 } } as GameState;
     expect(applyAction(s, { type: 'END_YEAR' })).toEqual({ ok: false, error: 'O jogo terminou.' });
     expect(applyAction(s, { type: 'BUY_CAR', tier: 'popular' })).toEqual({ ok: false, error: 'O jogo terminou.' });
+  });
+  it('lazer no cartão via ação', () => {
+    const r = applyAction(comRenda(0), { type: 'DO_LEISURE', id: 'restaurantes', pay: 'cartao' });
+    expect(r.ok && r.state.bank.cardInvoice).toBe(brl(2400));
   });
   it('rejeita compra sem saldo', () => {
     expect(applyAction(startGame('A', 'x', 1), { type: 'DO_LEISURE', id: 'viagem_internacional' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });

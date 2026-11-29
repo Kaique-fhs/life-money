@@ -1,5 +1,6 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
-import { CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO } from '../config/bank';
+import { CHEQUE_ESPECIAL_JUROS_MES } from '../config/bank';
+import { creditLimit, incomeOfYear } from './bank';
 import { IPCA_FIXO, VENDA_FORCADA_DESCONTO_IMOVEL } from '../config/economy';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
@@ -14,26 +15,14 @@ import {
   clampHappiness, clampHealth, happinessLines, healthLines, naturalDeathChance, nextStreaks,
 } from './wellbeing';
 
+export { creditLimit, incomeOfYear } from './bank';
+
 const sumAmount = (lines: { amount: Cents }[]): Cents => lines.reduce((acc, l) => acc + l.amount, 0);
 const sumDelta = (lines: { delta: number }[]): number => lines.reduce((acc, l) => acc + l.delta, 0);
 
 // Soma das parcelas anuais das dívidas fora da carência (usada também pela prévia da UI).
 export function annualDebtPayments(s: GameState): Cents {
   return s.debts.filter((d) => !d.carencia).reduce((acc, d) => acc + d.annualPayment, 0);
-}
-
-// Renda líquida de trabalho lançada na abertura do ano (0 se não houver).
-// Não recalcula annualNetIncome: isso consumiria o rng do influenciador de novo.
-export function incomeOfYear(s: GameState): Cents {
-  const line = s.currentYear.find(
-    (l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')),
-  );
-  return line ? line.amount : 0;
-}
-
-// Limite do cheque especial: fração da renda líquida mensal do ano (0 sem renda). Usado no fechamento e na UI.
-export function creditLimit(s: GameState): Cents {
-  return Math.round((CHEQUE_ESPECIAL_LIMITE_FRACAO * incomeOfYear(s)) / 12);
 }
 
 export function startGame(name: string, avatar: string, seed: number): GameState {
