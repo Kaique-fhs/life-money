@@ -6,6 +6,7 @@ import { acceptDate, divorceAction, endRelationship, propose, setSchool, tryChil
 import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
 import { buyAsset, buyRental, pledgeAsset, releaseAsset, sellAsset, sellRental } from './invest';
 import { toggleInsurance } from './insurance';
+import { acceptOpportunity, declineOpportunity } from './opportunities';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
 import type { Cents } from './money';
 import { retire } from './retirement';
@@ -49,6 +50,8 @@ export type Action =
   | { type: 'DIVORCE' }
   | { type: 'TRY_CHILD'; on: boolean }
   | { type: 'DISMISS_CARD'; id: string }
+  | { type: 'ACCEPT_OPPORTUNITY'; id: string }
+  | { type: 'DECLINE_OPPORTUNITY'; id: string }
   | { type: 'SET_SCHOOL'; index: number; school?: 'publica' | 'particular'; college?: 'publica' | 'particular' };
 
 const fail = (error: string): Result => ({ ok: false, error });
@@ -182,6 +185,8 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'DIVORCE': return divorceAction(s);
     case 'TRY_CHILD': return tryChild(s, a.on);
     case 'DISMISS_CARD': return dismissCard(s, a.id);
+    case 'ACCEPT_OPPORTUNITY': return acceptOpportunity(s, a.id);
+    case 'DECLINE_OPPORTUNITY': return declineOpportunity(s, a.id);
     case 'SET_SCHOOL': return setSchool(s, a.index, a.school, a.college);
   }
 }

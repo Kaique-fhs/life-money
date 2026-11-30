@@ -4,6 +4,7 @@ import { advanceEconomy } from './economy';
 import { openYearEvents } from './events';
 import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
+import { collectiblesClose } from './opportunities';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -114,6 +115,12 @@ export function endYear(s: GameState): GameState {
   st = market.state;
   closing.push(...market.lines);
   market.notes.forEach(addLog);
+
+  // 1c. Colecionáveis que vencem (fluxo de rng dos eventos)
+  const col = collectiblesClose(st);
+  st = col.state;
+  closing.push(...col.lines);
+  col.notes.forEach(addLog);
 
   // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
   const closeBank = bankClose(st);

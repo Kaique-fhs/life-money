@@ -101,5 +101,7 @@ export function netWorth(s: GameState): Cents {
   const house = s.housing.kind === 'propria' ? s.housing.value : 0;
   const car = s.car ? s.car.value : 0;
   const debts = s.debts.reduce((sum, d) => sum + d.principal, 0);
-  return s.cash + house + car + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
+  // Colecionáveis valem o preço pago até a venda.
+  const colecionaveis = s.events.collectibles.reduce((sum, c) => sum + c.price, 0);
+  return s.cash + house + car + colecionaveis + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
 }

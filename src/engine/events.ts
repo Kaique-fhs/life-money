@@ -5,6 +5,7 @@ import {
 import { MESES_RENDA_CLT } from '../config/economy';
 import { playerWorkIncome } from './bank';
 import { formatBRL, type Cents } from './money';
+import { drawOpportunities } from './opportunities';
 import { rngFrom, type Rng } from './rng';
 import { childrenAtHome, price } from './state';
 import type { EventCard, GameState, LedgerLine, ScoreLine } from './types';
@@ -139,5 +140,6 @@ export function openYearEvents(s: GameState): GameState {
   }
 
   for (const id of drawImprevistos(st, rng)) st = applyImprevisto(st, id, rng).state;
+  st = drawOpportunities(st, rng);
   return { ...st, events: { ...st.events, rngState: rng.state() } };
 }
