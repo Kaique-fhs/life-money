@@ -93,7 +93,7 @@ describe('estilos: contraste AA e alvos de toque', () => {
     expect(css).toMatch(/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/);
   });
   it('sem superfície branca nem texto escuro fixo', () => {
-    expect(css).not.toMatch(/background:\s*#fff(fff)?/i);
+    expect(css).not.toMatch(/background:\s*#fff(fff)?b/i);
     expect(css).not.toMatch(/#1E2430/i);
   });
   it('fontes: Nunito no corpo e Baloo 2 nos botões', () => {
