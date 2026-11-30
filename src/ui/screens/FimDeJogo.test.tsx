@@ -81,3 +81,18 @@ it('fim de jogo sem independência diz Não atingida', () => {
   renderWithGame(<FimDeJogo />, base('morte', 70));
   expect(screen.getByText('Não atingida')).toBeInTheDocument();
 });
+
+it('tela final mostra a família', () => {
+  const s = base('morte', 70);
+  const filho = { name: 'Leo', age: 10, school: 'publica' as const, college: 'publica' as const, withEx: false };
+  renderWithGame(<FimDeJogo />, {
+    ...s,
+    family: {
+      ...s.family,
+      partner: { name: 'Ana', job: 'analista', monthlyNet: 650000, stage: 'casado', yearsTogether: 3, regime: 'comunhao', netWorthAtMarriage: 0 },
+      children: [filho, { ...filho, name: 'Bia' }],
+    },
+  });
+  expect(screen.getByText('Casado com Ana')).toBeInTheDocument();
+  expect(screen.getByText('2 filho(s)')).toBeInTheDocument();
+});

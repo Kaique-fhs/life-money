@@ -4,6 +4,7 @@ import { Carreiras } from './Carreiras';
 import { Aprendizado } from './vida/Aprendizado';
 import { Assinaturas } from './vida/Assinaturas';
 import { EstadoCarreira } from './vida/EstadoCarreira';
+import { Familia } from './vida/Familia';
 import { Influenciador } from './vida/Influenciador';
 import { Lazer } from './vida/Lazer';
 import { Moradia } from './vida/Moradia';
@@ -26,6 +27,7 @@ export function Vida() {
       </Secao>
       <Aprendizado />
       <Moradia />
+      <Familia />
       <Transporte />
       <Lazer />
       <Assinaturas />
