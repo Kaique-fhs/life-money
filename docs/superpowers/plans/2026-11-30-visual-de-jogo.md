@@ -136,30 +136,38 @@ it('main importa só o subset latin das duas fontes', () => {
 
 ---
 
-### Task 3: Peças novas — CampoDinheiro, SeletorPrazo, Simulacao, AvisoConta e ícone na Secao
+### Task 3: Componentes visuais — Botao, Campo, Alerta, CampoDinheiro, SeletorPrazo, Simulacao, AvisoConta e ícone na Secao
+
+> Pedido do Kaique durante a execução: "usa componentes para reaproveitar e padronizar a parte visual". Toda peça visual nova nasce como componente em `src/ui/components/`; as telas usam os componentes, nunca a classe CSS crua.
 
 **Files:**
-- Create: `src/ui/components/CampoDinheiro.tsx`, `SeletorPrazo.tsx`, `Simulacao.tsx`, `AvisoConta.tsx`
+- Create: `src/ui/components/Botao.tsx`, `Campo.tsx`, `Alerta.tsx`, `CampoDinheiro.tsx`, `SeletorPrazo.tsx`, `Simulacao.tsx`, `AvisoConta.tsx`
 - Create: `src/ui/components/Pecas.test.tsx`
 - Modify: `src/ui/screens/vida/Secao.tsx` (prop opcional `icone`)
 
 **Interfaces:**
 - Consumes: classes CSS da Task 2; `formatBRL` de `src/engine/money`; `useGame` (só o `AvisoConta`).
 - Produces:
-  - `CampoDinheiro({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (v: string) => void })` renderiza `<div className="campo"><label htmlFor={id}>{rotulo}</label><span className="campo-moldura"><span className="campo-prefixo" aria-hidden="true">R$</span><input id={id} type="number" min={0} step="any" inputMode="decimal" .../></span></div>` com `id` de `useId()`. O prefixo fica FORA do `<label>`, para o nome acessível ser exatamente `rotulo` (Testing Library soma texto de filhos mesmo com aria-hidden).
+  - `Botao({ variante = 'principal', ...props }: { variante?: 'principal' | 'secundario' } & ButtonHTMLAttributes<HTMLButtonElement>)` renderiza `<button type="button">` com `className` `btn` (principal) ou `btn btn-sec` (secundário), concatenando `props.className` se vier. Repassa o resto das props.
+  - `Campo({ rotulo, children }: { rotulo: string; children: (id: string) => ReactNode })` renderiza `<div className="campo"><label htmlFor={id}>{rotulo}</label>{children(id)}</div>` com `id` de `useId()`. É a base de todo campo com rótulo acima (select, input).
+  - `Alerta({ children }: { children: ReactNode })` renderiza `<p className="alerta" role="status">{children}</p>`.
+  - `CampoDinheiro({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (v: string) => void })` é montado sobre `Campo`: `<Campo rotulo={rotulo}>{(id) => <span className="campo-moldura"><span className="campo-prefixo" aria-hidden="true">R$</span><input id={id} type="number" min={0} step="any" inputMode="decimal" .../></span>}</Campo>`. O prefixo fica FORA do `<label>`, para o nome acessível ser exatamente `rotulo` (Testing Library soma texto de filhos mesmo com aria-hidden).
   - `SeletorPrazo({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: number[]; valor: number; onChange: (anos: number) => void })` renderiza um `role="radiogroup"` com `aria-label={rotulo}` e um `role="radio"` por opção, com nome `"1 ano"` ou `"N anos"`, `aria-checked` e roving tabindex (só o escolhido tem `tabIndex=0`). As setas ←/↑ e →/↓ trocam a opção, dando a volta nas pontas, e movem o foco.
   - `Simulacao({ linhas, limite }: { linhas: { rotulo: string; valor: number | null; destaque?: boolean }[]; limite?: { usado: number; disponivel: number } })`: valores em centavos; `null` mostra "—". Com `limite`, mostra a barra (`role="progressbar"`, `aria-valuenow` = `Math.round(100 * usado / disponivel)` limitado a 0–100, e 0 quando `disponivel <= 0` ou `usado` não for número finito ≥ 0) e o texto `Usando N% do limite · R$ X disponível`.
-  - `AvisoConta()`: com `state.cash < 0`, renderiza `<p className="alerta" role="status">Conta no vermelho: {formatBRL(state.cash)}</p>`. Caso contrário, `null`.
+  - `AvisoConta()`: com `state.cash < 0`, renderiza `<Alerta>Conta no vermelho: {formatBRL(state.cash)}</Alerta>`. Caso contrário, `null`.
   - `Secao` ganha `icone?: string`. Com ícone, o título vai dentro de `<div className="secao-topo"><span className="secao-icone" aria-hidden="true">{icone}</span><h2>…</h2></div>`. Sem ícone, o markup fica igual ao de hoje. Para isso o `Card` precisa aceitar ser renderizado sem `title` e com o cabeçalho passado como filho; a `Secao` monta esse cabeçalho.
 
 - [ ] **Step 1: Escrever os testes que falham** em `Pecas.test.tsx`:
+  - `Botao`: sem `variante` tem classe `btn` e não `btn-sec`; com `variante="secundario"` tem `btn-sec`; `type` é `button`; `onClick` é chamado.
+  - `Campo` com um `<select id={id}>`: `getByLabelText('Tipo de casa')` é o `combobox`.
+  - `Alerta`: `getByRole('status')` com o texto.
   - `CampoDinheiro`: `getByLabelText('Valor (R$)')` é um `spinbutton`; digitar "12" chama `onChange('12')`; o texto "R$" está visível.
   - `SeletorPrazo` com `opcoes=[1,2,3]` e `valor=1`: `getByRole('radiogroup', { name: 'Prazo do empréstimo (anos)' })`; `getByRole('radio', { name: '1 ano' })` tem `aria-checked="true"`; clicar em "3 anos" chama `onChange(3)`; com o foco em "1 ano", `{ArrowRight}` chama `onChange(2)` e `{ArrowLeft}` chama `onChange(3)` (volta na ponta).
   - `Simulacao` com uma linha `valor: null`: mostra "—". Com `limite: { usado: 150000, disponivel: 388014 }`, `getByRole('progressbar')` tem `aria-valuenow="39"`. Com `limite: { usado: 100, disponivel: 0 }`, tem `aria-valuenow="0"`. Com `limite: { usado: 999999, disponivel: 100 }`, tem `aria-valuenow="100"`.
   - `AvisoConta` com `renderWithGame` e `cash = -31416`: o texto contém "Conta no vermelho" e "-R$ 314,16" (use o formato real de `formatBRL`). Com `cash = 100`: `queryByText(/Conta no vermelho/)` é `null`.
   - `Secao` com `icone="🪙"`: `getByRole('heading', { name: 'Empréstimo pessoal' })` existe e o ícone tem `aria-hidden`.
 - [ ] **Step 2: Rodar e ver falhar**: `npx vitest run src/ui/components/Pecas.test.tsx`. Esperado: FAIL (módulos inexistentes).
-- [ ] **Step 3: Implementar os 4 componentes e a prop `icone`** com as assinaturas acima.
+- [ ] **Step 3: Implementar os 7 componentes e a prop `icone`** com as assinaturas acima.
 - [ ] **Step 4: Rodar tudo**: `npx vitest run`. Esperado: PASS.
 - [ ] **Step 5: Commit**: `feat(ui): campo de dinheiro, seletor de prazo, simulação e aviso de conta`.
 
@@ -180,7 +188,7 @@ Layout (dentro da `Secao` com `icone="🪙"`):
 - na esquerda: `CampoDinheiro rotulo="Valor (R$)"`, linha `.atalhos` e `SeletorPrazo rotulo="Prazo do empréstimo (anos)"`;
 - na direita: `Simulacao` com as linhas "Parcela por ano" (`annuityPayment`), "Você paga no total" (parcela × anos) e "Custo dos juros" (total − valor), mais `limite = { usado: valor, disponivel: maxLoan(state, anos) }`, e o botão "Pedir empréstimo".
 
-Atalhos (botões `.btn-sec`, só preenchem o campo e não despacham nada):
+Botões sempre via `Botao` (o principal "Pedir empréstimo" e os atalhos com `variante="secundario"`). Atalhos ( só preenchem o campo e não despacham nada):
 - "+500" e "+1.000": somam ao valor atual (vazio ou inválido conta como 0);
 - "Cobrir a conta": só aparece com `state.cash < 0` e preenche `(-state.cash) / 100`;
 - "Máximo": preenche `maxLoan(state, anos) / 100`.
@@ -208,10 +216,11 @@ Atalhos (botões `.btn-sec`, só preenchem o campo e não despacham nada):
 - Consumes: Task 3.
 
 Mudanças:
-- **Financiamento** (`icone="🏠"`): o "Tipo de casa" continua como `select` (agora no estilo novo). "Entrada (R$)" vira `CampoDinheiro`. O prazo vira `SeletorPrazo rotulo="Prazo do financiamento (anos)"` com os `PRAZOS` atuais. O parágrafo da parcela vira `Simulacao` com as linhas "Valor da casa", "Valor financiado" e "Primeira parcela" (`destaque`), mais a linha "Teto da parcela (X% da renda)". Usa `.form-colunas` e o botão "Financiar" na coluna direita.
+- **Financiamento** (`icone="🏠"`): o "Tipo de casa" continua `select`, agora dentro de `Campo`; "Financiar" via `Botao`. "Entrada (R$)" vira `CampoDinheiro`. O prazo vira `SeletorPrazo rotulo="Prazo do financiamento (anos)"` com os `PRAZOS` atuais. O parágrafo da parcela vira `Simulacao` com as linhas "Valor da casa", "Valor financiado" e "Primeira parcela" (`destaque`), mais a linha "Teto da parcela (X% da renda)". Usa `.form-colunas` e o botão "Financiar" na coluna direita.
 - **Conta** (`🏦`): sem mudança de conteúdo além do ícone.
-- **Cartão** (`💳`): `AvisoConta` no topo.
-- **Dívidas** (`📉`): `AvisoConta` no topo.
+- **Cartão** (`💳`): `AvisoConta` no topo; "Pagar cartão" via `Botao`.
+- **Dívidas** (`📉`): `AvisoConta` no topo; "Quitar …" via `Botao`.
+- Fora do Banco, as telas NÃO são migradas para os componentes nesta rodada (não-meta do spec); ficam com o visual novo pelas classes. Registrar no relatório onde a migração futura caberia.
 - **Comparar juros** (`⚖️`): só o ícone; a lista continua lista (já não é texto corrido).
 - O teste "mostra limite e juros anuais do cheque especial" (`Banco.test.tsx:13`) usa `heading.closest('section, div, article')`; com o ícone o heading fica dentro de `.secao-topo` (div). Troque para `closest('section')`.
 
