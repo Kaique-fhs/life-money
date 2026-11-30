@@ -25,23 +25,31 @@ function contrast(a: string, b: string): number {
 
 // [texto, fundo]: todos precisam de contraste AA (>= 4,5:1) para texto normal.
 const PARES: [string, string][] = [
-  ['--verde-sobre-claro', '--card'],
-  ['--vermelho-sobre-claro', '--card'],
-  ['--texto-suave', '--card'],
   ['--texto', '--card'],
+  ['--texto', '--superficie'],
+  ['--texto-suave', '--card'],
+  ['--texto-suave', '--superficie'],
+  ['--verde', '--card'],
+  ['--verde', '--superficie'],
+  ['--vermelho', '--card'],
+  ['--vermelho', '--superficie'],
   ['--cartao-resolvido', '--card'],
-  ['--verde-sobre-escuro', '--painel'],
-  ['--vermelho-sobre-escuro', '--painel'],
+  ['--cartao-resolvido', '--superficie'],
   ['--amarelo', '--painel'],
-  ['--aviso-texto', '--aviso-fundo'],
-  ['--texto', '--amarelo'],
   ['--tab-texto', '--painel'],
   ['--tab-ativa', '--painel'],
+  ['--verde', '--painel'],
+  ['--vermelho', '--painel'],
+  ['--texto-sobre-amarelo', '--amarelo'],
+  ['--aviso-texto', '--aviso-fundo'],
 ];
 
 describe('estilos: contraste AA e alvos de toque', () => {
   it.each(PARES)('%s sobre %s tem contraste >= 4,5:1', (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('branco sobre o azul do seletor tem contraste >= 4,5:1', () => {
+    expect(contrast('#FFFFFF', token('--azul'))).toBeGreaterThanOrEqual(4.5);
   });
   it('aba inativa não usa opacidade para esmaecer o texto', () => {
     expect(css).not.toMatch(/aria-selected='false'\][^}]*opacity/);
@@ -57,9 +65,40 @@ describe('estilos: contraste AA e alvos de toque', () => {
   it('seguro não contratado tem aparência própria', () => {
     expect(css).toMatch(/\.lista-seguros \.btn\[aria-pressed='false'\]\s*\{[^}]*var\(--texto-suave\)/);
   });
-  it('labels de checkbox têm alvo de toque de 44px e inputs de cartão usam esquema claro', () => {
+  it('labels de checkbox têm alvo de toque de 44px e inputs de cartão usam esquema escuro', () => {
     expect(css).toMatch(/\.card label\s*\{[^}]*min-height:\s*44px/);
-    expect(css).toMatch(/\.card input[^{]*\{[^}]*color-scheme:\s*light/);
+    expect(css).toMatch(/\.card (input|select)[^{]*\{[^}]*color-scheme:\s*dark/);
+  });
+  it('campos têm 48px e borda de superfície', () => {
+    expect(css).toMatch(/\.card input[^{]*\{[^}]*min-height:\s*48px/);
+    expect(css).toMatch(/\.card input[^{]*\{[^}]*border:[^;}]*var\(--superficie-borda\)/);
+  });
+  it('botão principal afunda ao apertar', () => {
+    expect(css).toMatch(/\.btn:active\s*\{[^}]*translateY\(/);
+    expect(css).toMatch(/\.btn\s*\{[^}]*box-shadow:[^;]*var\(--amarelo-sombra\)/);
+  });
+  it('texto sobre amarelo usa o token próprio', () => {
+    expect(css).toMatch(/\.abas \[role='tab'\]\[aria-selected='true'\]\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.btn\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.selo\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.faixa\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.secao-icone\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
+    // toda regra com fundo amarelo traz a cor de texto própria
+    const regras = [...css.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]);
+    for (const r of regras.filter((x) => /background:\s*var\(--amarelo\)/.test(x))) {
+      expect(r).toMatch(/color:\s*var\(--texto-sobre-amarelo\)/);
+    }
+  });
+  it('radio do seletor com 44px', () => {
+    expect(css).toMatch(/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/);
+  });
+  it('sem superfície branca nem texto escuro fixo', () => {
+    expect(css).not.toMatch(/background:\s*#fff(fff)?/i);
+    expect(css).not.toMatch(/#1E2430/i);
+  });
+  it('fontes: Nunito no corpo e Baloo 2 nos botões', () => {
+    expect(css).toMatch(/body\s*\{[^}]*font-family:\s*'Nunito'/);
+    expect(css).toMatch(/\.btn\s*\{[^}]*'Baloo 2'/);
   });
   it('foco visível com contorno amarelo', () => {
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:[^;}]*var\(--amarelo\)/);
