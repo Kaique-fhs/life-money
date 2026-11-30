@@ -14,6 +14,8 @@
   --vermelho-sobre-escuro: #FF7A7A;
   --aviso-fundo: #B83232;
   --aviso-texto: #FFFFFF;
+  --tab-texto: #F2F2F2;
+  --tab-ativa: #FFC83D;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -24,9 +26,22 @@ body {
   font-variant-numeric: tabular-nums;
   color: #F2F2F2;
   background: linear-gradient(180deg, #0F1626 0%, #1B2740 55%, #2B3A5C 100%) fixed;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+/* Fundo urbano próprio: silhueta fixa no rodapé, bem discreta (não afeta o contraste do texto). */
+body::before {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 200px; z-index: -1;
+  background: url('/fundo-cidade.svg') center bottom / cover no-repeat;
+  opacity: .12; pointer-events: none;
+}
+:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 button { font: inherit; min-height: 44px; cursor: pointer; }
-.money, .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.money, .num { font-variant-numeric: tabular-nums; font-weight: 700; overflow-wrap: anywhere; }
+.painel .money, .painel .num { font-size: clamp(1.1rem, 5.5vw, 1.6rem); line-height: 1.2; }
 .money.pos, .pos { color: var(--verde-sobre-claro); }
 .money.neg, .neg { color: var(--vermelho-sobre-claro); }
 .painel .money.pos, .painel .pos { color: var(--verde-sobre-escuro); }
@@ -53,8 +68,13 @@ button { font: inherit; min-height: 44px; cursor: pointer; }
   position: fixed; bottom: 0; left: 0; right: 0; display: flex;
   background: var(--painel); border-top: 2px solid var(--amarelo);
 }
-.tabbar button { flex: 1; background: none; border: 0; color: #F2F2F2; min-height: 56px; }
-.tabbar button[aria-current='page'] { color: var(--amarelo); font-weight: 700; }
+.tabbar button {
+  flex: 1 1 0; min-width: 0; background: none; border: 0; color: var(--tab-texto); min-height: 56px; padding: 4px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .72rem;
+}
+.tabbar .tab-icone { font-size: 1.3rem; line-height: 1; }
+.tabbar .tab-texto { overflow-wrap: anywhere; }
+.tabbar button[aria-current='page'] { color: var(--tab-ativa); font-weight: 700; }
 .btn { background: var(--amarelo); color: #1E2430; border: 0; border-radius: 20px; padding: 8px 20px; font-weight: 700; }
 .modal-fundo { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; z-index: 20; }
 .modal { width: min(480px, 100%); max-height: 80vh; overflow: auto; }

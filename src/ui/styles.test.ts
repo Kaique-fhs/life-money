@@ -35,6 +35,8 @@ const PARES: [string, string][] = [
   ['--amarelo', '--painel'],
   ['--aviso-texto', '--aviso-fundo'],
   ['--texto', '--amarelo'],
+  ['--tab-texto', '--painel'],
+  ['--tab-ativa', '--painel'],
 ];
 
 describe('estilos: contraste AA e alvos de toque', () => {
@@ -58,5 +60,29 @@ describe('estilos: contraste AA e alvos de toque', () => {
   it('labels de checkbox têm alvo de toque de 44px e inputs de cartão usam esquema claro', () => {
     expect(css).toMatch(/\.card label\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.card input[^{]*\{[^}]*color-scheme:\s*light/);
+  });
+  it('foco visível com contorno amarelo', () => {
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:[^;}]*var\(--amarelo\)/);
+  });
+  it('body não estoura a largura e tem overflow-x escondido', () => {
+    expect(css).toMatch(/body\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toMatch(/body\s*\{[^}]*overflow-x:\s*hidden/);
+  });
+  it('sem transições com prefers-reduced-motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*transition:\s*none/);
+  });
+  it('fundo urbano é fixo, discreto e vem de public/fundo-cidade.svg', () => {
+    expect(css).toMatch(/body::before\s*\{[^}]*fundo-cidade\.svg/);
+    expect(css).toMatch(/body::before\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/body::before\s*\{[^}]*opacity:\s*0?\.[0-9]+/);
+    expect(css).toMatch(/body::before\s*\{[^}]*pointer-events:\s*none/);
+  });
+  it('abas: 5 cabem em 360px (flex 1, min-width 0, texto pequeno)', () => {
+    expect(css).toMatch(/\.tabbar button\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.tabbar button\s*\{[^}]*flex-direction:\s*column/);
+  });
+  it('valores quebram linha em vez de estourar', () => {
+    expect(css).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(css).toMatch(/clamp\(/);
   });
 });
