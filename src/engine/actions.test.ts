@@ -125,6 +125,21 @@ describe('applyAction', () => {
     expect(r.career.qualificationsInProgress[0]).toMatchObject({ id: 'pos', yearsLeft: 2 });
     expect(r.currentYear.at(-1)?.label).toBe('Curso: Pós-graduação');
   });
+  it('cada qualificação só pode ser feita uma vez', () => {
+    const s = { ...withJob(startGame('A', 'x', 1)), cash: brl(500000) };
+    const online = ok(s, { type: 'BUY_QUALIFICATION', id: 'curso_online' });
+    expect(online.career.qualificacoesFeitas).toEqual(['curso_online']);
+    expect(applyAction(online, { type: 'BUY_QUALIFICATION', id: 'curso_online' }))
+      .toEqual({ ok: false, error: 'Você já fez Curso online.' });
+    const pos = ok(online, { type: 'BUY_QUALIFICATION', id: 'pos' });
+    expect(applyAction(pos, { type: 'BUY_QUALIFICATION', id: 'pos' }))
+      .toEqual({ ok: false, error: 'Você já fez Pós-graduação.' });
+  });
+  it('save antigo: pós em andamento também conta como feita', () => {
+    const base = withJob(startGame('A', 'x', 1));
+    const s = { ...base, career: { ...base.career, qualificationsInProgress: [{ id: 'pos' as const, yearsLeft: 1, bonus: 0.1 }] } };
+    expect(applyAction(s, { type: 'BUY_QUALIFICATION', id: 'pos' })).toEqual({ ok: false, error: 'Você já fez Pós-graduação.' });
+  });
   it('qualificação sem saldo é recusada', () => {
     const s = { ...withJob(startGame('A', 'x', 1)), cash: 0 };
     expect(applyAction(s, { type: 'BUY_QUALIFICATION', id: 'mba' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });

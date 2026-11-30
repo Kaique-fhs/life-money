@@ -90,6 +90,7 @@ export interface GameState {
     pendingStudy: Study | null;              // matrícula aprovada que começa no próximo ano
     qualificationBonus: number;              // soma dos bônus (0,05 = +5%)
     qualificationsInProgress: { id: QualificationId; yearsLeft: number; bonus: number }[];
+    qualificacoesFeitas?: QualificationId[];  // compradas (cada uma só uma vez); opcional para save antigo
     influencer: { equipment: number; viralMultiplier: number };
     enem: EnemState;
   };

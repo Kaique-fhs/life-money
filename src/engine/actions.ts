@@ -121,15 +121,21 @@ function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE'
   return { ok: true, state: { ...s, career } };
 }
 
+// Cada qualificação vale uma vez na vida. Em save antigo, a que está em andamento também conta.
+export const qualificacaoFeita = (s: GameState, id: QualificationId): boolean =>
+  (s.career.qualificacoesFeitas ?? []).includes(id) || s.career.qualificationsInProgress.some((q) => q.id === id);
+
 function buyQualification(s: GameState, id: QualificationId, method?: PayMethod): Result {
   if (s.career.job !== 'full' || s.career.current === null) return fail('Você precisa estar trabalhando na sua carreira.');
+  if (qualificacaoFeita(s, id)) return fail(`Você já fez ${NOME_QUALIFICACAO[id]}.`);
   const q = QUALIFICACOES[id];
+  const feitas = [...(s.career.qualificacoesFeitas ?? []), id];
   const cost = price(q.custo, s);
   const rng = rngFrom(s.rngState);
   const bonus = rng.uniform(q.bonus[0], q.bonus[1]);
   const career = q.anos === 0
-    ? { ...s.career, qualificationBonus: s.career.qualificationBonus + bonus }
-    : { ...s.career, qualificationsInProgress: [...s.career.qualificationsInProgress, { id, yearsLeft: q.anos, bonus }] };
+    ? { ...s.career, qualificacoesFeitas: feitas, qualificationBonus: s.career.qualificationBonus + bonus }
+    : { ...s.career, qualificacoesFeitas: feitas, qualificationsInProgress: [...s.career.qualificationsInProgress, { id, yearsLeft: q.anos, bonus }] };
   return charge(s, `Curso: ${NOME_QUALIFICACAO[id]}`, cost, { career, rngState: rng.state() }, method);
 }
 
