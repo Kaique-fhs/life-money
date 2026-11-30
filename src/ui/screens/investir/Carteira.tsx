@@ -42,7 +42,7 @@ export function Carteira({ onInvestir }: { onInvestir?: () => void }) {
   return (
     <Secao
       titulo="Sua carteira"
-      icone="💼"
+      icone="👜"
       resumo={`Total investido: ${formatBRL(investedWealth(state))}.`}
       regra="Lucro ou prejuízo é o valor de hoje menos o que você pôs. Ativo em garantia só pode ser vendido com a conta negativa (o dinheiro abate o saldo). Com a conta positiva, libere a garantia antes de vender; com a conta negativa, não dá para liberar."
     >

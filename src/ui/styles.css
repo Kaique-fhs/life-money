@@ -321,6 +321,9 @@ button.chip:hover { border-color: var(--amarelo); }
 /* Estudo: seleção das duas opções do SiSU. */
 .campos { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
 .campos label { display: flex; flex-direction: column; gap: 4px; }
+.campos .campo { margin-bottom: 0; }
+.lista li:has(.campo) { flex-wrap: wrap; align-items: flex-end; }
+.lista li .campo { margin-bottom: 0; min-width: 160px; }
 
 /* Indicador de tempo semanal: a cor só reforça; rótulo e horas vêm em texto */
 :root {

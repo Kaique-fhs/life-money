@@ -56,7 +56,7 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
   return (
     <>
       <Secao
-        icone="💼"
+        icone="🧑‍💼"
         titulo="Seu emprego"
         resumo={atual
           ? `${careerName(atual)}${job === 'part' ? ' (meio período)' : ''} · ${experience} ${experience === 1 ? 'ano' : 'anos'} de experiência`

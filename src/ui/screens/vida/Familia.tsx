@@ -57,7 +57,7 @@ export function Familia() {
             <strong>{`Namorando ${partner.name} (${partner.job}) há ${partner.yearsTogether} ano(s)`}</strong>{' '}
             <Botao onClick={() => dispatch({ type: 'END_RELATIONSHIP' })}>Terminar namoro</Botao>
           </p>
-          <p>
+          <div className="campos">
             <Campo rotulo="Festa">
               {(id) => (
                 <select id={id} value={festa} onChange={(e) => setFesta(e.target.value as Festa)}>
@@ -75,7 +75,7 @@ export function Familia() {
               )}
             </Campo>
             <Botao onClick={() => dispatch({ type: 'PROPOSE', party: festa, regime })}>Pedir em casamento</Botao>
-          </p>
+          </div>
         </>
       )}
       {partner?.stage === 'casado' && (
