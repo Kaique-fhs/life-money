@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rngFrom } from './rng';
+import { brl } from './money';
 import { newGame, netWorth, price } from './state';
 import type { GameState } from './types';
 
@@ -15,11 +16,20 @@ describe('state', () => {
   });
   it('netWorth soma bens e desconta dívidas', () => {
     const s = { ...newGame('A', 'x', 1), cash: 1000, car: { tier: 'popular', value: 5000 }, housing: { kind: 'propria', tier: 'economica', value: 20000 },
-      debts: [{ id: 'f', kind: 'fies', label: 'FIES', principal: 7000, annualRate: 0.034, yearsLeft: 10, annualPayment: 800, carencia: false }] } as GameState;
+      debts: [{ id: 'f', kind: 'fies', label: 'FIES', principal: 7000, annualRate: 0.034, yearsLeft: 10, annualPayment: 800, carencia: false, system: 'price' }] } as GameState;
     expect(netWorth(s)).toBe(19000);
   });
   it('price aplica inflação acumulada', () => {
     const s = { ...newGame('A', 'x', 1), priceIndex: 1.045 };
     expect(price(100000, s)).toBe(104500);
+  });
+  it('novo jogo tem banco zerado, versão 2', () => {
+    const s = newGame('A', 'x', 1);
+    expect(s.version).toBe(2);
+    expect(s.bank).toEqual({ overdraftRate: 0.08, overdraftFraction: 0.5, cardFactor: 1, cardInvoice: 0, cardLines: [], revolving: 0, nextDebtId: 1 });
+  });
+  it('netWorth desconta fatura e rotativo', () => {
+    const s = { ...newGame('A', 'x', 1), cash: brl(1000) };
+    expect(netWorth({ ...s, bank: { ...s.bank, cardInvoice: brl(300), revolving: brl(200) } })).toBe(brl(500));
   });
 });

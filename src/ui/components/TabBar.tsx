@@ -1,8 +1,9 @@
-export type Tab = 'resumo' | 'vida';
+export type Tab = 'resumo' | 'vida' | 'banco';
 
 const ABAS: { id: Tab; icone: string; texto: string }[] = [
   { id: 'resumo', icone: '🏠', texto: 'Resumo' },
   { id: 'vida', icone: '🧭', texto: 'Vida' },
+  { id: 'banco', icone: '🏦', texto: 'Banco' },
 ];
 
 export function TabBar({ tab, onChange }: { tab: Tab; onChange(t: Tab): void }) {

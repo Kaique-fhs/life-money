@@ -4,10 +4,12 @@ import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
+import { useFormaPagamento } from './pagamento';
 import { CARROS, menos, NOME_CARRO } from './textos';
 
 export function Transporte() {
   const { state, dispatch } = useGame();
+  const { forma } = useFormaPagamento();
   if (!state) return null;
   const car = state.car;
   return (
@@ -27,7 +29,7 @@ export function Transporte() {
         {CARROS.map((tier) => (
           <li key={tier}>
             <span>{`Carro ${NOME_CARRO[tier]} · ${formatBRL(price(CARRO_PRECO[tier], state))} · +${EXTRA_CARRO[tier]} de felicidade/ano · ${menos(SEM_CARRO)} se ficar sem`}</span>
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_CAR', tier })}>{`Comprar carro ${NOME_CARRO[tier]}`}</button>
+            <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_CAR', tier, pay: forma })}>{`Comprar carro ${NOME_CARRO[tier]}`}</button>
           </li>
         ))}
       </ul>

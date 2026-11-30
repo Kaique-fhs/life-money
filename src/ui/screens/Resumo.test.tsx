@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { brl } from '../../engine/money';
 import type { GameState } from '../../engine/types';
+import { comRenda } from '../../engine/testFixtures';
 import { startGame } from '../../engine/year';
 import { renderWithGame } from '../testUtils';
 import { Resumo } from './Resumo';
@@ -46,29 +47,34 @@ it('clicar em fim do ano abre o extrato', async () => {
   expect(screen.queryByText('Extrato dos 18 anos')).toBeNull();
 });
 
-const AVISO_FALENCIA = 'Risco de falência: sua conta passou do limite do cheque especial. Venda bens ou corte gastos antes de fechar o ano.';
-const AVISO_NEGATIVA = 'Conta negativa: você pagará juros do cheque especial (~152% ao ano).';
-const comRenda = (cash: number): GameState => {
-  const s = startGame('Ana', '👩', 1);
-  return { ...s, cash, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(60000) }] };
-};
+const AVISO_NEGATIVA = 'Conta negativa: você pagará juros do cheque especial (151,8% ao ano).';
+const AVISO_FALENCIA = 'Risco de falência: com os juros, sua conta fecha o ano em -R$ 5.036,34, além do limite de R$ 2.500,00, e seus bens não cobrem a diferença. Pague dívidas, venda bens ou corte gastos antes de fechar o ano.';
 
-it('prévia avisa risco de falência quando a conta passa do limite do cheque especial', () => {
-  // sem renda o limite é 0: qualquer saldo negativo estoura
-  renderWithGame(<Resumo />, { ...startGame('Ana', '👩', 1), cash: -brl(1) });
+it('prévia avisa risco de falência quando a conta, com os juros, passa do limite', () => {
+  renderWithGame(<Resumo />, comRenda(-brl(2000)));
   expect(screen.getByText(AVISO_FALENCIA)).toBeInTheDocument();
   expect(screen.queryByText(AVISO_NEGATIVA)).toBeNull();
 });
 
-it('prévia avisa de juros quando a conta está negativa mas dentro do limite, e mostra o limite', () => {
-  renderWithGame(<Resumo />, comRenda(-brl(1000)));
+it('prévia avisa só de juros quando a conta negativa cabe no limite mesmo com os juros, e mostra o limite', () => {
+  renderWithGame(<Resumo />, comRenda(-brl(500)));
   expect(screen.getByText(AVISO_NEGATIVA)).toBeInTheDocument();
-  expect(screen.queryByText(AVISO_FALENCIA)).toBeNull();
+  expect(screen.queryByText(/Risco de falência/)).toBeNull();
+  expect(screen.queryByText(/Venda forçada/)).toBeNull();
   expect(screen.getByText(/Limite do cheque especial/)).toHaveTextContent('R$ 2.500,00');
+  expect(screen.getByText(/Saldo depois dos juros/)).toBeInTheDocument();
+});
+
+it('prévia avisa venda forçada quando há carro para cobrir', () => {
+  const s = { ...comRenda(-brl(2000)), car: { tier: 'popular' as const, value: brl(75000) } };
+  renderWithGame(<Resumo />, s);
+  expect(screen.getByText(/Venda forçada: com os juros/)).toBeInTheDocument();
+  expect(screen.queryByText(/Risco de falência/)).toBeNull();
 });
 
 it('prévia sem aviso de conta com saldo positivo', () => {
   renderWithGame(<Resumo />, comRenda(brl(1000)));
-  expect(screen.queryByText(AVISO_FALENCIA)).toBeNull();
-  expect(screen.queryByText(AVISO_NEGATIVA)).toBeNull();
+  expect(screen.queryByText(/Risco de falência/)).toBeNull();
+  expect(screen.queryByText(/Conta negativa/)).toBeNull();
+  expect(screen.queryByText(/Cartão: o que não for pago/)).toBeNull();
 });

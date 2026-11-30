@@ -9,14 +9,22 @@ export type LeisureId = 'restaurantes' | 'viagem_nacional' | 'viagem_internacion
 export type SubscriptionId = 'academia' | 'streaming' | 'delivery' | 'clube';
 export type Housing = { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 } | { kind: 'propria'; tier: Tier4; value: Cents };
 export interface Study { courseId: CourseId; mode: 'publica' | 'particular'; fies: boolean; partTime: boolean; yearsDone: number; yearsTotal: number }
-export interface Debt { id: string; kind: 'fies'; label: string; principal: Cents; annualRate: number; yearsLeft: number; annualPayment: Cents; carencia: boolean }
+export type PayMethod = 'conta' | 'cartao';
+export interface Debt {
+  id: string; kind: 'fies' | 'pessoal' | 'imobiliario'; label: string; principal: Cents; annualRate: number;
+  yearsLeft: number; annualPayment: Cents; carencia: boolean; system: 'price' | 'sac';  // annualPayment só vale em price; em sac é 0
+}
 export interface LedgerLine { label: string; amount: Cents }      // + entrada, − saída
+export interface BankState {
+  overdraftRate: number; overdraftFraction: number; cardFactor: number;
+  cardInvoice: Cents; cardLines: LedgerLine[]; revolving: Cents; nextDebtId: number;
+}
 export interface ScoreLine { label: string; delta: number }
 export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
 export interface GameState {
-  version: 1;
+  version: 2;
   rngState: number;
   player: { name: string; avatar: string };
   age: number;
@@ -48,6 +56,7 @@ export interface GameState {
   leisureThisYear: LeisureId[];
   streaks: Record<string, number>;   // anos seguidos de cada extra (chave: 'car:medio', 'house:premium', 'sub:academia', 'leisure:viagem_nacional')
   debts: Debt[];
+  bank: BankState;
   currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
   log: LogEntry[];
   lastReport: YearReport | null;

@@ -3,6 +3,7 @@ import { Painel } from './components/Painel';
 import { TabBar, type Tab } from './components/TabBar';
 import { GameProvider, useGame } from './GameContext';
 import { FimDeJogo } from './screens/FimDeJogo';
+import { Banco } from './screens/Banco';
 import { Menu } from './screens/Menu';
 import { NovoJogo } from './screens/NovoJogo';
 import { Rankings } from './screens/Rankings';
@@ -38,7 +39,7 @@ function Jogo() {
       <main className="conteudo">
         {state.gameOver
           ? <FimDeJogo onShowRankings={() => setSobre('rankings')} />
-          : tab === 'resumo' ? <Resumo /> : <Vida />}
+          : tab === 'resumo' ? <Resumo /> : tab === 'vida' ? <Vida /> : <Banco />}
       </main>
       <TabBar tab={tab} onChange={setTab} />
       {overlay}

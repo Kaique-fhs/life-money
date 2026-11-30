@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { brl } from './money';
 import { courseName } from './careers';
 import { newGame } from './state';
+import { comRenda } from './testFixtures';
 import type { GameState } from './types';
 import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
 
@@ -105,4 +106,14 @@ describe('estilo de vida', () => {
     expect(buyHouse(s, 'padrao')).toEqual({ ok: false, error: 'Você já tem casa própria.' });
   });
   it('carro deprecia 10%', () => { expect(depreciateCar({ ...rich(), car: { tier: 'popular', value: 7500000 } }).car!.value).toBe(6750000); });
+  it('trocar de carro no cartão: venda na conta, só o preço novo na fatura', () => {
+    const s = { ...comRenda(brl(1000), brl(3000000)), car: { tier: 'popular', value: 5000000 } } as GameState;
+    const r = buyCar(s, 'medio', 'cartao'); if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(1000) + 5000000);
+    expect(r.state.bank.cardInvoice).toBe(r.state.car!.value);
+  });
+  it('compra na conta usa o cheque especial quando há renda', () => {
+    const r = doLeisure(comRenda(0), 'restaurantes'); if (!r.ok) throw 0;
+    expect(r.state.cash).toBe(-brl(2400));
+  });
 });

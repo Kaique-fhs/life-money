@@ -4,11 +4,13 @@ import { price } from '../../../engine/state';
 import type { SubscriptionId } from '../../../engine/types';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
+import { useFormaPagamento } from './pagamento';
 
 const IDS = Object.keys(ASSINATURAS) as SubscriptionId[];
 
 export function Assinaturas() {
   const { state, dispatch } = useGame();
+  const { forma } = useFormaPagamento();
   if (!state) return null;
   return (
     <Secao
@@ -26,7 +28,7 @@ export function Assinaturas() {
                   type="checkbox"
                   role="switch"
                   checked={state.subscriptions[id]}
-                  onChange={() => dispatch({ type: 'TOGGLE_SUBSCRIPTION', id })}
+                  onChange={() => dispatch({ type: 'TOGGLE_SUBSCRIPTION', id, pay: forma })}
                 />
                 {` ${a.nome} · ${formatBRL(price(a.custoAnual, state))}/ano · +${a.felicidade} felicidade/ano`}
               </label>

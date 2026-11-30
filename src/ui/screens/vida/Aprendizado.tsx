@@ -4,6 +4,7 @@ import { price } from '../../../engine/state';
 import type { QualificationId } from '../../../engine/types';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
+import { useFormaPagamento } from './pagamento';
 
 const NOME: Record<QualificationId, string> = { curso_online: 'Curso online', pos: 'Pós-graduação', mba: 'MBA' };
 const IDS: QualificationId[] = ['curso_online', 'pos', 'mba'];
@@ -11,6 +12,7 @@ const pct = (n: number): number => Math.round(n * 100);
 
 export function Aprendizado() {
   const { state, dispatch } = useGame();
+  const { forma } = useFormaPagamento();
   if (!state) return null;
   return (
     <Secao
@@ -25,7 +27,7 @@ export function Aprendizado() {
           return (
             <li key={id}>
               <span>{`${NOME[id]} · ${formatBRL(price(q.custo, state))} · +${pct(q.bonus[0])}% a ${pct(q.bonus[1])}% no salário · ${prazo}`}</span>
-              <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_QUALIFICATION', id })}>{`Fazer ${NOME[id]}`}</button>
+              <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_QUALIFICATION', id, pay: forma })}>{`Fazer ${NOME[id]}`}</button>
             </li>
           );
         })}

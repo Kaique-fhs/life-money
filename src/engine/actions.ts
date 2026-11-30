@@ -1,10 +1,13 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { courseName } from './careers';
-import { buyCar, buyHouse, doLeisure, insufficientFunds, sellCar, setHousing, toggleSubscription, type Result } from './lifestyle';
+import { insufficientFunds, pay, type Result } from './bank';
+import { buyCar, buyHouse, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
+import { financeHouse, payOffDebt, takeLoan } from './loans';
+import type { Cents } from './money';
 import { rngFrom } from './rng';
 import { price } from './state';
 import type {
-  CarTier, CareerId, CourseId, GameState, LeisureId, LedgerLine, QualificationId, SubscriptionId, Tier4,
+  CarTier, CareerId, CourseId, GameState, LeisureId, PayMethod, QualificationId, SubscriptionId, Tier4,
 } from './types';
 import { endYear } from './year';
 
@@ -12,27 +15,51 @@ export type Action =
   | { type: 'END_YEAR' }
   | { type: 'TAKE_JOB'; career: CareerId }
   | { type: 'QUIT_JOB' }
-  | { type: 'TAKE_VESTIBULAR'; course: Exclude<CourseId, 'bootcamp'>; cursinho: boolean; partTime: boolean }
-  | { type: 'ENROLL_PRIVATE'; course: CourseId; fies: boolean; partTime: boolean }
-  | { type: 'BUY_QUALIFICATION'; id: QualificationId }
-  | { type: 'BUY_INFLUENCER_GEAR' }
+  | { type: 'TAKE_VESTIBULAR'; course: Exclude<CourseId, 'bootcamp'>; cursinho: boolean; partTime: boolean; pay?: PayMethod }
+  | { type: 'ENROLL_PRIVATE'; course: CourseId; fies: boolean; partTime: boolean; pay?: PayMethod }
+  | { type: 'BUY_QUALIFICATION'; id: QualificationId; pay?: PayMethod }
+  | { type: 'BUY_INFLUENCER_GEAR'; pay?: PayMethod }
   | { type: 'SET_HOUSING'; housing: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 } }
   | { type: 'BUY_HOUSE'; tier: Tier4 }
-  | { type: 'BUY_CAR'; tier: CarTier }
+  | { type: 'BUY_CAR'; tier: CarTier; pay?: PayMethod }
   | { type: 'SELL_CAR' }
-  | { type: 'DO_LEISURE'; id: LeisureId }
-  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId };
+  | { type: 'DO_LEISURE'; id: LeisureId; pay?: PayMethod }
+  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod }
+  | { type: 'PAY_CARD' }
+  | { type: 'TAKE_LOAN'; amount: Cents; years: number }
+  | { type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }
+  | { type: 'PAY_OFF_DEBT'; id: string };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
   curso_online: 'Curso online', pos: 'Pós-graduação', mba: 'MBA',
 };
 
-// Cobra na hora: a validação de saldo vem antes de qualquer alteração.
-function charge(s: GameState, label: string, cost: number, patch: Partial<GameState>): Result {
-  if (s.cash < cost) return fail(insufficientFunds);
-  const line: LedgerLine = { label, amount: -cost };
-  return { ok: true, state: { ...s, ...patch, cash: s.cash - cost, currentYear: [...s.currentYear, line] } };
+// Cobra na hora: a validação de saldo (conta ou cartão) é a de pay(), antes de qualquer alteração.
+const charge = (s: GameState, label: string, cost: number, patch: Partial<GameState>, method: PayMethod = 'conta'): Result =>
+  pay(s, label, cost, method, patch);
+
+// Paga da conta (só saldo positivo) primeiro o rotativo e depois a fatura.
+function payCard(s: GameState): Result {
+  if (s.bank.revolving + s.bank.cardInvoice <= 0) return fail('Nada a pagar no cartão.');
+  if (s.cash <= 0) return fail(insufficientFunds);
+  const rotativo = Math.min(s.bank.revolving, s.cash);
+  const fatura = Math.min(s.bank.cardInvoice, s.cash - rotativo);
+  const total = rotativo + fatura;
+  return {
+    ok: true,
+    state: {
+      ...s,
+      cash: s.cash - total,
+      currentYear: [...s.currentYear, { label: 'Pagamento do cartão', amount: -total }],
+      bank: {
+        ...s.bank,
+        revolving: s.bank.revolving - rotativo,
+        cardInvoice: s.bank.cardInvoice - fatura,
+        cardLines: s.bank.cardInvoice - fatura === 0 ? [] : s.bank.cardLines,
+      },
+    },
+  };
 }
 
 function takeJob(s: GameState, career: CareerId): Result {
@@ -58,7 +85,7 @@ function takeVestibular(s: GameState, a: Extract<Action, { type: 'TAKE_VESTIBULA
   const pendingVestibular = { courseId: a.course, cursinho: a.cursinho, partTime: a.partTime };
   const career = { ...s.career, pendingVestibular };
   if (!a.cursinho) return { ok: true, state: { ...s, career } };
-  return charge(s, 'Cursinho', price(CURSINHO_CUSTO, s), { career });
+  return charge(s, 'Cursinho', price(CURSINHO_CUSTO, s), { career }, a.pay);
 }
 
 function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE' }>): Result {
@@ -71,27 +98,26 @@ function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE'
     courseId: a.course, mode: 'particular' as const, fies: a.fies, partTime: a.partTime, yearsDone: 0, yearsTotal,
   };
   const career = { ...s.career, pendingStudy };
-  if (a.course === 'bootcamp') return charge(s, courseName('bootcamp'), price(BOOTCAMP_CUSTO, s), { career });
+  if (a.course === 'bootcamp') return charge(s, courseName('bootcamp'), price(BOOTCAMP_CUSTO, s), { career }, a.pay);
   return { ok: true, state: { ...s, career } };
 }
 
-function buyQualification(s: GameState, id: QualificationId): Result {
+function buyQualification(s: GameState, id: QualificationId, method?: PayMethod): Result {
   if (s.career.job !== 'full' || s.career.current === null) return fail('Você precisa estar trabalhando na sua carreira.');
   const q = QUALIFICACOES[id];
   const cost = price(q.custo, s);
-  if (s.cash < cost) return fail(insufficientFunds);
   const rng = rngFrom(s.rngState);
   const bonus = rng.uniform(q.bonus[0], q.bonus[1]);
   const career = q.anos === 0
     ? { ...s.career, qualificationBonus: s.career.qualificationBonus + bonus }
     : { ...s.career, qualificationsInProgress: [...s.career.qualificationsInProgress, { id, yearsLeft: q.anos, bonus }] };
-  return charge(s, `Curso: ${NOME_QUALIFICACAO[id]}`, cost, { career, rngState: rng.state() });
+  return charge(s, `Curso: ${NOME_QUALIFICACAO[id]}`, cost, { career, rngState: rng.state() }, method);
 }
 
-function buyGear(s: GameState): Result {
+function buyGear(s: GameState, method?: PayMethod): Result {
   if (s.career.influencer.equipment >= INFLUENCER.equipamentoMax) return fail('Equipamento já está no máximo.');
   const influencer = { ...s.career.influencer, equipment: s.career.influencer.equipment + 1 };
-  return charge(s, 'Equipamento de influenciador', price(INFLUENCER.equipamentoCusto, s), { career: { ...s.career, influencer } });
+  return charge(s, 'Equipamento de influenciador', price(INFLUENCER.equipamentoCusto, s), { career: { ...s.career, influencer } }, method);
 }
 
 export function applyAction(s: GameState, a: Action): Result {
@@ -102,13 +128,17 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'QUIT_JOB': return { ok: true, state: { ...s, career: { ...s.career, job: 'none' } } };
     case 'TAKE_VESTIBULAR': return takeVestibular(s, a);
     case 'ENROLL_PRIVATE': return enrollPrivate(s, a);
-    case 'BUY_QUALIFICATION': return buyQualification(s, a.id);
-    case 'BUY_INFLUENCER_GEAR': return buyGear(s);
+    case 'BUY_QUALIFICATION': return buyQualification(s, a.id, a.pay);
+    case 'BUY_INFLUENCER_GEAR': return buyGear(s, a.pay);
     case 'SET_HOUSING': return setHousing(s, a.housing);
     case 'BUY_HOUSE': return buyHouse(s, a.tier);
-    case 'BUY_CAR': return buyCar(s, a.tier);
+    case 'BUY_CAR': return buyCar(s, a.tier, a.pay);
     case 'SELL_CAR': return sellCar(s);
-    case 'DO_LEISURE': return doLeisure(s, a.id);
-    case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id);
+    case 'DO_LEISURE': return doLeisure(s, a.id, a.pay);
+    case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id, a.pay);
+    case 'PAY_CARD': return payCard(s);
+    case 'TAKE_LOAN': return takeLoan(s, a.amount, a.years);
+    case 'FINANCE_HOUSE': return financeHouse(s, a.tier, a.downPayment, a.years);
+    case 'PAY_OFF_DEBT': return payOffDebt(s, a.id);
   }
 }

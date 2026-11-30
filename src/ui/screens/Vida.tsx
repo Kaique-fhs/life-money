@@ -7,13 +7,15 @@ import { EstadoCarreira } from './vida/EstadoCarreira';
 import { Influenciador } from './vida/Influenciador';
 import { Lazer } from './vida/Lazer';
 import { Moradia } from './vida/Moradia';
+import { EscolhaPagamento, FormaPagamentoProvider } from './vida/pagamento';
 import { Secao } from './vida/Secao';
 import { Transporte } from './vida/Transporte';
 
 export function Vida() {
   const [carreiras, setCarreiras] = useState(false);
   return (
-    <>
+    <FormaPagamentoProvider>
+      <EscolhaPagamento />
       <Secao
         titulo="Carreira e estudo"
         resumo="Estude para abrir carreiras melhores ou aceite um emprego agora."
@@ -29,6 +31,6 @@ export function Vida() {
       <Assinaturas />
       <Influenciador />
       {carreiras && <Modal title="Carreiras" onClose={() => setCarreiras(false)}><Carreiras /></Modal>}
-    </>
+    </FormaPagamentoProvider>
   );
 }

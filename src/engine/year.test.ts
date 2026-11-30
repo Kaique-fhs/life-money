@@ -90,25 +90,32 @@ describe('ciclo do ano', () => {
     expect(s.cash).toBe(0);
   });
   it('parcela da dívida abate o principal pelos juros do ano', () => {
-    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 1000000, annualRate: 0.1, yearsLeft: 3, annualPayment: 400000, carencia: false } as const;
+    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 1000000, annualRate: 0.1, yearsLeft: 3, annualPayment: 400000, carencia: false, system: 'price' } as const;
     const s = openYear({ ...newGame('A', 'x', 1), year: 2, cash: brl(10000), debts: [debt] });
     expect(s.currentYear).toContainEqual({ label: 'Parcela: FIES', amount: -400000 });
     expect(s.debts[0]).toMatchObject({ principal: 1000000 - (400000 - 100000), yearsLeft: 2 });
     expect(annualDebtPayments(s)).toBe(400000);
   });
   it('dívida quitada é removida', () => {
-    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 400000, annualRate: 0.1, yearsLeft: 1, annualPayment: 440000, carencia: false } as const;
+    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 400000, annualRate: 0.1, yearsLeft: 1, annualPayment: 440000, carencia: false, system: 'price' } as const;
     const s = openYear({ ...newGame('A', 'x', 1), year: 2, cash: brl(10000), debts: [debt] });
     expect(s.debts).toEqual([]);
   });
   it('FIES sai da carência na formatura', () => {
     const study = { courseId: 'computacao', mode: 'particular', fies: true, partTime: false, yearsDone: 3, yearsTotal: 4 } as const;
     const base = startGame('A', 'x', 1);
-    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 2000000, annualRate: 0.034, yearsLeft: 10, annualPayment: 0, carencia: true } as const;
+    const debt = { id: 'fies', kind: 'fies', label: 'FIES', principal: 2000000, annualRate: 0.034, yearsLeft: 10, annualPayment: 0, carencia: true, system: 'price' } as const;
     const s = endYear({ ...base, cash: brl(100000), career: { ...base.career, study }, debts: [debt] });
     expect(s.career.study).toBeNull();
     expect(s.debts[0].carencia).toBe(false);
     expect(s.debts[0].yearsLeft).toBe(9); // 10 na formatura, -1 na parcela já cobrada na abertura do ano seguinte
     expect(s.debts[0].annualPayment).toBeGreaterThan(0);
+  });
+
+  it('endYear paga a fatura e mantém o determinismo', () => {
+    const s = { ...startGame('Ana', '👩', 7), cash: brl(10000), bank: { ...startGame('Ana', '👩', 7).bank, cardInvoice: brl(500) } };
+    const a = endYear(s);
+    expect(a.lastReport?.money).toContainEqual({ label: 'Fatura do cartão', amount: -brl(500) });
+    expect(endYear(s)).toEqual(a);
   });
 });

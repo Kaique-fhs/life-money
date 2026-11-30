@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction } from './actions';
 import { INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { brl } from './money';
+import { comRenda } from './testFixtures';
 import { startGame } from './year';
 import type { GameState } from './types';
 
@@ -19,6 +20,10 @@ describe('applyAction', () => {
     const s = { ...startGame('A', 'x', 1), gameOver: { reason: 'morte', age: 80 } } as GameState;
     expect(applyAction(s, { type: 'END_YEAR' })).toEqual({ ok: false, error: 'O jogo terminou.' });
     expect(applyAction(s, { type: 'BUY_CAR', tier: 'popular' })).toEqual({ ok: false, error: 'O jogo terminou.' });
+  });
+  it('lazer no cartão via ação', () => {
+    const r = applyAction(comRenda(0), { type: 'DO_LEISURE', id: 'restaurantes', pay: 'cartao' });
+    expect(r.ok && r.state.bank.cardInvoice).toBe(brl(2400));
   });
   it('rejeita compra sem saldo', () => {
     expect(applyAction(startGame('A', 'x', 1), { type: 'DO_LEISURE', id: 'viagem_internacional' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
@@ -152,5 +157,32 @@ describe('applyAction', () => {
     s = ok(s, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
     s = ok(s, { type: 'BUY_HOUSE', tier: 'economica' });
     expect(s.housing.kind).toBe('propria');
+  });
+
+  it('PAY_CARD paga rotativo e depois a fatura com o saldo positivo', () => {
+    const base = comRenda(brl(3000));
+    const s = { ...base, bank: { ...base.bank, revolving: brl(1000), cardInvoice: brl(1500) } };
+    const r = ok(s, { type: 'PAY_CARD' });
+    expect(r.cash).toBe(brl(500));
+    expect(r.bank.revolving).toBe(0);
+    expect(r.bank.cardInvoice).toBe(0);
+    expect(r.currentYear).toContainEqual({ label: 'Pagamento do cartão', amount: -brl(2500) });
+  });
+  it('PAY_CARD recusa sem dívida ou sem saldo', () => {
+    expect(applyAction(comRenda(brl(100)), { type: 'PAY_CARD' })).toEqual({ ok: false, error: 'Nada a pagar no cartão.' });
+    const base = comRenda(0);
+    const s = { ...base, bank: { ...base.bank, cardInvoice: brl(100) } };
+    expect(applyAction(s, { type: 'PAY_CARD' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
+});
+
+describe('applyAction: empréstimos', () => {
+  it('TAKE_LOAN, FINANCE_HOUSE e PAY_OFF_DEBT passam pelas funções de loans', () => {
+    const s = ok(comRenda(brl(20000)), { type: 'TAKE_LOAN', amount: brl(10000), years: 2 });
+    expect(s.debts).toHaveLength(1);
+    expect(ok(s, { type: 'PAY_OFF_DEBT', id: 'd1' }).debts).toEqual([]);
+    expect(applyAction(s, { type: 'PAY_OFF_DEBT', id: 'x' })).toEqual({ ok: false, error: 'Dívida não encontrada.' });
+    const rico = { ...comRenda(brl(200000)), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
+    expect(ok(rico, { type: 'FINANCE_HOUSE', tier: 'economica', downPayment: brl(40000), years: 30 }).housing.kind).toBe('propria');
   });
 });

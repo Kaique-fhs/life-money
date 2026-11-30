@@ -3,12 +3,12 @@ import {
   CASA_PRECO, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
 } from '../config/lifestyle';
 import { courseName, tuitionThisYear } from './careers';
+import { pay, type Result } from './bank';
 import { applyRate, type Cents } from './money';
 import { price } from './state';
-import type { CarTier, GameState, LeisureId, LedgerLine, SubscriptionId, Tier4 } from './types';
+import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, SubscriptionId, Tier4 } from './types';
 
-export type Result = { ok: true; state: GameState } | { ok: false; error: string };
-export const insufficientFunds = 'Saldo insuficiente.';
+export { insufficientFunds, type Result } from './bank';
 
 const NOME_CARRO: Record<CarTier, string> = { popular: 'popular', medio: 'médio', luxo: 'de luxo' };
 const NOME_CASA: Record<Tier4, string> = { economica: 'econômica', padrao: 'padrão', premium: 'premium', luxo: 'de luxo' };
@@ -32,18 +32,18 @@ export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'
 export function buyHouse(s: GameState, tier: Tier4): Result {
   if (s.housing.kind === 'propria') return fail('Você já tem casa própria.');
   const cost = price(CASA_PRECO[tier], s);
-  if (s.cash < cost) return fail(insufficientFunds);
-  return post(s, [{ label: `Compra: casa ${NOME_CASA[tier]}`, amount: -cost }], { housing: { kind: 'propria', tier, value: cost } });
+  return pay(s, `Compra: casa ${NOME_CASA[tier]}`, cost, 'conta', { housing: { kind: 'propria', tier, value: cost } });
 }
 
-export function buyCar(s: GameState, tier: CarTier): Result {
+export function buyCar(s: GameState, tier: CarTier, method: PayMethod = 'conta'): Result {
   const cost = price(CARRO_PRECO[tier], s);
-  const sale = s.car ? s.car.value : 0;
-  if (s.cash + sale < cost) return fail(insufficientFunds);
-  const lines: LedgerLine[] = [];
-  if (s.car) lines.push({ label: 'Venda: carro', amount: sale });
-  lines.push({ label: `Compra: carro ${NOME_CARRO[tier]}`, amount: -cost });
-  return post(s, lines, { car: { tier, value: cost } });
+  const patch: Partial<GameState> = { car: { tier, value: cost } };
+  const label = `Compra: carro ${NOME_CARRO[tier]}`;
+  if (!s.car) return pay(s, label, cost, method, patch);
+  // A venda do carro antigo entra na conta antes; no cartão, só o preço novo vai à fatura.
+  const sale: LedgerLine = { label: 'Venda: carro', amount: s.car.value };
+  const sold: GameState = { ...s, cash: s.cash + sale.amount, currentYear: [...s.currentYear, sale] };
+  return pay(sold, label, cost, method, patch);
 }
 
 export function sellCar(s: GameState): Result {
@@ -51,18 +51,16 @@ export function sellCar(s: GameState): Result {
   return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null });
 }
 
-export function doLeisure(s: GameState, id: LeisureId): Result {
+export function doLeisure(s: GameState, id: LeisureId, method: PayMethod = 'conta'): Result {
   if (s.leisureThisYear.includes(id)) return fail('Você já fez isso este ano.');
   const cost = price(LAZER[id].custo, s);
-  if (s.cash < cost) return fail(insufficientFunds);
-  return post(s, [{ label: `Lazer: ${LAZER[id].nome}`, amount: -cost }], { leisureThisYear: [...s.leisureThisYear, id] });
+  return pay(s, `Lazer: ${LAZER[id].nome}`, cost, method, { leisureThisYear: [...s.leisureThisYear, id] });
 }
 
-export function toggleSubscription(s: GameState, id: SubscriptionId): Result {
+export function toggleSubscription(s: GameState, id: SubscriptionId, method: PayMethod = 'conta'): Result {
   if (s.subscriptions[id]) return { ok: true, state: { ...s, subscriptions: { ...s.subscriptions, [id]: false } } };
   const cost = price(ASSINATURAS[id].custoAnual, s);
-  if (s.cash < cost) return fail(insufficientFunds);
-  return post(s, [{ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -cost }], { subscriptions: { ...s.subscriptions, [id]: true } });
+  return pay(s, `Assinatura: ${ASSINATURAS[id].nome}`, cost, method, { subscriptions: { ...s.subscriptions, [id]: true } });
 }
 
 export function annualCostLines(s: GameState, netIncome: Cents): LedgerLine[] {
