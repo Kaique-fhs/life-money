@@ -1,0 +1,64 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { brl } from '../../engine/money';
+import { comRenda } from '../../engine/testFixtures';
+import App from '../App';
+import { renderWithGame } from '../testUtils';
+import { Investir } from './Investir';
+
+const grupo = (nome: string) => screen.getByRole('group', { name: nome });
+
+it('investe no CDB e a posição aparece na carteira', async () => {
+  renderWithGame(<Investir />, comRenda(brl(10000)));
+  const cdb = grupo('Ativo CDB Banco Aurora (FGC)');
+  await userEvent.type(within(cdb).getByLabelText('Valor (R$)'), '1000');
+  await userEvent.click(within(cdb).getByRole('button', { name: 'Investir em CDB Banco Aurora (FGC)' }));
+  const posicao = grupo('Posição CDB Banco Aurora (FGC)');
+  expect(posicao).toHaveTextContent('R$ 1.000,00');
+  expect(screen.getByText('Total investido: R$ 1.000,00.')).toBeInTheDocument();
+});
+
+it('mostra o rendimento do último ano do ativo', () => {
+  const base = comRenda(brl(1000));
+  const s = { ...base, market: { ...base.market, lastReturn: { nuvra: 0.25 } } };
+  renderWithGame(<Investir />, s);
+  expect(grupo('Ativo Nuvra Tecnologia')).toHaveTextContent('Último ano: 25%');
+  expect(grupo('Ativo Vitalis Saúde')).toHaveTextContent('Último ano: —');
+});
+
+it('vender tudo remove a posição', async () => {
+  const base = comRenda(brl(1000));
+  renderWithGame(<Investir />, { ...base, investments: { cdb: { value: brl(500), cost: brl(500), pledged: false } } });
+  await userEvent.click(within(grupo('Posição CDB Banco Aurora (FGC)')).getByRole('button', { name: 'Vender tudo' }));
+  expect(screen.queryByRole('group', { name: 'Posição CDB Banco Aurora (FGC)' })).not.toBeInTheDocument();
+  expect(screen.getByText('Você ainda não tem investimentos.')).toBeInTheDocument();
+});
+
+it('dar em garantia mostra o selo e troca o botão', async () => {
+  const base = comRenda(brl(1000));
+  renderWithGame(<Investir />, { ...base, investments: { cdb: { value: brl(500), cost: brl(500), pledged: false } } });
+  const posicao = grupo('Posição CDB Banco Aurora (FGC)');
+  expect(within(posicao).queryByText('em garantia')).not.toBeInTheDocument();
+  await userEvent.click(within(posicao).getByRole('button', { name: 'Dar em garantia' }));
+  expect(within(posicao).getByText('em garantia')).toBeInTheDocument();
+  expect(within(posicao).getByRole('button', { name: 'Liberar garantia' })).toBeInTheDocument();
+  expect(within(posicao).queryByRole('button', { name: 'Dar em garantia' })).not.toBeInTheDocument();
+});
+
+it('botão Aposentar só aparece com independência', () => {
+  const base = comRenda(brl(1000));
+  const { unmount } = renderWithGame(<Investir />, base);
+  expect(screen.queryByRole('button', { name: 'Aposentar' })).not.toBeInTheDocument();
+  unmount();
+  renderWithGame(<Investir />, { ...base, fiAge: 40 });
+  expect(screen.getByRole('button', { name: 'Aposentar' })).toBeInTheDocument();
+});
+
+it('aba Investir abre pela barra', async () => {
+  localStorage.clear();
+  render(<App />);
+  await userEvent.type(screen.getByLabelText('Nome'), 'Ana');
+  await userEvent.click(screen.getByRole('button', { name: 'Começar' }));
+  await userEvent.click(screen.getByRole('button', { name: '📈 Investir' }));
+  expect(screen.getByText('Economia do ano')).toBeInTheDocument();
+});
