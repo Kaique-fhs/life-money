@@ -42,6 +42,7 @@ export function openYear(s: GameState): GameState {
   st.inss = contributed.inss;
   if (st.age >= IDADE_INSS) {
     const benefit = MESES_RENDA_CLT * inssBenefitMonthly(st);
+    // O rótulo não começa com 'Salário líquido'/'Receita líquida': incomeOfYear depende desse prefixo para não contar o INSS como renda de trabalho.
     if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
   }
   lines.push(...annualCostLines(st, income.amount));
@@ -123,7 +124,7 @@ export function endYear(s: GameState): GameState {
   if (sale.bankrupt) over = 'falencia';
 
   // 3b. Independência financeira (depois do banco e da venda forçada)
-  if (!over && st.fiAge === null && reachedFi(st)) {
+  if (st.fiAge === null && reachedFi(st)) {
     st.fiAge = s.age;
     addLog(`Independência financeira aos ${s.age} anos: seus investimentos pagam ${META_INDEPENDENCIA} anos de despesas.`);
   }

@@ -40,6 +40,11 @@ describe('independência financeira', () => {
     expect(s2.fiAge).toBe(18);
     expect(s2.log.filter((l) => l.text.startsWith('Independência financeira')).length).toBe(1);
   });
+  it('fiAge é gravado também no ano em que o jogo acaba', () => {
+    const s = endYear({ ...comInvestido(comRenda(0), brl(50000000)), health: 0 });
+    expect(s.gameOver).not.toBeNull();
+    expect(s.fiAge).toBe(18);
+  });
   it('netWorthHistory ganha um ponto por ano', () => {
     const s1 = endYear(comRenda(brl(1000)));
     expect(s1.netWorthHistory.map((p) => p.age)).toEqual([18]);
@@ -117,6 +122,7 @@ describe('INSS', () => {
     const linha = o.currentYear.find((l) => l.label === 'Aposentadoria do INSS');
     expect(linha?.amount).toBe(MESES_RENDA_CLT * inssBenefitMonthly(o));
     expect(linha?.amount).toBeGreaterThan(0);
+    expect(incomeOfYear(o)).toBe(0); // o INSS não conta como renda de trabalho
     const antes = openYear({ ...s, age: IDADE_INSS - 1 });
     expect(antes.currentYear.some((l) => l.label === 'Aposentadoria do INSS')).toBe(false);
   });
