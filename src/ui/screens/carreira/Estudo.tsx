@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TEMPO } from '../../../config/tempo';
 import { CURSINHO_CUSTO, CURSOS, ENEM_PREPARO_MAX, SISU_CORTE } from '../../../config/careers';
 import { courseName } from '../../../engine/careers';
 import { chanceSisu, notaMediaEsperada } from '../../../engine/enem';
@@ -57,7 +58,10 @@ export function Estudo() {
               <input type="checkbox" checked={cursinho} onChange={(e) => setCursinho(e.target.checked)} />
               {' Fazer cursinho'}
             </label>
-            <p>{`Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}, soma 1 ponto de preparo.`}</p>
+            <p>
+              {`Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}, soma 1 ponto de preparo. `}
+              <span className="fato">{`+${TEMPO.cursinho} h/sem`}</span>
+            </p>
             <p>{`Nota média esperada: ${notaMediaEsperada(preparoEfetivo)}`}</p>
             <button
               type="button"

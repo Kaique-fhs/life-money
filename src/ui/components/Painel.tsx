@@ -7,6 +7,9 @@ import { useGame } from '../GameContext';
 import { yearSummary } from '../summary';
 import { Modal } from './Modal';
 import { Money } from './Money';
+import { horasTexto } from '../horas';
+import { TempoDetalhe } from './Tempo';
+import { timeBudget } from '../../engine/tempo';
 
 type Detalhe = 'renda' | 'despesas' | 'patrimonio' | 'conta' | 'felicidade' | 'saude';
 
@@ -45,6 +48,7 @@ const TITULOS: Record<Detalhe, string> = {
 export function Painel({ onMenu }: { onMenu?: () => void }) {
   const { state: s } = useGame();
   const [aberto, setAberto] = useState<Detalhe | null>(null);
+  const [tempoAberto, setTempoAberto] = useState(false);
   if (!s) return null;
 
   const r = yearSummary(s);
@@ -84,12 +88,16 @@ export function Painel({ onMenu }: { onMenu?: () => void }) {
         <button type="button" className="chip" onClick={() => setAberto('despesas')}>
           {`Despesas ${formatBRL(r.monthlyExpenses)}/mês`}
         </button>
+        <button type="button" className="chip" onClick={() => setTempoAberto(true)}>
+          {`⏳ Livre ${horasTexto(timeBudget(s).livre)}/sem`}
+        </button>
         <span className="chip chip-sobra">
           <span>Sobra do ano:</span> <Money value={r.surplusYear} />
         </span>
       </div>
       </div>
 
+      {tempoAberto && <TempoDetalhe onClose={() => setTempoAberto(false)} />}
       {aberto && (
         <Modal title={TITULOS[aberto]} onClose={() => setAberto(null)}>
           {pontos ? (
