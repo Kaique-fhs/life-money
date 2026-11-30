@@ -127,6 +127,11 @@ O cartão de formulário (Empréstimo, Financiamento) não estica até 1100px: e
 - **Prazos do Financiamento** *(resposta do código)*: são 5, 10, 15, 20, 25 e 30 (`PRAZOS` em `Financiamento.tsx`, filtrados por `FINANCIAMENTO.anosMax`). São no máximo 6 botões. Em 360px o `SeletorPrazo` pode quebrar em duas linhas (grade de 3 colunas) para manter 44px por botão.
 - **Ícones** *(decisão minha)*: Conta 🏦, Cartão 💳, Empréstimo 🪙, Financiamento 🏠, Dívidas 📉, Comparar juros ⚖️. O construtor pode trocar.
 
+### Desvios na execução
+
+- `--azul` ficou `#2F63E0` (não `#5B8CFF`): branco sobre `#5B8CFF` dá 3,2:1 e reprovaria o contraste AA; `#2F63E0` dá 5,3:1.
+- Ícone da seção: quadrado com fundo `--superficie` e moldura dourada (não quadrado dourado cheio), porque o emoji 🪙 sumia sobre o dourado.
+
 ## Verificação
 
 - `npm test` e `npm run build` passando; teste de contraste atualizado.

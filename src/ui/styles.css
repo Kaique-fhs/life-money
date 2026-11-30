@@ -354,6 +354,7 @@ button.chip:hover { border-color: var(--amarelo); }
 }
 .campo-moldura:focus-within { border-color: var(--amarelo); }
 .campo-moldura input:focus-visible { outline: none; }
+@media (forced-colors: active) { .campo-moldura:focus-within { outline: 3px solid Highlight; outline-offset: 2px; } }
 .campo-moldura input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 .campo-moldura input::-webkit-outer-spin-button, .campo-moldura input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .campo-prefixo { flex: none; color: var(--amarelo); font-family: var(--fonte-titulo); font-weight: 800; }

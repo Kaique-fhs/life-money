@@ -42,6 +42,9 @@ const PARES: [string, string][] = [
   ['--vermelho', '--painel'],
   ['--texto-sobre-amarelo', '--amarelo'],
   ['--aviso-texto', '--aviso-fundo'],
+  ['--texto', '--opcao-fundo'],
+  ['--texto-sobre-amarelo', '--verde'],
+  ['--amarelo', '--superficie'],
 ];
 
 describe('estilos: contraste AA e alvos de toque', () => {
