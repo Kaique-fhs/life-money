@@ -48,6 +48,7 @@ export type Action =
   | { type: 'PROPOSE'; party: 'nenhuma' | 'simples' | 'grande'; regime: Regime }
   | { type: 'DIVORCE' }
   | { type: 'TRY_CHILD'; on: boolean }
+  | { type: 'DISMISS_CARD'; id: string }
   | { type: 'SET_SCHOOL'; index: number; school?: 'publica' | 'particular'; college?: 'publica' | 'particular' };
 
 const fail = (error: string): Result => ({ ok: false, error });
@@ -141,6 +142,11 @@ function buyGear(s: GameState, method?: PayMethod): Result {
   return charge(s, 'Equipamento de influenciador', price(INFLUENCER.equipamentoCusto, s), { career: { ...s.career, influencer } }, method);
 }
 
+function dismissCard(s: GameState, id: string): Result {
+  if (!s.events.cards.some((c) => c.id === id)) return fail('Cartão não encontrado.');
+  return { ok: true, state: { ...s, events: { ...s.events, cards: s.events.cards.map((c) => (c.id === id ? { ...c, resolved: true } : c)) } } };
+}
+
 export function applyAction(s: GameState, a: Action): Result {
   if (s.gameOver) return fail('O jogo terminou.');
   switch (a.type) {
@@ -175,6 +181,7 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'PROPOSE': return propose(s, a.party, a.regime);
     case 'DIVORCE': return divorceAction(s);
     case 'TRY_CHILD': return tryChild(s, a.on);
+    case 'DISMISS_CARD': return dismissCard(s, a.id);
     case 'SET_SCHOOL': return setSchool(s, a.index, a.school, a.college);
   }
 }

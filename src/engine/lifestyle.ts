@@ -29,7 +29,8 @@ const post = (s: GameState, lines: LedgerLine[], patch: Partial<GameState>): Res
 
 export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result {
   if (s.housing.kind === 'propria') return fail('Você mora na sua casa própria.');
-  return { ok: true, state: { ...s, housing: h } };
+  // Mudar de casa zera o aumento de aluguel acumulado.
+  return { ok: true, state: { ...s, housing: h, events: { ...s.events, rentFactor: 1 } } };
 }
 
 export function buyHouse(s: GameState, tier: Tier4): Result {
@@ -87,7 +88,7 @@ export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean =
       ? (retired ? price(CUSTO_VIDA_PAIS_APOSENTADO_MENSAL * 12, s) : applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA))
       : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
   });
-  if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -price(ALUGUEL_MENSAL[h.tier] * 12, s) });
+  if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -Math.round(price(ALUGUEL_MENSAL[h.tier] * 12, s) * s.events.rentFactor) });
   // Proporcional ao valor do bem, que já está em reais do momento: não passa por price().
   if (h.kind === 'propria') lines.push({ label: 'Condomínio e IPTU', amount: -applyRate(h.value, CASA_CUSTO_ANUAL_FRACAO) });
   if (s.car) lines.push({ label: 'Custos do carro', amount: -applyRate(s.car.value, CARRO_CUSTO_ANUAL_FRACAO) });

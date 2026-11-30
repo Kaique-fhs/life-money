@@ -77,6 +77,7 @@ export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNe
   }
   if (s.cash < 0) lines.push({ label: 'Conta no negativo', delta: ESTRESSE_SALDO_NEGATIVO });
   if (s.bank.revolving > 0) lines.push({ label: 'Rotativo do cartão', delta: ESTRESSE_ROTATIVO });
+  lines.push(...s.events.pendingHappiness);
   return lines;
 }
 
@@ -90,6 +91,7 @@ export function healthLines(s: GameState, rng: Rng): { lines: ScoreLine[]; medic
   const lines: ScoreLine[] = [{ label: 'Idade', delta: aging.delta }];
   if (s.subscriptions.academia) lines.push({ label: 'Academia', delta: ASSINATURAS.academia.saude });
   if (s.leisureThisYear.length > 0) lines.push({ label: 'Lazer', delta: SAUDE_LAZER });
+  lines.push(...s.events.pendingHealth);
   const medicalCost = s.health < GASTO_MEDICO.abaixo ? Math.round(rng.uniform(GASTO_MEDICO.min, GASTO_MEDICO.max) * s.priceIndex) : 0;
   return { lines, medicalCost };
 }
