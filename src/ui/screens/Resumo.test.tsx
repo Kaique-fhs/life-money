@@ -78,3 +78,29 @@ it('prévia sem aviso de conta com saldo positivo', () => {
   expect(screen.queryByText(/Conta negativa/)).toBeNull();
   expect(screen.queryByText(/Cartão: o que não for pago/)).toBeNull();
 });
+
+it('aposentado vê a retirada segura na prévia', () => {
+  const s = {
+    ...comRenda(brl(1000)),
+    retired: true,
+    investments: { cdb: { value: brl(1000000), cost: brl(1000000), pledged: false } },
+  };
+  renderWithGame(<Resumo />, s);
+  expect(screen.getByText('Aposentado: vive de rendimentos. Retirada segura de 4% ao ano: R$ 40.000,00.')).toBeInTheDocument();
+});
+
+it('mostra o cartão Economia do ano com IPCA, Selic e fase', () => {
+  renderWithGame(<Resumo />, comRenda(brl(1000)));
+  expect(screen.getByText('Economia do ano')).toBeInTheDocument();
+  expect(screen.getByText(/Fase/)).toBeInTheDocument();
+});
+
+it('prévia com venda forçada e investimentos diz que o banco vende investimentos e bens', () => {
+  const s = {
+    ...comRenda(-brl(2000)),
+    investments: { cdb: { value: brl(100000), cost: brl(100000), pledged: false } },
+  };
+  renderWithGame(<Resumo />, s);
+  expect(screen.getByText(/O banco vai vender seus investimentos e bens\./)).toBeInTheDocument();
+  expect(screen.queryByText(/vender seu carro ou sua casa/)).toBeNull();
+});

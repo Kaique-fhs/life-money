@@ -1,9 +1,8 @@
 import { formatPct } from '../../../engine/money';
-import type { Phase } from '../../../engine/types';
+import { FASE } from './fases';
 import { useGame } from '../../GameContext';
 import { Secao } from '../vida/Secao';
 
-const FASE: Record<Phase, string> = { normal: 'Normal', crise: 'Crise', euforia: 'Euforia' };
 
 export function Economia() {
   const { state } = useGame();

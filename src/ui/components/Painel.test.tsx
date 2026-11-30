@@ -78,3 +78,19 @@ it('patrimônio lista fatura e rotativo', async () => {
   expect(screen.getByText('Fatura do cartão')).toBeInTheDocument();
   expect(screen.getByText('Rotativo do cartão')).toBeInTheDocument();
 });
+
+it('patrimônio lista investimentos e cada imóvel alugado', async () => {
+  const s = estado();
+  const comInvest = {
+    ...s,
+    investments: { cdb: { value: 500000, cost: 400000, pledged: false }, ouro: { value: 100000, cost: 100000, pledged: false } },
+    rentals: [{ id: 'r1', tier: 'padrao' as const, value: 20000000, cost: 20000000 }],
+  };
+  render(<GameProvider initialState={comInvest}><Painel /></GameProvider>);
+  await userEvent.click(screen.getByRole('button', { name: /Patrimônio/ }));
+  const dlg = screen.getByRole('dialog');
+  expect(dlg).toHaveTextContent('Investimentos');
+  expect(dlg).toHaveTextContent('R$ 6.000,00');
+  expect(dlg).toHaveTextContent('Imóvel padrão alugado');
+  expect(dlg).toHaveTextContent('R$ 200.000,00');
+});

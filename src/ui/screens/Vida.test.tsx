@@ -108,3 +108,20 @@ it('paga lazer com cartão', async () => {
   expect(disponivel()).not.toBe(antes);
   expect(screen.getByText('Conta').nextSibling).toHaveTextContent('R$ 1.000,00');
 });
+
+it('vender casa pela Vida', async () => {
+  const s = {
+    ...comRenda(brl(1000)),
+    housing: { kind: 'propria' as const, tier: 'padrao' as const, value: brl(300000), cost: brl(300000) },
+  };
+  renderWithGame(<><Vida /><Painel /></>, s);
+  expect(screen.getByText(/Casa própria/)).toBeInTheDocument();
+  expect(screen.getByText(/corretagem de 6%/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Vender casa' }));
+  expect(screen.getByText('Morando com os pais')).toBeInTheDocument();
+});
+
+it('carreira mostra Aposentado quando aposentado', () => {
+  renderWithGame(<Carreiras />, { ...startGame('Ana', '👩', 1), retired: true });
+  expect(screen.getByText('Aposentado')).toBeInTheDocument();
+});

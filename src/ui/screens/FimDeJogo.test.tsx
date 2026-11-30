@@ -60,3 +60,24 @@ it('sem relatório não oferece o extrato', () => {
   renderWithGame(<FimDeJogo />, base('morte', 70));
   expect(screen.queryByRole('button', { name: 'Ver extrato do último ano' })).toBeNull();
 });
+
+it('fim de jogo mostra a idade da independência e o gráfico', () => {
+  const s = {
+    ...base('morte', 70),
+    fiAge: 52,
+    netWorthHistory: [{ age: 18, value: 0 }, { age: 40, value: 100000 }, { age: 69, value: 900000 }],
+    log: Array.from({ length: 12 }, (_, i) => ({ age: 18 + i, text: `fato ${i}` })),
+  };
+  renderWithGame(<FimDeJogo />, s);
+  expect(screen.getByText('Independência financeira')).toBeInTheDocument();
+  expect(screen.getByText('52 anos')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Patrimônio ao longo da vida' })).toBeInTheDocument();
+  expect(screen.getByText(/fato 11/)).toBeInTheDocument();
+  expect(screen.getByText(/fato 2$/)).toBeInTheDocument();
+  expect(screen.queryByText(/fato 1$/)).toBeNull();
+});
+
+it('fim de jogo sem independência diz Não atingida', () => {
+  renderWithGame(<FimDeJogo />, base('morte', 70));
+  expect(screen.getByText('Não atingida')).toBeInTheDocument();
+});

@@ -7,6 +7,7 @@ export function EstadoCarreira() {
   const { study, pendingStudy, pendingVestibular, current, job } = state.career;
   return (
     <div>
+      {state.retired && <p><strong>Aposentado</strong></p>}
       <p>{study ? `${study.yearsDone}/${study.yearsTotal} anos de ${courseName(study.courseId)}` : 'Sem curso em andamento'}</p>
       {pendingStudy && <p>{`Matrícula em ${courseName(pendingStudy.courseId)} começa no próximo ano.`}</p>}
       {pendingVestibular && (

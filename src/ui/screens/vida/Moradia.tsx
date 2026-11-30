@@ -1,6 +1,7 @@
 import { ALUGUEL_MENSAL, CASA_PRECO, EXTRA_CASA_PROPRIA } from '../../../config/lifestyle';
 import { ALUGUEL, IDADE_PAIS_PENALIDADE, SEM_MORADIA } from '../../../config/wellbeing';
-import { formatBRL } from '../../../engine/money';
+import { CORRETAGEM_IMOVEL } from '../../../config/investments';
+import { formatBRL, formatPct } from '../../../engine/money';
 import { moveOutMonthlyCost } from '../../../engine/lifestyle';
 import { price } from '../../../engine/state';
 import { creditLimit } from '../../../engine/year';
@@ -22,6 +23,12 @@ export function Moradia() {
       regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria rende felicidade e pode ser comprada à vista aqui ou financiada na aba Banco.`}
     >
       <p><strong>{atual}</strong></p>
+      {h.kind === 'propria' && (
+        <p>
+          {`Vender a casa rende ${formatBRL(h.value)}, com corretagem de ${formatPct(CORRETAGEM_IMOVEL)} e IR sobre o lucro. Você volta a morar com os pais. `}
+          <button type="button" className="btn" onClick={() => dispatch({ type: 'SELL_HOUSE' })}>Vender casa</button>
+        </p>
+      )}
       <p>{`Limite do cheque especial neste ano: ${formatBRL(creditLimit(state))}. Se, depois dos juros, a conta passar disso no fim do ano, o banco vende seus bens; se não bastar, é falência.`}</p>
       <ul className="lista">
         <li>
