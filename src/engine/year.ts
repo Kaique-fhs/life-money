@@ -1,6 +1,7 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
 import { advanceEconomy } from './economy';
+import { familyIncomeLines } from './family';
 import { marketClose } from './invest';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
@@ -45,6 +46,7 @@ export function openYear(s: GameState): GameState {
     // O rótulo não começa com 'Salário líquido'/'Receita líquida': incomeOfYear depende desse prefixo para não contar o INSS como renda de trabalho.
     if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
   }
+  lines.push(...familyIncomeLines(st));
   lines.push(...annualCostLines(st, income.amount));
 
   // Parcelas: o juros do ano sai da parcela, o restante abate o principal.
