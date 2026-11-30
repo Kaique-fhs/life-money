@@ -7,6 +7,7 @@ import { renderWithGame } from '../testUtils';
 import { Alerta } from './Alerta';
 import { AvisoConta } from './AvisoConta';
 import { Botao } from './Botao';
+import { Marcador } from './Marcador';
 import { Campo } from './Campo';
 import { CampoDinheiro } from './CampoDinheiro';
 import { SeletorPrazo } from './SeletorPrazo';
@@ -136,5 +137,22 @@ describe('Secao com ícone', () => {
     const { container } = render(<Secao titulo="T" resumo="r" />);
     expect(container.querySelector('.secao-topo')).toBeNull();
     expect(container.querySelector('section > h2')).not.toBeNull();
+  });
+});
+
+describe('Marcador', () => {
+  it('checkbox com rótulo ao lado, marcado e alternando', async () => {
+    const onChange = vi.fn();
+    render(<Marcador rotulo="Fazer cursinho" marcado={false} onChange={onChange} />);
+    const c = screen.getByRole('checkbox', { name: 'Fazer cursinho' });
+    expect(c).not.toBeChecked();
+    await userEvent.click(c);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+  it('papel switch e desabilitado', () => {
+    render(<Marcador rotulo="Netflix" marcado papel="switch" desabilitado onChange={() => {}} />);
+    const s = screen.getByRole('switch', { name: 'Netflix' });
+    expect(s).toBeChecked();
+    expect(s).toBeDisabled();
   });
 });

@@ -5,6 +5,8 @@ import { ASSET_IDS, type AssetId } from '../../../engine/types';
 import { Grafico } from '../../components/Grafico';
 import { SubAbas } from '../../components/Submenu';
 import { useGame } from '../../GameContext';
+import { Botao } from '../../components/Botao';
+import { CampoDinheiro } from '../../components/CampoDinheiro';
 import { Secao } from '../vida/Secao';
 
 const CLASSES: { classe: AssetClass; titulo: string; isento: boolean }[] = [
@@ -35,11 +37,8 @@ function Ativo({ id }: { id: AssetId }) {
         <div>{`Você tem: ${formatBRL(tem)}`}</div>
       </div>
       <Grafico pontos={state.market.index[id] ?? []} rotulo={`Índice de ${a.nome}`} />
-      <label>
-        Valor (R$)
-        <input type="number" min={0} step="any" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
-      </label>
-      <button type="button" className="btn" onClick={() => { if (dispatch({ type: 'BUY_ASSET', id, amount: brl(Number(valor)) }) === null) setValor(''); }}>{`Investir em ${a.nome}`}</button>
+      <CampoDinheiro rotulo="Valor (R$)" valor={valor} onChange={setValor} />
+      <Botao onClick={() => { if (dispatch({ type: 'BUY_ASSET', id, amount: brl(Number(valor)) }) === null) setValor(''); }}>{`Investir em ${a.nome}`}</Botao>
     </li>
   );
 }

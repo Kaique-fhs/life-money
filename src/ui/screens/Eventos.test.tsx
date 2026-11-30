@@ -39,6 +39,13 @@ it('aceita oportunidade e o cartão some da lista de pendentes', async () => {
   expect(screen.queryByRole('button', { name: 'Recusar (✕)' })).toBeNull();
 });
 
+it('Recusar e Ver imprevistos são secundários; Aceitar é principal', () => {
+  renderWithGame(<Eventos onCatalogo={() => {}} />, comCartoes([oportunidade]));
+  expect(screen.getByRole('button', { name: 'Recusar (✕)' })).toHaveClass('btn', 'btn-sec');
+  expect(screen.getByRole('button', { name: 'Ver imprevistos possíveis' })).toHaveClass('btn', 'btn-sec');
+  expect(screen.getByRole('button', { name: 'Aceitar (+)' })).not.toHaveClass('btn-sec');
+});
+
 it('liga o plano de saúde e o preço aparece', async () => {
   renderWithGame(<Vida />, comRenda(brl(100000)));
   await abrir(/^Seguros/);

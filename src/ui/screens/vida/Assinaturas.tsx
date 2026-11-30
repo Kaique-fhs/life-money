@@ -3,6 +3,7 @@ import { subscriptionCostLines } from '../../../engine/lifestyle';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { SubscriptionId } from '../../../engine/types';
+import { Marcador } from '../../components/Marcador';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
 
@@ -14,6 +15,7 @@ export function Assinaturas() {
   const provisionado = -subscriptionCostLines(state).reduce((sum, l) => sum + l.amount, 0);
   return (
     <Secao
+      icone="📺"
       titulo="Assinaturas"
       resumo="Ligar e desligar não cobra nada; no fim do ano sai o ano inteiro das que estiverem ligadas."
       regra="Cada assinatura ligada dá felicidade por ano (a academia também dá saúde). O ganho diminui a cada ano seguido, até +1."
@@ -23,15 +25,12 @@ export function Assinaturas() {
           const a = ASSINATURAS[id];
           return (
             <li key={id}>
-              <label>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={state.subscriptions[id]}
-                  onChange={() => dispatch({ type: 'TOGGLE_SUBSCRIPTION', id })}
-                />
-                {` ${a.nome} · ${formatBRL(price(a.custoAnual, state))}/ano · +${a.felicidade} felicidade/ano`}
-              </label>
+              <Marcador
+                papel="switch"
+                marcado={state.subscriptions[id]}
+                onChange={() => dispatch({ type: 'TOGGLE_SUBSCRIPTION', id })}
+                rotulo={`${a.nome} · ${formatBRL(price(a.custoAnual, state))}/ano · +${a.felicidade} felicidade/ano`}
+              />
             </li>
           );
         })}

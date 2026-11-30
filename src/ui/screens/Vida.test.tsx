@@ -14,8 +14,6 @@ const abrir = (assunto: RegExp) => userEvent.click(screen.getByRole('button', { 
 
 beforeEach(() => localStorage.clear());
 
-const irParaEstudo = () => userEvent.click(screen.getByRole('tab', { name: /Estudo/ }));
-
 const comInfluenciador = (): GameState => {
   const s = startGame('Ana', '👩', 1);
   return { ...s, career: { ...s.career, current: 'influenciador', job: 'full' } };
@@ -56,22 +54,32 @@ it('assinatura liga e desliga', async () => {
 
 it('seção do influenciador só aparece para influenciador', async () => {
   const { unmount } = renderWithGame(<Vida />, startGame('Ana', '👩', 1));
-  await abrir(/^Carreira e estudo/);
+  await abrir(/^Carreira/);
   expect(screen.queryByRole('button', { name: /Comprar equipamento/ })).not.toBeInTheDocument();
   unmount();
   renderWithGame(<Vida />, comInfluenciador());
-  await abrir(/^Carreira e estudo/);
-  expect(screen.getByRole('tab', { name: /Trabalho/ })).toHaveAttribute('aria-selected', 'true');
+  await abrir(/^Carreira/);
   expect(screen.getByRole('button', { name: /Comprar equipamento/ })).toBeInTheDocument();
   expect(screen.getByText(/Chance de viralizar: 5%/)).toBeInTheDocument();
 });
 
 it('Vida abre as carreiras pelo atalho e volta para a grade', async () => {
   renderWithGame(<Vida />, startGame('Ana', '👩', 1));
-  await abrir(/^Carreira e estudo/);
+  await abrir(/^Carreira/);
   expect(screen.getByRole('button', { name: 'Aceitar emprego: Sem formação' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: '← Vida' }));
   expect(screen.getByRole('navigation', { name: 'Vida' })).toBeInTheDocument();
+});
+
+it('a grade tem Carreira e Estudo separados, e Ver em Estudo abre o Estudo', async () => {
+  renderWithGame(<Vida />, startGame('Ana', '👩', 1));
+  expect(screen.getByRole('button', { name: /^Carreira/ })).toHaveTextContent('Sem emprego');
+  expect(screen.getByRole('button', { name: /^Estudo/ })).toHaveTextContent('Sem curso');
+  expect(screen.queryByRole('button', { name: /Carreira e estudo/ })).not.toBeInTheDocument();
+  await abrir(/^Carreira/);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Ver em Estudo' })[0]);
+  expect(screen.getByRole('checkbox', { name: 'Fazer cursinho' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Aceitar emprego: Sem formação' })).not.toBeInTheDocument();
 });
 
 it('aluguel mostra o custo mensal total de sair da casa dos pais', async () => {
@@ -96,8 +104,7 @@ it('Vida mostra o limite do cheque especial', async () => {
 });
 
 it('curso particular mostra a mensalidade anual e alerta quando passa da renda líquida anual', async () => {
-  renderWithGame(<Carreiras />, startGame('Ana', '👩', 1));
-  await irParaEstudo();
+  renderWithGame(<Carreiras foco="estudo" />, startGame('Ana', '👩', 1));
   const alertas = screen.getAllByText(/Atenção: a mensalidade anual de R\$ 18\.000,00/);
   expect(alertas.length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Mensalidade anual: R\$ 18\.000,00/).length).toBeGreaterThan(0);
@@ -108,8 +115,7 @@ it('curso particular mostra a mensalidade anual e alerta quando passa da renda l
 
 it('sem alerta quando a renda líquida anual cobre a mensalidade', async () => {
   const s = startGame('Ana', '👩', 1);
-  renderWithGame(<Carreiras />, { ...s, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(500000) }] });
-  await irParaEstudo();
+  renderWithGame(<Carreiras foco="estudo" />, { ...s, currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(500000) }] });
   expect(screen.getByText(/Licenciatura · /)).toBeInTheDocument();
   expect(screen.queryByText(/Atenção: a mensalidade anual/)).toBeNull();
 });

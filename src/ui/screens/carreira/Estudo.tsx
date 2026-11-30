@@ -6,6 +6,10 @@ import { chanceSisu, notaMediaEsperada } from '../../../engine/enem';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { CourseId, CursoSisu } from '../../../engine/types';
+import { Alerta } from '../../components/Alerta';
+import { Botao } from '../../components/Botao';
+import { Campo } from '../../components/Campo';
+import { Marcador } from '../../components/Marcador';
 import { Opcao } from '../../components/Opcao';
 import { useGame } from '../../GameContext';
 import { CartaoCurso } from '../vida/CartaoCurso';
@@ -43,6 +47,7 @@ export function Estudo() {
   return (
     <>
       <Secao
+        icone="🎓"
         titulo="Seu preparo"
         resumo={study
           ? `Cursando ${courseName(study.courseId)}: ${study.yearsDone}/${study.yearsTotal} anos.`
@@ -51,6 +56,7 @@ export function Estudo() {
       />
 
       <Secao
+        icone="📝"
         titulo="1. ENEM deste ano"
         resumo={enem.inscrito
           ? `Você está inscrito${enem.inscrito.cursinho ? ' (com cursinho)' : ''}. A prova sai ao virar o ano.`
@@ -59,10 +65,7 @@ export function Estudo() {
       >
         {!enem.inscrito && (
           <>
-            <label>
-              <input type="checkbox" checked={cursinho} onChange={(e) => setCursinho(e.target.checked)} />
-              {' Fazer cursinho'}
-            </label>
+            <Marcador rotulo="Fazer cursinho" marcado={cursinho} onChange={setCursinho} />
             <p>
               {preparoMaximo
                 ? `Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}. Preparo no máximo: o cursinho não aumenta mais a nota. `
@@ -70,18 +73,17 @@ export function Estudo() {
               <span className="fato">{`+${TEMPO.cursinho} h/sem`}</span>
             </p>
             <p>{`Nota média esperada: ${notaMediaEsperada(preparoEfetivo)}`}</p>
-            <button
-              type="button"
-              className="btn"
+            <Botao
               disabled={ocupado}
               onClick={() => dispatch({ type: 'TAKE_ENEM', cursinho, pay: forma })}
-            >Inscrever no ENEM</button>
+            >Inscrever no ENEM</Botao>
             {motivoOcupado && <p role="status">{motivoOcupado}</p>}
           </>
         )}
       </Secao>
 
       <Secao
+        icone="🏛️"
         titulo="2. SiSU (universidade pública)"
         resumo={nota === null ? 'Faça o ENEM para ter uma nota.' : `Sua nota: ${nota}`}
         regra="O corte de cada curso varia um pouco a cada ano. Com duas opções, vale a primeira em que a nota passar. Só uma inscrição por ano."
@@ -94,41 +96,38 @@ export function Estudo() {
               ))}
             </ul>
             <div className="campos">
-              <label>
-                1ª opção
-                <select value={primeira} onChange={(e) => setPrimeira(e.target.value as CursoSisu)}>
-                  {CURSOS_SISU.map((c) => <option key={c} value={c}>{courseName(c)}</option>)}
-                </select>
-              </label>
-              <label>
-                2ª opção
-                <select value={segunda} onChange={(e) => setSegunda(e.target.value as CursoSisu | '')}>
-                  <option value="">Nenhuma</option>
-                  {CURSOS_SISU.map((c) => <option key={c} value={c}>{courseName(c)}</option>)}
-                </select>
-              </label>
+              <Campo rotulo="1ª opção">
+                {(id) => (
+                  <select id={id} value={primeira} onChange={(e) => setPrimeira(e.target.value as CursoSisu)}>
+                    {CURSOS_SISU.map((c) => <option key={c} value={c}>{courseName(c)}</option>)}
+                  </select>
+                )}
+              </Campo>
+              <Campo rotulo="2ª opção">
+                {(id) => (
+                  <select id={id} value={segunda} onChange={(e) => setSegunda(e.target.value as CursoSisu | '')}>
+                    <option value="">Nenhuma</option>
+                    {CURSOS_SISU.map((c) => <option key={c} value={c}>{courseName(c)}</option>)}
+                  </select>
+                )}
+              </Campo>
             </div>
-            <label>
-              <input type="checkbox" checked={meioPeriodo} onChange={(e) => setMeioPeriodo(e.target.checked)} />
-              {' Estudar e trabalhar (meio período)'}
-            </label>
+            <Marcador rotulo="Estudar e trabalhar (meio período)" marcado={meioPeriodo} onChange={setMeioPeriodo} />
             {meioPeriodo && semMeioPeriodo.length > 0 && (
-              <p role="status" className="alerta">
+              <Alerta>
                 {`${semMeioPeriodo.map(courseName).join(' e ')} não permite estudar e trabalhar: nela o curso é em tempo integral.`}
-              </p>
+              </Alerta>
             )}
             {!meioPeriodo && (
-              <p role="status" className="alerta">
+              <Alerta>
                 Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência.
-              </p>
+              </Alerta>
             )}
-            {mesmaOpcao && <p role="status" className="alerta">Escolha cursos diferentes.</p>}
-            <button
-              type="button"
-              className="btn"
+            {mesmaOpcao && <Alerta>Escolha cursos diferentes.</Alerta>}
+            <Botao
               disabled={ocupado || enem.sisuNoAno || mesmaOpcao}
               onClick={() => dispatch({ type: 'APPLY_SISU', primeira, segunda: segunda || null, partTime: meioPeriodo })}
-            >Inscrever no SiSU</button>
+            >Inscrever no SiSU</Botao>
             {motivoOcupado && <p role="status">{motivoOcupado}</p>}
             {enem.sisuNoAno && <p>SiSU já feito neste ano.</p>}
             {resultado && <p role="status">{resultado}</p>}
@@ -137,6 +136,7 @@ export function Estudo() {
       </Secao>
 
       <Secao
+        icone="🏫"
         titulo="Outras formas"
         resumo="Cursos particulares cobram mensalidade, com FIES opcional. O bootcamp é rápido e à vista."
         regra="O FIES financia a mensalidade, mas exige nota do ENEM de 450 ou mais em alguma prova. Estudar e trabalhar em meio período alonga o curso e paga meio salário mínimo."

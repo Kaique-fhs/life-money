@@ -4,6 +4,7 @@ import { TEMPO } from '../../../config/tempo';
 import { formatBRL } from '../../../engine/money';
 import { fixedRng } from '../../../engine/rng';
 import type { CareerId, GameState } from '../../../engine/types';
+import { Botao } from '../../components/Botao';
 import { Opcao } from '../../components/Opcao';
 import { useGame } from '../../GameContext';
 import { Aprendizado } from '../vida/Aprendizado';
@@ -55,6 +56,7 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
   return (
     <>
       <Secao
+        icone="🧑‍💼"
         titulo="Seu emprego"
         resumo={atual
           ? `${careerName(atual)}${job === 'part' ? ' (meio período)' : ''} · ${experience} ${experience === 1 ? 'ano' : 'anos'} de experiência`
@@ -62,7 +64,7 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
         regra="Você trabalha em uma profissão por vez. Trocar de emprego zera os anos de experiência."
       >
         {atual && (
-          <button type="button" className="btn btn-sec" onClick={() => dispatch({ type: 'QUIT_JOB' })}>Pedir demissão</button>
+          <Botao variante="secundario" onClick={() => dispatch({ type: 'QUIT_JOB' })}>Pedir demissão</Botao>
         )}
       </Secao>
 
@@ -74,6 +76,7 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
       )}
 
       <Secao
+        icone="✅"
         titulo="Disponíveis agora"
         resumo={atual ? `Trocar de ${careerName(atual)} zera a experiência.` : 'Empregos que você já pode aceitar.'}
       >
@@ -81,9 +84,9 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
           <ul className="opcoes">
             {disponiveis.map((id) => (
               <Opcao key={id} titulo={`${ICONE[id]} ${careerName(id)}`} fatos={[`${formatBRL(salarioInicial(state, id))}/mês`, `${horasDoEmprego(state)} h/sem`, PERFIL[id]]}>
-                <button type="button" className="btn" onClick={() => dispatch({ type: 'TAKE_JOB', career: id })}>
+                <Botao onClick={() => dispatch({ type: 'TAKE_JOB', career: id })}>
                   {`Aceitar emprego: ${careerName(id)}`}
-                </button>
+                </Botao>
               </Opcao>
             ))}
           </ul>
@@ -91,11 +94,11 @@ export function Trabalho({ onVerEstudo }: { onVerEstudo(): void }) {
       </Secao>
 
       {bloqueadas.length > 0 && (
-        <Secao titulo="Precisam de graduação" resumo="Estude o curso indicado para liberar estas profissões.">
+        <Secao icone="🔒" titulo="Precisam de graduação" resumo="Estude o curso indicado para liberar estas profissões.">
           <ul className="opcoes">
             {bloqueadas.map((id) => (
               <Opcao key={id} titulo={careerName(id)} fatos={[requisito(id), PERFIL[id]]}>
-                <button type="button" className="btn btn-sec" onClick={onVerEstudo}>Ver em Estudo</button>
+                <Botao variante="secundario" onClick={onVerEstudo}>Ver em Estudo</Botao>
               </Opcao>
             ))}
           </ul>

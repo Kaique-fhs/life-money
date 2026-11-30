@@ -5,6 +5,9 @@ import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import { incomeOfYear } from '../../../engine/year';
 import type { CourseId } from '../../../engine/types';
+import { Alerta } from '../../components/Alerta';
+import { Botao } from '../../components/Botao';
+import { Marcador } from '../../components/Marcador';
 import { useGame } from '../../GameContext';
 import { useFormaPagamento } from './pagamento';
 
@@ -33,34 +36,26 @@ export function CartaoCurso({ course }: { course: CourseId }) {
         <p>{`Mensalidade anual: ${formatBRL(mensalidadeAnual)} (sem FIES, sai da conta todo ano do curso).`}</p>
       )}
       {!bootcamp && !(fies && !semNotaParaFies) && mensalidadeAnual > renda && (
-        <p role="status" className="alerta">
+        <Alerta>
           {`Atenção: a mensalidade anual de ${formatBRL(mensalidadeAnual)} é maior que a sua renda líquida anual (${formatBRL(renda)}). A conta pode ficar negativa e levar à falência.`}
-        </p>
+        </Alerta>
       )}
       {c.anosMeioPeriodo !== null && (
-        <label>
-          <input type="checkbox" checked={meioPeriodo} onChange={(e) => setMeioPeriodo(e.target.checked)} />
-          {' Estudar e trabalhar (meio período)'}
-        </label>
+        <Marcador rotulo="Estudar e trabalhar (meio período)" marcado={meioPeriodo} onChange={setMeioPeriodo} />
       )}
       {!partTime && (
-        <p role="status" className="alerta">
+        <Alerta>
           Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência.
-        </p>
+        </Alerta>
       )}
       {!bootcamp && (
-        <label>
-          <input type="checkbox" checked={fies && !semNotaParaFies} disabled={semNotaParaFies} onChange={(e) => setFies(e.target.checked)} />
-          {' Usar FIES'}
-        </label>
+        <Marcador rotulo="Usar FIES" marcado={fies && !semNotaParaFies} desabilitado={semNotaParaFies} onChange={setFies} />
       )}
       {!bootcamp && semNotaParaFies && <p>{`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`}</p>}
       <div className="acoes">
-        <button
-          type="button"
-          className="btn"
+        <Botao
           onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies: fies && !semNotaParaFies, partTime, pay: forma })}
-        >Matricular na particular</button>
+        >Matricular na particular</Botao>
       </div>
     </div>
   );

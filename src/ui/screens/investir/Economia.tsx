@@ -11,6 +11,7 @@ export function Economia() {
   return (
     <Secao
       titulo="Economia do ano"
+      icone="🌎"
       resumo={`IPCA ${formatPct(ipca)} · Selic ${formatPct(selic)} · fase ${FASE[phase]}`}
       regra="Rende mais com Selic alta: renda fixa; sofre na crise: bolsa e imóvel econômico."
     >
