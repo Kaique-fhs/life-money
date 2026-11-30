@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
-import { newGame } from './state';
+import { netWorth, newGame } from './state';
+import { applyAction } from './actions';
 import { comRenda } from './testFixtures';
 import type { GameState, Study } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
@@ -177,5 +178,71 @@ describe('ciclo do ano', () => {
     const a = endYear(s);
     expect(a.lastReport?.money).toContainEqual({ label: 'Fatura do cartão', amount: -brl(500) });
     expect(endYear(s)).toEqual(a);
+  });
+  it('endYear registra inicio, fim, investimentos e marcos no relatório', () => {
+    const base = startGame('Ana', '👩', 7);
+    const s = { ...base, cash: brl(10000), investments: { cdb: { value: brl(5000), cost: brl(5000), pledged: false } } };
+    const r = endYear(s).lastReport!;
+    expect(r.inicio).toEqual({ cash: s.cash, netWorth: netWorth(s), happiness: s.happiness, health: s.health });
+    expect(r.investimentos).toHaveLength(1);
+    expect(r.investimentos![0]).toMatchObject({ id: 'cdb', nome: 'CDB Banco Aurora (FGC)', antes: brl(5000) });
+    expect(r.fim).toBeDefined();
+    expect(r.marcos).toEqual([]);
+  });
+  it('fim do relatório espelha o estado após o fechamento (jogo encerrado, sem abertura do ano seguinte)', () => {
+    const f = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
+    expect(f.gameOver).not.toBeNull();
+    expect(f.lastReport!.fim).toEqual({ cash: f.cash, netWorth: netWorth(f), happiness: f.happiness, health: f.health });
+  });
+  it('esgotamento e fim de jogo ainda geram o relatório com fim', () => {
+    const e = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40 });
+    expect(e.lastReport!.marcos).toContainEqual({ icone: '😵', texto: 'Esgotamento: salário −30% no próximo ano.', tom: 'ruim', grupo: 'vida' });
+    const f = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
+    expect(f.gameOver).not.toBeNull();
+    expect(f.lastReport!.fim).toBeDefined();
+  });
+  it('formatura gera o marco', () => {
+    const study = { courseId: 'computacao', mode: 'publica', fies: false, partTime: false, yearsDone: 3, yearsTotal: 4 } as const;
+    const base = startGame('A', 'x', 1);
+    const r = endYear({ ...base, cash: brl(100000), career: { ...base.career, study } }).lastReport!;
+    expect(r.marcos!.map((m) => m.texto)).toContain('Você se formou em Computação!');
+  });
+  describe('marcos de ações tomadas durante o ano', () => {
+    const ok = (s: GameState, a: Parameters<typeof applyAction>[1]): GameState => {
+      const r = applyAction(s, a);
+      if (!r.ok) throw new Error(r.error);
+      return r.state;
+    };
+    const textos = (s: GameState): string[] => endYear(s).lastReport!.marcos!.map((m) => m.texto);
+    const base = (): GameState => ({ ...startGame('Ana', '👩', 7), age: 18, cash: brl(500000) });
+
+    it('o jogo novo já guarda a abertura do ano', () => {
+      const s = startGame('Ana', '👩', 7);
+      expect(s.aberturaAno).toEqual({ career: s.career, family: s.family });
+    });
+    it('aceitar namoro e fechar o ano gera o marco de namoro', () => {
+      const b = base();
+      const s = ok({ ...b, family: { ...b.family, offer: { name: 'Bruno', job: 'analista', monthlyNet: 650000 } } }, { type: 'ACCEPT_DATE' });
+      expect(textos(s)).toContain('Você começou a namorar Bruno.');
+    });
+    it('pedir em casamento e fechar o ano gera o marco de casamento', () => {
+      const b = base();
+      const namoro = ok({ ...b, family: { ...b.family, offer: { name: 'Bruno', job: 'analista', monthlyNet: 650000 } } }, { type: 'ACCEPT_DATE' });
+      const maduro = { ...namoro, family: { ...namoro.family, partner: { ...namoro.family.partner!, yearsTogether: 5 } } };
+      const s = ok(maduro, { type: 'PROPOSE', party: 'nenhuma', regime: 'separacao' });
+      expect(textos(s)).toContain('Você se casou!');
+    });
+    it('aceitar emprego e fechar o ano gera o marco de emprego', () => {
+      const s = ok(base(), { type: 'TAKE_JOB', career: 'sem_formacao' });
+      expect(textos(s).some((x) => x.startsWith('Agora você trabalha como'))).toBe(true);
+    });
+    it('matrícula no ano gera o marco do curso', () => {
+      const s = ok(base(), { type: 'ENROLL_PRIVATE', course: 'computacao', fies: false, partTime: false });
+      expect(textos(s).some((x) => x.includes('Computação'))).toBe(true);
+    });
+    it('save antigo sem aberturaAno cai no diff do fechamento', () => {
+      const { aberturaAno: _a, ...antigo } = base();
+      expect(endYear(antigo as GameState).lastReport!.marcos).toEqual([]);
+    });
   });
 });

@@ -98,6 +98,7 @@ button { font: inherit; min-height: 44px; cursor: pointer; }
 .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--amarelo-sombra); }
 .modal-fundo { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; z-index: 20; }
 .modal { width: min(480px, 100%); max-height: 80vh; overflow: auto; }
+.modal-largo { width: min(640px, 100%); }
 .lista { list-style: none; padding: 0; margin: 0 0 12px; }
 .lista li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #ffffff1a; }
 .aviso {
@@ -395,4 +396,28 @@ button.chip:hover { border-color: var(--amarelo); }
 .form-colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container (min-width: 640px) {
   .form-colunas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+}
+/* Virada do ano: destaques, tópicos recolhíveis e selos de resultado. */
+.destaques { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.manchete { background: var(--superficie); color: var(--texto); border: 2px solid var(--superficie-borda); border-left-width: 8px; border-radius: 14px; padding: 10px 12px; font-weight: 700; overflow-wrap: anywhere; }
+.manchete-bom { border-left-color: var(--verde); }
+.manchete-ruim { border-left-color: var(--vermelho); }
+.manchete-neutro { border-left-color: var(--amarelo); }
+.virada-grupo { margin: 16px 0 8px; font-size: 1.1rem; }
+.topico { background: var(--superficie); border: 2px solid var(--superficie-borda); border-radius: 14px; margin: 8px 0; }
+.topico-cab { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; background: none; border: 0; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.topico-icone { flex: none; font-size: 1.2rem; }
+.topico-titulo { flex: none; font-family: var(--fonte-titulo); font-weight: 800; }
+.topico-resumo { flex: 1 1 auto; min-width: 0; text-align: right; color: var(--texto-suave); font-size: .9rem; overflow-wrap: anywhere; }
+.topico-seta { flex: none; color: var(--amarelo); }
+.topico-corpo { padding: 0 12px 8px; }
+.topico-sub { margin: 8px 0 4px; font-size: .9rem; color: var(--texto-suave); }
+.ativo-nome { display: flex; flex-direction: column; min-width: 0; }
+.selo.selo-bom { background: var(--verde); color: var(--texto-sobre-amarelo); }
+.selo.selo-ruim { background: var(--aviso-fundo); color: var(--aviso-texto); }
+.selo-bom, .selo-ruim { flex: none; align-self: center; font-weight: 800; }
+.num-pequeno { font-size: .95rem; }
+@media (max-width: 420px) {
+  .topico-cab { flex-wrap: wrap; }
+  .topico-resumo { flex-basis: 100%; text-align: left; order: 3; }
 }

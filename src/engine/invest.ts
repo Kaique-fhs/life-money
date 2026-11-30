@@ -8,7 +8,7 @@ import type { Cents } from './money';
 import { rngFrom, type Rng } from './rng';
 import { saleBreakdown } from './sale';
 import { investedWealth, price } from './state';
-import { ASSET_IDS, type AssetId, type EconomyYear, type GameState, type LedgerLine, type Tier4 } from './types';
+import { ASSET_IDS, type AssetId, type EconomyYear, type GameState, type LedgerLine, type ResultadoAtivo, type Tier4 } from './types';
 
 export { investedWealth };
 
@@ -90,7 +90,7 @@ export function propertyReturn(tier: Tier4, e: EconomyYear): number {
 // Fechamento do mercado com a economia do ano que acaba; só o fluxo de rng da economia, nunca o principal.
 export function marketClose(
   s: GameState, rng: Rng = rngFrom(s.economy.rngState),
-): { state: GameState; lines: LedgerLine[]; notes: string[] } {
+): { state: GameState; lines: LedgerLine[]; notes: string[]; resultados: ResultadoAtivo[] } {
   const e = s.economy.current;
   const lines: LedgerLine[] = [];
   let dividendos = 0;
@@ -99,6 +99,7 @@ export function marketClose(
   const index = { ...s.market.index };
   const lastReturn = { ...s.market.lastReturn };
   const notes: string[] = [];
+  const resultados: ResultadoAtivo[] = [];
   // Sorteia todos os ativos todo ano, na ordem do catálogo, com ou sem posição.
   for (const id of ASSET_IDS) {
     const r = assetReturn(id, e, rng);
@@ -108,6 +109,7 @@ export function marketClose(
       if (a.dividendos) dividendos += Math.round(h.value * a.dividendos);
       if (a.aluguel) rendimentos += Math.round(h.value * a.aluguel);
       const value = Math.max(0, Math.round(h.value * (1 + r)));
+      resultados.push({ id, nome: a.nome, antes: h.value, depois: value, retorno: r });
       if (value > 0) investments[id] = { ...h, value };
       else {
         delete investments[id];
@@ -144,6 +146,7 @@ export function marketClose(
     },
     lines,
     notes,
+    resultados,
   };
 }
 

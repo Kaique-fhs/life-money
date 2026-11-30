@@ -98,6 +98,11 @@ describe('estilos: contraste AA e alvos de toque', () => {
     expect(css).toMatch(/\.chip\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.curso label\s*\{[^}]*min-height:\s*44px/);
   });
+  it('tópico da virada do ano tem alvo de toque de 44px e selos legíveis', () => {
+    expect(css).toMatch(/\.topico-cab\s*\{[^}]*min-height:\s*4[48]px/);
+    expect(css).toMatch(/\.selo\.selo-bom\s*\{[^}]*var\(--verde\)[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.selo\.selo-ruim\s*\{[^}]*var\(--aviso-fundo\)[^}]*var\(--aviso-texto\)/);
+  });
   it('radio do seletor com 44px', () => {
     expect(css).toMatch(/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/);
   });
@@ -132,5 +137,13 @@ describe('estilos: contraste AA e alvos de toque', () => {
   it('valores quebram linha em vez de estourar', () => {
     expect(css).toMatch(/overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/clamp\(/);
+  });
+});
+
+describe('classes do bloco Virada do ano', () => {
+  it('não existe regra .destaque solta: só .numero.destaque (outra tela usa essa classe)', () => {
+    const soltas = css.match(/(?<!\.numero)\.destaque(?![\w-])/g) ?? [];
+    expect(soltas).toEqual([]);
+    expect(css).toMatch(/\.numero\.destaque/);
   });
 });

@@ -13,7 +13,7 @@ import { LinhaDoTempo } from '../components/LinhaDoTempo';
 import { Money } from '../components/Money';
 import { Numeros } from '../components/Numeros';
 import { useGame } from '../GameContext';
-import { ExtratoAno } from './ExtratoAno';
+import { ViradaDoAno } from './ViradaDoAno';
 import { FASE } from './investir/fases';
 
 const DIARIO_MAX = 30;
@@ -83,7 +83,7 @@ export function Resumo() {
           <LinhaDoTempo itens={diario} rotulo="Diário" />
         </Card>
       </div>
-      {extrato && state.lastReport && <ExtratoAno report={state.lastReport} onClose={() => setExtrato(false)} />}
+      {extrato && state.lastReport && <ViradaDoAno report={state.lastReport} state={state} onClose={() => setExtrato(false)} />}
     </>
   );
 }

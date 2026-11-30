@@ -106,6 +106,22 @@ describe('retorno e fechamento do mercado', () => {
     expect(r.state.investments.cdb).toBeDefined();
     expect(r.notes).toEqual(['Seu investimento em BitNova virou pó.']);
   });
+  it('marketClose registra o resultado por ativo com posição, na ordem do catálogo', () => {
+    const s = { ...comRenda(0), investments: { fii_logos: pos(brl(10000)), aurora: pos(brl(10000)), bitnova: pos(5) } };
+    const r = marketClose(s, fixedRng([0.5, 0.01]));
+    expect(r.resultados.map((x) => x.id)).toEqual(['aurora', 'fii_logos', 'bitnova']);
+    const aurora = r.resultados[0];
+    expect(aurora).toEqual({
+      id: 'aurora', nome: 'Banco Aurora', antes: brl(10000), depois: r.state.investments.aurora!.value, retorno: r.state.market.lastReturn.aurora,
+    });
+    const po = r.resultados[2];
+    expect(po.antes).toBe(5);
+    expect(po.depois).toBe(0);
+    expect(po.retorno).toBe(-0.95);
+  });
+  it('marketClose sem posição não registra resultados', () => {
+    expect(marketClose(comRenda(0)).resultados).toEqual([]);
+  });
   it('marketClose é determinístico', () => {
     const s = { ...comRenda(0), investments: { nuvra: pos(brl(1000)), bitnova: pos(brl(1000)) } };
     expect(marketClose(s)).toEqual(marketClose(s));
