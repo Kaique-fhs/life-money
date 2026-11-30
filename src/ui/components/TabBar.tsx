@@ -18,7 +18,9 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange(t: Tab): void }) 
           aria-current={tab === a.id ? 'page' : undefined}
           onClick={() => onChange(a.id)}
         >
-          {`${a.icone} ${a.texto}`}
+          <span className="tab-icone">{a.icone}</span>
+          {' '}
+          <span className="tab-texto">{a.texto}</span>
         </button>
       ))}
     </nav>

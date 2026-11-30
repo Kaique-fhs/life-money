@@ -49,8 +49,10 @@ export interface EventsState {
 }
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
+// Versão do formato do save; state.ts, types.ts e a tela de configurações usam esta mesma constante.
+export const SAVE_VERSION = 5 as const;
 export interface GameState {
-  version: 5;
+  version: typeof SAVE_VERSION;
   rngState: number;
   player: { name: string; avatar: string };
   age: number;

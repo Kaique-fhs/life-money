@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { brl } from '../../engine/money';
+import { ALUGUEL_MENSAL, CARRO_PRECO, CUSTO_VIDA_SOZINHO_MENSAL, TRANSPORTE_PUBLICO_MENSAL } from '../../config/lifestyle';
+import { brl, formatBRL } from '../../engine/money';
 import type { GameState } from '../../engine/types';
 import { comRenda } from '../../engine/testFixtures';
 import { startGame } from '../../engine/year';
@@ -17,7 +18,8 @@ const comInfluenciador = (): GameState => {
 it('mostra moradia atual e valores do aluguel', () => {
   renderWithGame(<Vida />, startGame('Ana', '👩', 1));
   expect(screen.getByText('Morando com os pais')).toBeInTheDocument();
-  expect(screen.getByText(/R\$ 1\.200,00\/mês/)).toBeInTheDocument();
+  const aluguel = `${formatBRL(ALUGUEL_MENSAL.economica)}/mês`;
+  expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && !!el.textContent?.includes(aluguel))).toBeInTheDocument();
 });
 
 it('mostra erro de saldo ao tentar viajar sem dinheiro', async () => {
@@ -66,14 +68,15 @@ it('Vida abre as carreiras num modal', async () => {
 
 it('aluguel mostra o custo mensal total de sair da casa dos pais', () => {
   renderWithGame(<Vida />, startGame('Ana', '👩', 1));
-  // 1.200 de aluguel + 1.500 de custo de vida + 250 de transporte público
-  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent('R$ 2.950,00/mês no total');
+  // aluguel + custo de vida + transporte público
+  const total = ALUGUEL_MENSAL.economica + CUSTO_VIDA_SOZINHO_MENSAL + TRANSPORTE_PUBLICO_MENSAL;
+  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent(`${formatBRL(total)}/mês no total`);
 });
 
 it('com carro o custo total de sair não inclui transporte público', () => {
   const s = startGame('Ana', '👩', 1);
-  renderWithGame(<Vida />, { ...s, car: { tier: 'popular', value: 7500000 } });
-  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent('R$ 2.700,00/mês no total');
+  renderWithGame(<Vida />, { ...s, car: { tier: 'popular', value: CARRO_PRECO.popular } });
+  expect(screen.getByText(/Aluguel econômica/)).toHaveTextContent(`${formatBRL(ALUGUEL_MENSAL.economica + CUSTO_VIDA_SOZINHO_MENSAL)}/mês no total`);
 });
 
 it('Vida mostra o limite do cheque especial', () => {

@@ -11,14 +11,16 @@ import { useFormaPagamento } from './pagamento';
 export function CartaoCurso({ course }: { course: CourseId }) {
   const { state, dispatch } = useGame();
   const { forma } = useFormaPagamento();
+  const c = CURSOS[course];
   const [cursinho, setCursinho] = useState(false);
-  const [partTime, setPartTime] = useState(false);
+  // Meio período é o padrão quando o curso permite: em tempo integral não há renda.
+  const [meioPeriodo, setMeioPeriodo] = useState(c.anosMeioPeriodo !== null);
   const [fies, setFies] = useState(false);
   if (!state) return null;
-  const c = CURSOS[course];
   const bootcamp = course === 'bootcamp';
   const mensalidadeAnual = price(c.mensalidade * 12, state);
   const renda = incomeOfYear(state);
+  const partTime = meioPeriodo && c.anosMeioPeriodo !== null;
   const anos = partTime && c.anosMeioPeriodo !== null ? c.anosMeioPeriodo : c.anos;
   return (
     <div>
@@ -43,9 +45,14 @@ export function CartaoCurso({ course }: { course: CourseId }) {
       )}
       {c.anosMeioPeriodo !== null && (
         <label>
-          <input type="checkbox" checked={partTime} onChange={(e) => setPartTime(e.target.checked)} />
+          <input type="checkbox" checked={meioPeriodo} onChange={(e) => setMeioPeriodo(e.target.checked)} />
           {' Estudar e trabalhar (meio período)'}
         </label>
+      )}
+      {!partTime && (
+        <p role="status" className="neg">
+          Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência.
+        </p>
       )}
       {!bootcamp && (
         <label>

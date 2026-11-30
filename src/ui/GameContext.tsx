@@ -10,6 +10,9 @@ interface GameApi {
   dispatch(a: Action): string | null;
   startNewGame(name: string, avatar: string): void;
   abandon(): void;
+  /** true logo depois de criar um jogo novo (nunca ao carregar um save). */
+  jogoNovo: boolean;
+  limparJogoNovo(): void;
 }
 
 const GameContext = createContext<GameApi | null>(null);
@@ -18,6 +21,7 @@ const AVISO_MS = 3000;
 
 export function GameProvider({ children, initialState }: { children: ReactNode; initialState?: GameState | null }) {
   const [state, setState] = useState<GameState | null>(() => (initialState !== undefined ? initialState : loadGame()));
+  const [jogoNovo, setJogoNovo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,14 +46,18 @@ export function GameProvider({ children, initialState }: { children: ReactNode; 
     const s = startGame(name, avatar, newSeed());
     setState(s);
     saveGame(s);
+    setJogoNovo(true);
   }, []);
 
   const abandon = useCallback(() => {
     clearGame();
     setState(null);
+    setJogoNovo(false);
   }, []);
 
-  const api = useMemo(() => ({ state, dispatch, startNewGame, abandon }), [state, dispatch, startNewGame, abandon]);
+  const limparJogoNovo = useCallback(() => setJogoNovo(false), []);
+
+  const api = useMemo(() => ({ state, dispatch, startNewGame, abandon, jogoNovo, limparJogoNovo }), [state, dispatch, startNewGame, abandon, jogoNovo, limparJogoNovo]);
 
   return (
     <GameContext.Provider value={api}>

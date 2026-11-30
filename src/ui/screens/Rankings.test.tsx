@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addEntry, type RankingEntry } from '../../storage/rankings';
@@ -44,4 +45,22 @@ it('mostra Últimas partidas', () => {
   addEntry(e({ id: '1', name: 'Recente' }));
   render(<Rankings onClose={() => {}} />);
   expect(screen.getByRole('heading', { name: 'Últimas partidas' })).toBeInTheDocument();
+});
+
+it('lê o armazenamento uma vez só, não a cada render', async () => {
+  const spy = vi.spyOn(Storage.prototype, 'getItem');
+  render(<Rankings onClose={() => {}} />);
+  const antes = spy.mock.calls.length;
+  await userEvent.click(screen.getByRole('tab', { name: 'Independência' }));
+  await userEvent.click(screen.getByRole('tab', { name: 'Por profissão' }));
+  expect(spy.mock.calls.length).toBe(antes);
+  spy.mockRestore();
+});
+
+it('o painel é rotulado pela aba ativa', () => {
+  render(<Rankings onClose={() => {}} />);
+  const aba = screen.getByRole('tab', { name: 'Por profissão' });
+  const painel = screen.getByRole('tabpanel');
+  expect(aba).toHaveAttribute('aria-controls', painel.id);
+  expect(painel).toHaveAttribute('aria-labelledby', aba.id);
 });

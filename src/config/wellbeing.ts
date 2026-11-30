@@ -7,6 +7,8 @@ export const FELICIDADE_MINIMA_ANO = 50;
 export const SAUDE_MIN = 0;
 export const SAUDE_MAX = 100;
 
+// Idade em que toda partida começa.
+export const IDADE_INICIAL = 18;
 export const IDADE_CARRO = 22;
 export const SEM_CARRO = -5;
 export const ALUGUEL = -5;
@@ -23,12 +25,12 @@ export const ESTRESSE_SALDO_NEGATIVO = -5;
 export const ESTRESSE_ROTATIVO = -5;
 
 export const ENVELHECIMENTO: { ate: number; delta: number }[] = [
-  { ate: 40, delta: -2 },
+  { ate: 40, delta: -1 },
   { ate: 60, delta: -4 },
   { ate: Infinity, delta: -6 },
 ];
 export const SAUDE_LAZER = 1;
-export const GASTO_MEDICO: { abaixo: number; min: Cents; max: Cents } = { abaixo: 50, min: 300000, max: 1500000 };
+export const GASTO_MEDICO: { abaixo: number; min: Cents; max: Cents } = { abaixo: 50, min: 100000, max: 500000 };
 export const MORTE = { idadeInicio: 60, base: 0.01, dobraACada: 8 };
 
 // Família (valores iniciais). Namoro e casado são extras com retorno decrescente.

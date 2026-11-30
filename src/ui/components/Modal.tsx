@@ -1,20 +1,51 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
+const FOCAVEIS = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const fechar = useRef<HTMLButtonElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  // onClose fica numa ref: o efeito roda só ao montar, então um rerender não refoca o botão Fechar.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
+    const quemAbriu = document.activeElement as HTMLElement | null;
     fechar.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !caixa.current) return;
+      const itens = Array.from(caixa.current.querySelectorAll<HTMLElement>(FOCAVEIS));
+      if (itens.length === 0) return;
+      const primeiro = itens[0];
+      const ultimo = itens[itens.length - 1];
+      const ativo = document.activeElement;
+      if (!caixa.current.contains(ativo)) {
+        e.preventDefault();
+        primeiro.focus();
+      } else if (e.shiftKey && ativo === primeiro) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && ativo === ultimo) {
+        e.preventDefault();
+        primeiro.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      quemAbriu?.focus?.();
+    };
+  }, []);
 
   return (
     <div className="modal-fundo">
-      <div className="modal card" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={caixa} className="modal card" role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {children}
         <button ref={fechar} type="button" className="btn" onClick={onClose}>Fechar</button>

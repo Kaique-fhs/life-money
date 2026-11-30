@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { IMPREVISTOS, type ImprevistoId } from '../config/events';
 import { applyAction } from './actions';
 import { closingProjection, playerWorkIncome } from './bank';
 import { applyImprevisto, drawImprevistos, openYearEvents } from './events';
@@ -83,17 +84,24 @@ describe('sorteio dos imprevistos', () => {
   });
 });
 
+// Faixa de custo do imprevisto na config (os testes leem a config para não fixar o valor inicial).
+const custo = (id: ImprevistoId): [number, number] => IMPREVISTOS.find((d) => d.id === id)!.custo!;
+const felicidade = (id: ImprevistoId): number => IMPREVISTOS.find((d) => d.id === id)!.felicidade!;
+const meio = ([min, max]: [number, number]): number => Math.round(min + 0.5 * (max - min));
+
 describe('efeito dos imprevistos', () => {
   it('doença com plano de saúde paga metade do custo e da perda', () => {
-    // 0.5: custo 500000 + 0.5 × 2500000 = 1750000; saúde −20 + 0.5 × 10 = −15.
+    // 0.5: custo no meio da faixa; saúde −20 + 0.5 × 10 = −15.
+    const cheio = meio(custo('doenca'));
+    const metade = Math.round(cheio * 0.5);
     const sem = applyImprevisto(comRenda(brl(100000)), 'doenca', fixedRng([0.5]));
-    expect(sem.lines).toEqual([{ label: 'Doença', amount: -1750000 }]);
+    expect(sem.lines).toEqual([{ label: 'Doença', amount: -cheio }]);
     expect(sem.state.events.pendingHealth).toEqual([{ label: 'Doença', delta: -15 }]);
     const com = applyImprevisto(comSeguro(comRenda(brl(100000)), { saude: true }), 'doenca', fixedRng([0.5]));
-    expect(com.lines).toEqual([{ label: 'Doença', amount: -875000 }]);
+    expect(com.lines).toEqual([{ label: 'Doença', amount: -metade }]);
     expect(com.state.events.pendingHealth).toEqual([{ label: 'Doença', delta: -7 }]);
-    expect(com.state.cash).toBe(brl(100000) - 875000);
-    expect(com.state.currentYear.at(-1)).toEqual({ label: 'Doença', amount: -875000 });
+    expect(com.state.cash).toBe(brl(100000) - metade);
+    expect(com.state.currentYear.at(-1)).toEqual({ label: 'Doença', amount: -metade });
     expect(com.card.kind).toBe('imprevisto');
     expect(com.card.text).toContain('O plano de saúde pagou metade.');
     expect(com.card.resolved).toBe(false);
@@ -101,32 +109,33 @@ describe('efeito dos imprevistos', () => {
   it('batida com seguro auto paga 10%', () => {
     const s = comCarro(comRenda(brl(100000)));
     const sem = applyImprevisto(s, 'batida', fixedRng([0]));
-    expect(sem.lines).toEqual([{ label: 'Batida de carro', amount: -500000 }]);
+    expect(sem.lines).toEqual([{ label: 'Batida de carro', amount: -custo('batida')[0] }]);
     expect(sem.state.events.pendingHappiness).toEqual([{ label: 'Batida de carro', delta: -3 }]);
     const com = applyImprevisto(comSeguro(s, { auto: true }), 'batida', fixedRng([0]));
-    expect(com.lines).toEqual([{ label: 'Batida de carro', amount: -50000 }]);
+    expect(com.lines).toEqual([{ label: 'Batida de carro', amount: -Math.round(custo('batida')[0] * 0.1) }]);
   });
   it('conserto com residencial paga 30%; enchente com residencial não paga nada', () => {
     const s = propria(comRenda(brl(100000)));
     expect(applyImprevisto(s, 'conserto', fixedRng([0])).lines).toEqual([{ label: 'Conserto na casa', amount: -300000 }]);
     expect(applyImprevisto(comSeguro(s, { residencial: true }), 'conserto', fixedRng([0])).lines)
       .toEqual([{ label: 'Conserto na casa', amount: -90000 }]);
-    expect(applyImprevisto(s, 'enchente', fixedRng([0])).lines).toEqual([{ label: 'Enchente', amount: -3000000 }]);
+    expect(applyImprevisto(s, 'enchente', fixedRng([0])).lines).toEqual([{ label: 'Enchente', amount: -custo('enchente')[0] }]);
     const coberta = applyImprevisto(comSeguro(s, { residencial: true }), 'enchente', fixedRng([0]));
     expect(coberta.lines).toEqual([]);
     expect(coberta.state.cash).toBe(s.cash);
   });
   it('acidente com seguro de vida: paga metade do que sobrar depois do plano; morte na família custa 0', () => {
     const s = comRenda(brl(100000));
-    // Custo mínimo 2000000; plano → 1000000; vida paga metade do resto → 500000. Saúde −25 → −12 (Math.round de −12,5).
+    // Custo mínimo da faixa; plano paga metade; vida paga metade do resto. Saúde −25 → −12 (Math.round de −12,5).
+    const minimo = custo('acidente')[0];
     const r = applyImprevisto(comSeguro(s, { saude: true, vida: true }), 'acidente', fixedRng([0]));
-    expect(r.lines).toEqual([{ label: 'Acidente', amount: -500000 }]);
+    expect(r.lines).toEqual([{ label: 'Acidente', amount: -(minimo / 2 - Math.round(minimo / 4)) }]);
     expect(r.state.events.pendingHealth).toEqual([{ label: 'Acidente', delta: -12 }]);
-    expect(applyImprevisto(comSeguro(s, { vida: true }), 'acidente', fixedRng([0])).lines).toEqual([{ label: 'Acidente', amount: -1000000 }]);
-    expect(applyImprevisto(s, 'morte_familia', fixedRng([0])).lines).toEqual([{ label: 'Morte na família', amount: -500000 }]);
+    expect(applyImprevisto(comSeguro(s, { vida: true }), 'acidente', fixedRng([0])).lines).toEqual([{ label: 'Acidente', amount: -(minimo - Math.round(minimo / 2)) }]);
+    expect(applyImprevisto(s, 'morte_familia', fixedRng([0])).lines).toEqual([{ label: 'Morte na família', amount: -custo('morte_familia')[0] }]);
     const coberta = applyImprevisto(comSeguro(s, { vida: true }), 'morte_familia', fixedRng([0]));
     expect(coberta.lines).toEqual([]);
-    expect(coberta.state.events.pendingHappiness).toEqual([{ label: 'Morte na família', delta: -15 }]);
+    expect(coberta.state.events.pendingHappiness).toEqual([{ label: 'Morte na família', delta: felicidade('morte_familia') }]);
   });
   it('demissão tira os meses de salário e paga o seguro-desemprego até 5 parcelas', () => {
     // Renda de 30.000/ano: 80% do líquido mensal (≈1.846) fica abaixo do teto.
@@ -139,7 +148,7 @@ describe('efeito dos imprevistos', () => {
     const longo = applyImprevisto(s, 'demissao', fixedRng([0.99])); // 12 meses, mas só 5 parcelas
     expect(longo.lines[0]).toEqual({ label: 'Demissão: 12 meses sem salário', amount: -Math.round((renda * 12) / 13) });
     expect(longo.lines[1]).toEqual({ label: 'Seguro-desemprego', amount: 5 * mensal });
-    expect(longo.state.events.pendingHappiness).toEqual([{ label: 'Demissão', delta: -10 }]);
+    expect(longo.state.events.pendingHappiness).toEqual([{ label: 'Demissão', delta: felicidade('demissao') }]);
     // Salário alto: a parcela fica no teto (price do teto; índice de preços 1 no ano 1).
     const rico = comRenda(0, brl(600000));
     const r = applyImprevisto(rico, 'demissao', fixedRng([0.99]));
@@ -187,11 +196,12 @@ describe('efeito dos imprevistos', () => {
   it('imprevisto que deixa a conta negativa aparece na prévia', () => {
     const s = comRenda(brl(1000));
     const antes = closingProjection(s).cashAfter;
-    const r = applyImprevisto(s, 'acidente', fixedRng([0.5])); // custo 5000000
-    expect(r.state.cash).toBe(brl(1000) - 5000000);
+    const gasto = meio(custo('acidente'));
+    const r = applyImprevisto(s, 'acidente', fixedRng([0.5])); // custo no meio da faixa
+    expect(r.state.cash).toBe(brl(1000) - gasto);
     expect(r.state.cash).toBeLessThan(0);
     const proj = closingProjection(r.state);
-    expect(proj.cashAfter).toBeLessThan(antes - 4900000);
+    expect(proj.cashAfter).toBeLessThan(antes - gasto + brl(1000));
     expect(proj.limit).toBeGreaterThan(0);
   });
   it('saúde e felicidade pendentes entram no extrato do fechamento e somem depois', () => {

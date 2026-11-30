@@ -214,10 +214,10 @@ Regras adicionais [proposta, aceita pelo Kaique como sugestão]:
 
 **Saúde** vai de 0 a 100 e é **necessidade** [decidido]. O resto é proposta:
 - Começa em 90, aos 18 anos.
-- Cai **−2/ano até os 40 anos, −4/ano dos 41 aos 60 e −6/ano depois dos 60**.
+- Cai **−1/ano até os 40 anos, −4/ano dos 41 aos 60 e −6/ano depois dos 60** [recalibrado no Plano 6 (valor inicial); a proposta original era −2/−4/−6].
 - Imprevistos: doença de −10 a −20, acidente −25.
 - Recupera: academia +3/ano, lazer +1, plano de saúde (reduz pela metade a perda e o custo dos imprevistos de saúde), tratamento médico pago (+10, custo alto).
-- Efeitos: abaixo de 50, gastos médicos extras de R$ 3.000 a R$ 15.000/ano; abaixo de 30, salário −30%; em **0, morte**.
+- Efeitos: abaixo de 50, gastos médicos extras de R$ 1.000 a R$ 5.000/ano [recalibrado no Plano 6 (valor inicial); a proposta original era R$ 3.000 a R$ 15.000]; abaixo de 30, salário −30%; em **0, morte**.
 - **Morte natural:** a partir dos 60 anos há uma chance anual que cresce com a idade e diminui com a saúde. Exemplo de ponto de partida: 1% aos 60, dobrando a cada 8 anos, multiplicada por (1,5 − saúde/100).
 
 ### 6.8 Banco e carteira [decidido: carteira com cartão, conta com limite de cheque especial de x%, aumentos aleatórios de limite e de juros, investimentos como garantia; números são proposta]

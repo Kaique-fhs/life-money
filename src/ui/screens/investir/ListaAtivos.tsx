@@ -38,7 +38,7 @@ function Ativo({ id }: { id: AssetId }) {
         Valor (R$)
         <input type="number" min={0} step="any" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
       </label>
-      <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_ASSET', id, amount: brl(Number(valor)) })}>{`Investir em ${a.nome}`}</button>
+      <button type="button" className="btn" onClick={() => { if (dispatch({ type: 'BUY_ASSET', id, amount: brl(Number(valor)) }) === null) setValor(''); }}>{`Investir em ${a.nome}`}</button>
     </li>
   );
 }

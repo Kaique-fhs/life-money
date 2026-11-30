@@ -26,7 +26,7 @@ function Posicao({ id, h }: { id: AssetId; h: Holding }) {
         <input type="number" min={0} step="any" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
       </label>
       <div className="acoes">
-        <button type="button" className="btn" onClick={() => dispatch({ type: 'SELL_ASSET', id, amount: brl(Number(valor)) })}>Vender</button>
+        <button type="button" className="btn" onClick={() => { if (dispatch({ type: 'SELL_ASSET', id, amount: brl(Number(valor)) }) === null) setValor(''); }}>Vender</button>
         <button type="button" className="btn" onClick={() => dispatch({ type: 'SELL_ASSET', id, amount: h.value })}>Vender tudo</button>
         {h.pledged
           ? <button type="button" className="btn" onClick={() => dispatch({ type: 'RELEASE_ASSET', id })}>Liberar garantia</button>
@@ -44,7 +44,7 @@ export function Carteira() {
     <Secao
       titulo="Sua carteira"
       resumo={`Total investido: ${formatBRL(investedWealth(state))}.`}
-      regra="Lucro ou prejuízo é o valor de hoje menos o que você pôs. Ativos em garantia não podem ser vendidos até você liberar a garantia (só com a conta positiva)."
+      regra="Lucro ou prejuízo é o valor de hoje menos o que você pôs. Ativo em garantia só pode ser vendido com a conta negativa (o dinheiro abate o saldo). Com a conta positiva, libere a garantia antes de vender; com a conta negativa, não dá para liberar."
     >
       {posicoes.length === 0
         ? <p>Você ainda não tem investimentos.</p>

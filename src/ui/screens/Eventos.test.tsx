@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { IMPREVISTOS } from '../../config/events';
 import { SEGURO_VIDA_COBERTURA } from '../../config/insurance';
+import { COLECIONADOR_MULT, OPORTUNIDADES } from '../../config/opportunities';
 import { insuranceAnnualCost } from '../../engine/insurance';
 import { brl, formatBRL } from '../../engine/money';
 import { price } from '../../engine/state';
@@ -75,9 +77,10 @@ it('cartões de oportunidade mostram custo e ganho lidos da config', () => {
     <Eventos onCatalogo={() => {}} />,
     comCartoes([oport('hackathon'), oport('colecionador'), oport('freela'), oport('viagem_promocao')], s),
   );
-  expect(screen.getByText(`Custo: ${formatBRL(price(50000, s))}`)).toBeInTheDocument();
+  expect(screen.getByText(`Custo: ${formatBRL(price(OPORTUNIDADES.hackathon.custo!, s))}`)).toBeInTheDocument();
   expect(screen.getByText(/1º lugar: R\$\s?20\.000,00 \(5%\); 2º lugar: R\$\s?10\.000,00 \(5%\); 3º lugar: R\$\s?5\.000,00 \(10%\)/)).toBeInTheDocument();
-  expect(screen.getByText('Vendido sozinho em 3 anos por 0,5× a 3× o preço pago.')).toBeInTheDocument();
+  const mult = (n: number): string => n.toLocaleString('pt-BR');
+  expect(screen.getByText(`Vendido sozinho em 3 anos por ${mult(COLECIONADOR_MULT[0])}× a ${mult(COLECIONADOR_MULT[1])}× o preço pago.`)).toBeInTheDocument();
   expect(screen.getByText('Sem custo')).toBeInTheDocument();
   expect(screen.getByText(/Ganho de R\$\s?2\.000,00 a R\$\s?8\.000,00; felicidade −2\./)).toBeInTheDocument();
   // Colecionador (R$ 3.000) e viagem (metade de R$ 6.000) custam o mesmo.
@@ -110,6 +113,7 @@ it('catálogo usa price quando há jogo em andamento', () => {
   const s = { ...comRenda(brl(100000)), priceIndex: 2 };
   renderWithGame(<ImprevistosPossiveis onClose={() => {}} />, s);
   const linha = screen.getByText('Celular quebrado').closest('tr') as HTMLElement;
-  expect(plano(linha.textContent!)).toContain(plano(`custo de ${formatBRL(price(300000, s))} a ${formatBRL(price(600000, s))}`));
+  const [min, max] = IMPREVISTOS.find((d) => d.id === 'celular')!.custo!;
+  expect(plano(linha.textContent!)).toContain(plano(`custo de ${formatBRL(price(min, s))} a ${formatBRL(price(max, s))}`));
   expect(linha.closest('table')).toHaveClass('tabela');
 });

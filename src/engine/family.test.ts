@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DIVORCIO } from '../config/family';
+import { ALUGUEL_MENSAL, CUSTO_VIDA_SOZINHO_MENSAL, LAZER } from '../config/lifestyle';
 import { cardLimit, creditLimit, incomeOfYear, playerWorkIncome } from './bank';
 import { acceptDate, childMonthlyCost, divorce, divorceChance, divorceSettlement, endRelationship, familyCostLines, familyEvents, familyIncomeLines, partnerAnnualNet, propose } from './family';
 import { applyAction } from './actions';
@@ -54,11 +56,11 @@ describe('família: renda do cônjuge', () => {
     const base = annualCostLines(solo, brl(60000));
     const custoVida = linha(base, 'Custo de vida')!.amount;
     const aluguel = linha(base, 'Aluguel')!.amount;
-    expect(custoVida).toBe(-150000 * 12);
-    expect(aluguel).toBe(-250000 * 12);
+    expect(custoVida).toBe(-CUSTO_VIDA_SOZINHO_MENSAL * 12);
+    expect(aluguel).toBe(-ALUGUEL_MENSAL.padrao * 12);
     const c = linha(annualCostLines(s, brl(60000)), 'Contribuição do cônjuge');
     expect(c?.amount).toBe(Math.round(0.5 * -(custoVida + aluguel)));
-    expect(c?.amount).toBe(2400000);
+    expect(c?.amount).toBe(((CUSTO_VIDA_SOZINHO_MENSAL + ALUGUEL_MENSAL.padrao) * 12) / 2);
     expect(partnerAnnualNet(s)).toBe(0);
     expect(familyIncomeLines(s)).toEqual([]);
     expect(incomeOfYear(s)).toBe(incomeOfYear(solo));
@@ -302,12 +304,13 @@ describe('família: divórcio', () => {
   });
   it('chance de divórcio sobe com estresse e infelicidade', () => {
     const base = { ...casado(brl(1000)), happiness: 100 };
-    expect(divorceChance(base)).toBeCloseTo(0.02);
-    expect(divorceChance({ ...base, cash: -1 })).toBeCloseTo(0.07);
-    expect(divorceChance({ ...base, bank: { ...base.bank, revolving: 1 } })).toBeCloseTo(0.07);
-    expect(divorceChance({ ...base, happiness: 69 })).toBeCloseTo(0.07);
-    expect(divorceChance({ ...base, happiness: 70 })).toBeCloseTo(0.02);
-    expect(divorceChance({ ...base, happiness: 50, cash: -1 })).toBeCloseTo(0.12);
+    const { base: chance, estresse, infeliz } = DIVORCIO;
+    expect(divorceChance(base)).toBeCloseTo(chance);
+    expect(divorceChance({ ...base, cash: -1 })).toBeCloseTo(chance + estresse);
+    expect(divorceChance({ ...base, bank: { ...base.bank, revolving: 1 } })).toBeCloseTo(chance + estresse);
+    expect(divorceChance({ ...base, happiness: 69 })).toBeCloseTo(chance + infeliz);
+    expect(divorceChance({ ...base, happiness: 70 })).toBeCloseTo(chance);
+    expect(divorceChance({ ...base, happiness: 50, cash: -1 })).toBeCloseTo(chance + estresse + infeliz);
   });
 });
 
@@ -400,13 +403,14 @@ describe('família: felicidade dos filhos', () => {
   });
   it('lazer em família vale o dobro (o extra decrescente vem antes de multiplicar)', () => {
     const solo = { ...comRenda(0), leisureThisYear: ['viagem_nacional' as const], streaks: { 'leisure:viagem_nacional': 2 } };
-    expect(happinessLines(solo, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+    const viagem = LAZER.viagem_nacional.felicidade - 2;
+    expect(happinessLines(solo, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(viagem);
     const comFilho = { ...solo, family: { ...solo.family, children: [filho(5)] } };
-    expect(happinessLines(comFilho, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    expect(happinessLines(comFilho, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(2 * viagem);
     const casal = { ...solo, family: { ...solo.family, partner: parceiro() } };
-    expect(happinessLines(casal, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    expect(happinessLines(casal, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(2 * viagem);
     const namoro = { ...solo, family: { ...solo.family, partner: parceiro({ stage: 'namoro' as const }) } };
-    expect(happinessLines(namoro, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+    expect(happinessLines(namoro, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(viagem);
   });
 });
 

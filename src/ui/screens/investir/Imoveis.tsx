@@ -15,7 +15,7 @@ export function Imoveis() {
     <Secao
       titulo="Imóveis para alugar"
       resumo={`${state.rentals.length} ${state.rentals.length === 1 ? 'imóvel alugado' : 'imóveis alugados'}.`}
-      regra={`O aluguel bruto sai do valor do imóvel todo ano, com IR de ${formatPct(IR_ALUGUEL)} sobre o aluguel. Ao vender, há corretagem de ${formatPct(CORRETAGEM_IMOVEL)} e IR sobre o lucro.`}
+      regra={`O aluguel bruto é uma porcentagem do valor do imóvel por ano, com IR de ${formatPct(IR_ALUGUEL)} sobre o aluguel. Ao vender, há corretagem de ${formatPct(CORRETAGEM_IMOVEL)} e IR sobre o lucro.`}
     >
       <ul className="lista lista-bloco">
         {TIERS.map((t) => (

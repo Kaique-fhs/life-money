@@ -43,3 +43,12 @@ it('aba Banco abre pela barra', async () => {
   await userEvent.click(screen.getByRole('button', { name: '🏦 Banco' }));
   expect(screen.getByText('Conta e cheque especial')).toBeInTheDocument();
 });
+
+it('dívida em carência não mostra próxima parcela de R$ 0,00', () => {
+  const base = comRenda(brl(1000));
+  const divida = { id: 'd1', kind: 'fies' as const, label: 'FIES', principal: brl(5000), annualRate: 0.07, yearsLeft: 4, annualPayment: 0, carencia: true, system: 'price' as const };
+  renderWithGame(<Banco />, { ...base, debts: [divida] });
+  const item = screen.getByRole('list', { name: 'Dívidas' });
+  expect(item.textContent).not.toContain('R$ 0,00');
+  expect(item.textContent).toContain('em carência');
+});

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { NOMES_CARREIRA } from '../../config/careers';
 import { careerName } from '../../engine/careers';
 import { formatBRL } from '../../engine/money';
@@ -35,7 +35,7 @@ function Tabela({ cabecalho, linhas, vazio }: { cabecalho: string[]; linhas: Rea
 export function Rankings({ onClose }: { onClose(): void }) {
   const [aba, setAba] = useState<Aba>('carreira');
   const [carreira, setCarreira] = useState<CareerId>(CARREIRAS[0]);
-  const entradas = loadEntries();
+  const entradas = useMemo(() => loadEntries(), []);
 
   return (
     <Modal title="Rankings" onClose={onClose}>
@@ -43,8 +43,10 @@ export function Rankings({ onClose }: { onClose(): void }) {
         {ABAS.map(a => (
           <button
             key={a.id}
+            id={`aba-ranking-${a.id}`}
             type="button"
             role="tab"
+            aria-controls="painel-ranking"
             aria-selected={aba === a.id}
             className="btn"
             onClick={() => setAba(a.id)}
@@ -53,7 +55,7 @@ export function Rankings({ onClose }: { onClose(): void }) {
           </button>
         ))}
       </div>
-      <div role="tabpanel">
+      <div role="tabpanel" id="painel-ranking" aria-labelledby={`aba-ranking-${aba}`}>
         {aba === 'carreira' && (
           <>
             <label>

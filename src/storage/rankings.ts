@@ -80,3 +80,11 @@ export function rankByFi(es: RankingEntry[]): RankingEntry[] {
 export function history(es: RankingEntry[]): RankingEntry[] {
   return [...es].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, HISTORY);
 }
+
+export function clearRankings(): void {
+  try {
+    localStorage.removeItem(RANKINGS_KEY);
+  } catch {
+    // ignora
+  }
+}

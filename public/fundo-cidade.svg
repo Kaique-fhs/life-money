@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" fill="#8FA6D6">
+  <title>Silhueta de uma cidade</title>
+  <rect x="0" y="150" width="800" height="50"/>
+  <rect x="10" y="90" width="60" height="110"/>
+  <rect x="80" y="120" width="45" height="80"/>
+  <rect x="135" y="60" width="55" height="140"/>
+  <rect x="145" y="45" width="35" height="15"/>
+  <rect x="200" y="105" width="70" height="95"/>
+  <rect x="280" y="75" width="50" height="125"/>
+  <polygon points="335,200 335,110 365,80 395,110 395,200"/>
+  <rect x="405" y="50" width="60" height="150"/>
+  <rect x="420" y="30" width="30" height="20"/>
+  <rect x="475" y="115" width="55" height="85"/>
+  <rect x="540" y="85" width="65" height="115"/>
+  <rect x="615" y="130" width="40" height="70"/>
+  <rect x="665" y="65" width="55" height="135"/>
+  <rect x="675" y="50" width="35" height="15"/>
+  <rect x="730" y="100" width="60" height="100"/>
+  <g fill="#0F1626" opacity=".55">
+    <rect x="22" y="105" width="8" height="10"/><rect x="42" y="105" width="8" height="10"/>
+    <rect x="22" y="130" width="8" height="10"/><rect x="42" y="130" width="8" height="10"/>
+    <rect x="148" y="80" width="8" height="10"/><rect x="168" y="80" width="8" height="10"/>
+    <rect x="148" y="110" width="8" height="10"/><rect x="168" y="110" width="8" height="10"/>
+    <rect x="418" y="75" width="8" height="10"/><rect x="438" y="75" width="8" height="10"/>
+    <rect x="418" y="105" width="8" height="10"/><rect x="438" y="105" width="8" height="10"/>
+    <rect x="555" y="105" width="8" height="10"/><rect x="580" y="105" width="8" height="10"/>
+    <rect x="680" y="85" width="8" height="10"/><rect x="700" y="85" width="8" height="10"/>
+    <rect x="745" y="120" width="8" height="10"/><rect x="765" y="120" width="8" height="10"/>
+  </g>
+</svg>
