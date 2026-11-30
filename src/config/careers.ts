@@ -33,20 +33,18 @@ export interface CourseConfig {
   anos: number;
   anosMeioPeriodo: number | null;   // null = não permite
   mensalidade: Cents;               // particular, por mês
-  chance: number;                   // vestibular (pública)
   carreira: CareerId;
 }
 
 export const CURSOS: Record<CourseId, CourseConfig> = {
-  licenciatura: { anos: 4, anosMeioPeriodo: 6, mensalidade: 100000, chance: 0.5, carreira: 'professor' },
-  computacao: { anos: 4, anosMeioPeriodo: 6, mensalidade: 150000, chance: 0.25, carreira: 'programador' },
-  medicina: { anos: 6, anosMeioPeriodo: null, mensalidade: 1000000, chance: 0.05, carreira: 'medico' },
-  bootcamp: { anos: 1, anosMeioPeriodo: null, mensalidade: 0, chance: 0, carreira: 'programador' },
+  licenciatura: { anos: 4, anosMeioPeriodo: 6, mensalidade: 100000, carreira: 'professor' },
+  computacao: { anos: 4, anosMeioPeriodo: 6, mensalidade: 150000, carreira: 'programador' },
+  medicina: { anos: 6, anosMeioPeriodo: null, mensalidade: 1000000, carreira: 'medico' },
+  bootcamp: { anos: 1, anosMeioPeriodo: null, mensalidade: 0, carreira: 'programador' },
 };
 
-export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem vestibular
+export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem ENEM
 export const CURSINHO_CUSTO: Cents = 600000;
-export const CURSINHO_BONUS = 0.1;
 export const ENEM_MEDIA = 500;
 export const ENEM_GANHO_PREPARO = 40;
 export const ENEM_PREPARO_MAX = 3;

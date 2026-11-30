@@ -63,10 +63,6 @@ describe('TAKE_ENEM', () => {
     expect(run({ ...s, career: { ...s.career, study } }, { type: 'TAKE_ENEM', cursinho: false })).toEqual(erro);
     expect(run({ ...s, career: { ...s.career, pendingStudy: study } }, { type: 'TAKE_ENEM', cursinho: false })).toEqual(erro);
   });
-  it('com vestibular marcado falha', () => {
-    const s = ok(base(), { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: false, partTime: false });
-    expect(run(s, { type: 'TAKE_ENEM', cursinho: false })).toEqual({ ok: false, error: 'Você já vai prestar vestibular este ano.' });
-  });
   it('cursinho no cartão sem limite falha e não inscreve', () => {
     const s = base(0);
     const r = run({ ...s, bank: { ...s.bank, cardFactor: 0 } }, { type: 'TAKE_ENEM', cursinho: true, pay: 'cartao' });

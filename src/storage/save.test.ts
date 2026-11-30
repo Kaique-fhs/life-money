@@ -114,6 +114,19 @@ describe('save', () => {
     expect(m?.cash).toBe(s.cash);
     expect(m?.rngState).toBe(s.rngState);
   });
+  it('migra v5 com vestibular marcado para a inscrição no ENEM', () => {
+    const s = startGame('Ana', '👩', 7);
+    const { enem: _enem, ...resto } = s.career;
+    const career = { ...resto, pendingVestibular: { courseId: 'medicina', cursinho: true, partTime: false } };
+    const m = migrate(JSON.parse(JSON.stringify({ ...s, version: 5, career })));
+    expect(m?.version).toBe(6);
+    expect(m?.career.enem.inscrito).toEqual({ cursinho: true });
+    expect(m?.career).not.toHaveProperty('pendingVestibular');
+  });
+  it('migrate recusa v5 com career inválido', () => {
+    const s = startGame('Ana', '👩', 7);
+    expect(migrate(JSON.parse(JSON.stringify({ ...s, version: 5, career: null })))).toBeNull();
+  });
   it('migrate recusa versão desconhecida', () => {
     expect(migrate({ version: 7 })).toBeNull();
     expect(migrate({ version: 1 })).toBeNull();

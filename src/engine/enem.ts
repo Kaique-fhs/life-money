@@ -33,7 +33,6 @@ export function resolveEnem(s: GameState, rng: Rng): { state: GameState; nota: n
 
 export function takeEnem(s: GameState, cursinho: boolean, method?: PayMethod): Result {
   if (s.career.study !== null || s.career.pendingStudy !== null) return fail('Você já tem um curso em andamento.');
-  if (s.career.pendingVestibular) return fail('Você já vai prestar vestibular este ano.');
   if (s.career.enem.inscrito) return fail('Você já está inscrito no ENEM deste ano.');
   const career = { ...s.career, enem: { ...s.career.enem, inscrito: { cursinho } } };
   if (!cursinho) return { ok: true, state: { ...s, career } };

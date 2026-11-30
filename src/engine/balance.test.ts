@@ -39,6 +39,15 @@ describe('bot (jogador razoável)', () => {
   it('é determinístico: a mesma semente dá a mesma partida', () => {
     expect(jogar(7)).toEqual(jogar(7));
   });
+  it('com a semente 7 o bot faz o ENEM até os 25 anos', () => {
+    let s: GameState = startGame('Bot', 'x', 7);
+    let nota: number | null = null;
+    while (!s.gameOver && s.age <= 25 && nota === null) {
+      s = playYear(s);
+      nota = s.career.enem.ultimaNota;
+    }
+    expect(nota).not.toBeNull();
+  });
   it('joga um ano por chamada e não mexe em jogo encerrado', () => {
     const s = startGame('Bot', 'x', 3);
     const next = playYear(s);

@@ -33,12 +33,10 @@ describe('applyAction', () => {
   it('rejeita compra sem saldo', () => {
     expect(applyAction(startGame('A', 'x', 1), { type: 'DO_LEISURE', id: 'viagem_internacional' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
   });
-  it('rejeita cursinho e bootcamp sem saldo, e vestibular duplicado', () => {
+  it('rejeita cursinho e bootcamp sem saldo', () => {
     const s = startGame('A', 'x', 1);
-    expect(applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+    expect(applyAction(s, { type: 'TAKE_ENEM', cursinho: true })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
     expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
-    const r = applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: false, partTime: false }); if (!r.ok) throw 0;
-    expect(applyAction(r.state, { type: 'TAKE_VESTIBULAR', course: 'computacao', cursinho: false, partTime: false })).toEqual({ ok: false, error: 'Você já vai prestar vestibular este ano.' });
   });
   it('não aceita emprego de professor sem formação', () => {
     expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_JOB', career: 'professor' })).toEqual({ ok: false, error: 'Você precisa se formar antes.' });
@@ -48,10 +46,6 @@ describe('applyAction', () => {
     const next = applyAction({ ...r.state, cash: brl(5000) }, { type: 'END_YEAR' }); if (!next.ok) throw 0;
     expect(next.state.currentYear[0].label).toBe('Salário líquido (Sem formação)');
     expect(next.state.currentYear[0].amount).toBeGreaterThan(0);
-  });
-  it('medicina não permite meio período', () => {
-    expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_VESTIBULAR', course: 'medicina', cursinho: false, partTime: true }))
-      .toEqual({ ok: false, error: 'Este curso não permite estudar e trabalhar.' });
   });
   it('matrícula particular começa no ano seguinte', () => {
     const g = startGame('A', 'x', 1);
@@ -101,14 +95,13 @@ describe('applyAction', () => {
   it('recusa matrícula com curso em andamento', () => {
     const s = ok(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false });
     expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'computacao', fies: false, partTime: false })).toEqual({ ok: false, error: 'Você já tem um curso em andamento.' });
-    expect(applyAction(s, { type: 'TAKE_VESTIBULAR', course: 'computacao', cursinho: false, partTime: false })).toEqual({ ok: false, error: 'Você já tem um curso em andamento.' });
   });
-  it('cursinho cobra na hora e grava o vestibular', () => {
+  it('cursinho do ENEM cobra na hora e grava a inscrição', () => {
     const s = { ...startGame('A', 'x', 1), cash: brl(100000) };
-    const r = ok(s, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: true });
+    const r = ok(s, { type: 'TAKE_ENEM', cursinho: true });
     expect(r.cash).toBe(s.cash - 600000);
     expect(r.currentYear.at(-1)).toEqual({ label: 'Cursinho', amount: -600000 });
-    expect(r.career.pendingVestibular).toEqual({ courseId: 'licenciatura', cursinho: true, partTime: true });
+    expect(r.career.enem.inscrito).toEqual({ cursinho: true });
   });
   it('qualificação exige carreira em tempo integral', () => {
     expect(applyAction({ ...startGame('A', 'x', 1), cash: brl(100000) }, { type: 'BUY_QUALIFICATION', id: 'mba' }))

@@ -77,7 +77,6 @@ export interface GameState {
     graduated: CourseId[];
     study: Study | null;
     pendingStudy: Study | null;              // matrícula aprovada que começa no próximo ano
-    pendingVestibular: { courseId: CourseId; cursinho: boolean; partTime: boolean } | null;
     qualificationBonus: number;              // soma dos bônus (0,05 = +5%)
     qualificationsInProgress: { id: QualificationId; yearsLeft: number; bonus: number }[];
     influencer: { equipment: number; viralMultiplier: number };

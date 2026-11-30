@@ -59,7 +59,6 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
       graduated: [],
       study: null,
       pendingStudy: null,
-      pendingVestibular: null,
       qualificationBonus: 0,
       qualificationsInProgress: [],
       influencer: { equipment: 0, viralMultiplier: 1 },

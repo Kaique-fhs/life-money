@@ -38,7 +38,9 @@ function v4ToV5(data: Record<string, unknown>): Record<string, unknown> {
 }
 
 function v5ToV6(data: Record<string, unknown>): Record<string, unknown> {
-  return { ...data, version: 6, career: { ...(data.career as Record<string, unknown>), enem: defaultEnem() } };
+  const { pendingVestibular, ...career } = isObj(data.career) ? data.career : ({} as Record<string, unknown>);
+  const enem = isObj(pendingVestibular) ? { ...defaultEnem(), inscrito: { cursinho: pendingVestibular.cursinho === true } } : defaultEnem();
+  return { ...data, version: 6, career: { ...career, enem } };
 }
 
 export function migrate(data: unknown): GameState | null {

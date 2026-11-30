@@ -7,7 +7,7 @@ import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
 import { collectiblesClose } from './opportunities';
 import {
-  advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
+  advanceCareer, advanceStudy, annualNetIncome, tuitionThisYear,
 } from './careers';
 import { FELICIDADE_MINIMA_ANO, IDADE_MAIORIDADE } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
@@ -173,12 +173,6 @@ export function endYear(s: GameState): GameState {
     const enem = resolveEnem(st, rng);
     st = { ...enem.state, career: { ...enem.state.career, enem: { ...enem.state.career.enem, sisuNoAno: false } } };
     if (enem.nota !== null) addLog(`Sua nota no ENEM: ${enem.nota}.`);
-    if (st.career.pendingVestibular) {
-      const nome = courseName(st.career.pendingVestibular.courseId);
-      const r = resolveVestibular(st, rng);
-      st = r.state;
-      addLog(r.passed ? `Passou no vestibular de ${nome}.` : `Não passou no vestibular de ${nome}.`);
-    }
     const old = st.career.study;
     const graduatingWithFies = old !== null && old.mode === 'particular' && old.fies && old.yearsDone + 1 >= old.yearsTotal;
     st = advanceStudy(st);

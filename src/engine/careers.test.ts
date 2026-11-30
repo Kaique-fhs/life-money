@@ -4,8 +4,8 @@ import { newGame } from './state';
 import type { CareerId, GameState } from './types';
 import { salarioLiquidoMensal } from './taxes';
 import {
-  advanceCareer, advanceStudy, annualNetIncome, monthlyGross, resolveVestibular, tuitionThisYear,
-  vestibularChance, viralChance,
+  advanceCareer, advanceStudy, annualNetIncome, monthlyGross, tuitionThisYear,
+  viralChance,
 } from './careers';
 
 const base = () => newGame('A', 'x', 1);
@@ -55,22 +55,6 @@ describe('careers', () => {
     const r = fixedRng([0.1, 0.9]);
     monthlyGross(working('professor'), r);
     expect(r.float()).toBe(0.1);
-  });
-  it('vestibular', () => {
-    expect(vestibularChance('licenciatura', true)).toBeCloseTo(0.6);
-    const s = { ...base(), career: { ...base().career, pendingVestibular: { courseId: 'licenciatura', cursinho: true, partTime: false } } } as GameState;
-    const ok = resolveVestibular(s, fixedRng([0.55]));
-    expect(ok.passed).toBe(true);
-    expect(ok.state.career.pendingVestibular).toBeNull();
-    expect(ok.state.career.pendingStudy).toEqual({ courseId: 'licenciatura', mode: 'publica', fies: false, partTime: false, yearsDone: 0, yearsTotal: 4 });
-    const no = resolveVestibular(s, fixedRng([0.65]));
-    expect(no.passed).toBe(false);
-    expect(no.state.career.pendingVestibular).toBeNull();
-    expect(no.state.career.pendingStudy).toBeNull();
-  });
-  it('vestibular meio período usa mais anos', () => {
-    const s = { ...base(), career: { ...base().career, pendingVestibular: { courseId: 'computacao', cursinho: false, partTime: true } } } as GameState;
-    expect(resolveVestibular(s, fixedRng([0])).state.career.pendingStudy?.yearsTotal).toBe(6);
   });
   it('formatura em licenciatura vira professor', () => {
     const study = { courseId: 'licenciatura', mode: 'publica', fies: false, partTime: false, yearsDone: 3, yearsTotal: 4 } as const;

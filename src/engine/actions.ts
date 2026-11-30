@@ -1,5 +1,5 @@
 import { IDADE_MAIORIDADE } from '../config/wellbeing';
-import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, FIES_NOTA_MINIMA, INFLUENCER, QUALIFICACOES } from '../config/careers';
+import { BOOTCAMP_CUSTO, CARREIRAS, CURSOS, FIES_NOTA_MINIMA, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import type { InsuranceId } from '../config/insurance';
 import { applySisu, takeEnem } from './enem';
 import { courseName } from './careers';
@@ -24,7 +24,6 @@ export type Action =
   | { type: 'TAKE_JOB'; career: CareerId }
   | { type: 'QUIT_JOB' }
   | { type: 'RETIRE' }
-  | { type: 'TAKE_VESTIBULAR'; course: Exclude<CourseId, 'bootcamp'>; cursinho: boolean; partTime: boolean; pay?: PayMethod }
   | { type: 'TAKE_ENEM'; cursinho: boolean; pay?: PayMethod }
   | { type: 'APPLY_SISU'; primeira: CursoSisu; segunda: CursoSisu | null; partTime: boolean }
   | { type: 'ENROLL_PRIVATE'; course: CourseId; fies: boolean; partTime: boolean; pay?: PayMethod }
@@ -108,18 +107,8 @@ function hasStudyOrPending(s: GameState): boolean {
   return s.career.study !== null || s.career.pendingStudy !== null;
 }
 
-function takeVestibular(s: GameState, a: Extract<Action, { type: 'TAKE_VESTIBULAR' }>): Result {
-  if (hasStudyOrPending(s)) return fail('Você já tem um curso em andamento.');
-  if (s.career.pendingVestibular) return fail('Você já vai prestar vestibular este ano.');
-  if (a.partTime && CURSOS[a.course].anosMeioPeriodo === null) return fail('Este curso não permite estudar e trabalhar.');
-  const pendingVestibular = { courseId: a.course, cursinho: a.cursinho, partTime: a.partTime };
-  const career = { ...s.career, pendingVestibular };
-  if (!a.cursinho) return { ok: true, state: { ...s, career } };
-  return charge(s, 'Cursinho', price(CURSINHO_CUSTO, s), { career }, a.pay);
-}
-
 function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE' }>): Result {
-  if (hasStudyOrPending(s) || s.career.pendingVestibular) return fail('Você já tem um curso em andamento.');
+  if (hasStudyOrPending(s)) return fail('Você já tem um curso em andamento.');
   const course = CURSOS[a.course];
   if (a.partTime && course.anosMeioPeriodo === null) return fail('Este curso não permite estudar e trabalhar.');
   if (a.fies && a.course === 'bootcamp') return fail('O FIES não financia este curso.');
@@ -163,7 +152,6 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'TAKE_JOB': return takeJob(s, a.career);
     case 'RETIRE': return retire(s);
     case 'QUIT_JOB': return { ok: true, state: { ...s, career: { ...s.career, job: 'none' } } };
-    case 'TAKE_VESTIBULAR': return takeVestibular(s, a);
     case 'TAKE_ENEM': return takeEnem(s, a.cursinho, a.pay);
     case 'APPLY_SISU': return applySisu(s, a.primeira, a.segunda, a.partTime);
     case 'ENROLL_PRIVATE': return enrollPrivate(s, a);

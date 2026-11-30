@@ -1,5 +1,4 @@
 import { CARRO_PRECO, ASSINATURAS, LAZER } from '../config/lifestyle';
-import { CURSINHO_CUSTO } from '../config/careers';
 import { applyAction, type Action } from './actions';
 import { insuranceAnnualCost } from './insurance';
 import { moveOutMonthlyCost } from './lifestyle';
@@ -16,6 +15,9 @@ const FRACAO_INVESTIDA = 0.2;
 const RESERVA: Cents = 1500000;
 // Prazo do financiamento da casa econômica.
 const PRAZO_CASA = 30;
+
+// Idade até a qual o bot tenta entrar na faculdade (ENEM e SiSU).
+const IDADE_DESISTENCIA = 21;
 
 // Estratégia de estudo: meio período (padrão da UI) ou tempo integral (variante do balanceamento).
 export interface Estrategia { meioPeriodo: boolean }
@@ -47,8 +49,15 @@ function career(s: GameState, e: Estrategia): GameState {
     return st;
   }
   if (c.study || c.pendingStudy) return st;
-  if (!c.pendingVestibular && st.cash >= price(CURSINHO_CUSTO, st)) {
-    st = tryAction(st, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: e.meioPeriodo });
+  // Primeiro o SiSU com a nota que já tem; depois o ENEM do ano. O bot desiste de entrar na faculdade depois dos 21
+  // anos e não faz cursinho (o corte é o que mantém a independência na faixa de balanceamento).
+  if (st.age <= IDADE_DESISTENCIA) {
+    if (c.enem.ultimaNota !== null && !c.enem.sisuNoAno) {
+      st = tryAction(st, { type: 'APPLY_SISU', primeira: 'licenciatura', segunda: null, partTime: e.meioPeriodo });
+    }
+    if (!st.career.study && !st.career.pendingStudy && !st.career.enem.inscrito) {
+      st = tryAction(st, { type: 'TAKE_ENEM', cursinho: false });
+    }
   }
   if (st.career.job === 'none') st = tryAction(st, { type: 'TAKE_JOB', career: 'sem_formacao' });
   return st;
@@ -77,9 +86,9 @@ function lifestyle(s: GameState): GameState {
   if (st.housing.kind === 'pais' && sobra(st) >= FOLGA_MUDANCA * moveOutMonthlyCost(st, 'economica') * 12) {
     st = tryAction(st, { type: 'SET_HOUSING', housing: { kind: 'aluguel', tier: 'economica' } });
   }
-  // Sem renda de trabalho, com vestibular marcado ou com o ano no vermelho, corta as assinaturas e o plano
+  // Sem renda de trabalho ou com o ano no vermelho, corta as assinaturas e o plano
   // de saúde: são cobrados na abertura do próximo ano, que pode não ter salário.
-  if (st.career.job === 'none' || st.career.pendingVestibular !== null || sobra(st) < 0) {
+  if (st.career.job === 'none' || sobra(st) < 0) {
     if (st.subscriptions.academia) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'academia' });
     if (st.subscriptions.streaming) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
     if (st.insurance.saude) st = tryAction(st, { type: 'TOGGLE_INSURANCE', id: 'saude' });
