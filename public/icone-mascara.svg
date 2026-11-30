@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Life Money</title>
+  <rect width="512" height="512" fill="#0F1626"/>
+  <g transform="translate(256 256) scale(0.8) translate(-256 -256)">
+    <circle cx="256" cy="256" r="200" fill="#FFC83D"/>
+    <circle cx="256" cy="256" r="178" fill="none" stroke="#E0A800" stroke-width="6"/>
+    <polygon points="190,170 222,170 222,304 262,304 262,336 190,336" fill="#0F1626"/>
+    <polyline points="278,300 300,268 320,284 344,236" fill="none" stroke="#0F1626" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="328,232 358,212 360,248" fill="#0F1626"/>
+  </g>
+</svg>
