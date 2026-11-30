@@ -374,7 +374,8 @@ button.chip:hover { border-color: var(--amarelo); }
 .simulacao-linha { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: .88rem; color: var(--texto); }
 .simulacao-linha strong { font-family: var(--fonte-titulo); font-size: 1rem; overflow-wrap: anywhere; }
 .simulacao-barra { height: 10px; border-radius: 6px; background: var(--opcao-fundo); overflow: hidden; margin-top: 8px; }
-.simulacao-barra > * { display: block; height: 100%; background: linear-gradient(90deg, var(--verde), var(--amarelo)); }
+.simulacao-barra > *, .simulacao-barra > span { display: block; height: 100%; background: linear-gradient(90deg, var(--verde), var(--amarelo)); }
+.simulacao-limite { margin: 6px 0 0; font-size: .82rem; color: var(--texto-suave); overflow-wrap: anywhere; }
 /* Atalhos de valor (+500, +1.000, Máximo...): botões pequenos em linha. */
 .atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .atalhos button {
