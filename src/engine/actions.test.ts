@@ -49,7 +49,8 @@ describe('applyAction', () => {
       .toEqual({ ok: false, error: 'Este curso não permite estudar e trabalhar.' });
   });
   it('matrícula particular começa no ano seguinte', () => {
-    const r = applyAction(startGame('A', 'x', 1), { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: true, partTime: false }); if (!r.ok) throw 0;
+    const g = startGame('A', 'x', 1);
+    const r = applyAction({ ...g, career: { ...g.career, enem: { ...g.career.enem, melhorNota: 450 } } }, { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: true, partTime: false }); if (!r.ok) throw 0;
     expect(r.state.career.pendingStudy).toMatchObject({ courseId: 'licenciatura', mode: 'particular', fies: true, yearsTotal: 4 });
   });
 

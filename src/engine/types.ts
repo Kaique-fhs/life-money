@@ -3,6 +3,10 @@ import type { Cents } from './money';
 
 export type CareerId = 'sem_formacao' | 'professor' | 'medico' | 'programador' | 'influenciador';
 export type CourseId = 'licenciatura' | 'computacao' | 'medicina' | 'bootcamp';
+export type CursoSisu = Exclude<CourseId, 'bootcamp'>;
+export interface EnemState {
+  inscrito: { cursinho: boolean } | null; preparo: number; ultimaNota: number | null; melhorNota: number | null; sisuNoAno: boolean;
+}
 export type QualificationId = 'curso_online' | 'pos' | 'mba';
 export type Tier4 = 'economica' | 'padrao' | 'premium' | 'luxo';
 export type CarTier = 'popular' | 'medio' | 'luxo';
@@ -50,7 +54,7 @@ export interface EventsState {
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
 // Versão do formato do save; state.ts, types.ts e a tela de configurações usam esta mesma constante.
-export const SAVE_VERSION = 5 as const;
+export const SAVE_VERSION = 6 as const;
 export interface GameState {
   version: typeof SAVE_VERSION;
   rngState: number;
@@ -77,6 +81,7 @@ export interface GameState {
     qualificationBonus: number;              // soma dos bônus (0,05 = +5%)
     qualificationsInProgress: { id: QualificationId; yearsLeft: number; bonus: number }[];
     influencer: { equipment: number; viralMultiplier: number };
+    enem: EnemState;
   };
   housing: Housing;
   car: { tier: CarTier; value: Cents } | null;

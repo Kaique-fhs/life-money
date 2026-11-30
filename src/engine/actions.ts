@@ -1,5 +1,6 @@
-import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
+import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, FIES_NOTA_MINIMA, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import type { InsuranceId } from '../config/insurance';
+import { applySisu, takeEnem } from './enem';
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
 import { acceptDate, divorceAction, endRelationship, propose, setSchool, tryChild } from './family';
@@ -13,7 +14,7 @@ import { retire } from './retirement';
 import { rngFrom } from './rng';
 import { price } from './state';
 import type {
-  AssetId, CarTier, CareerId, CourseId, GameState, LeisureId, PayMethod, QualificationId, Regime, SubscriptionId, Tier4,
+  AssetId, CarTier, CareerId, CourseId, CursoSisu, GameState, LeisureId, PayMethod, QualificationId, Regime, SubscriptionId, Tier4,
 } from './types';
 import { endYear } from './year';
 
@@ -23,6 +24,8 @@ export type Action =
   | { type: 'QUIT_JOB' }
   | { type: 'RETIRE' }
   | { type: 'TAKE_VESTIBULAR'; course: Exclude<CourseId, 'bootcamp'>; cursinho: boolean; partTime: boolean; pay?: PayMethod }
+  | { type: 'TAKE_ENEM'; cursinho: boolean; pay?: PayMethod }
+  | { type: 'APPLY_SISU'; primeira: CursoSisu; segunda: CursoSisu | null; partTime: boolean }
   | { type: 'ENROLL_PRIVATE'; course: CourseId; fies: boolean; partTime: boolean; pay?: PayMethod }
   | { type: 'BUY_QUALIFICATION'; id: QualificationId; pay?: PayMethod }
   | { type: 'BUY_INFLUENCER_GEAR'; pay?: PayMethod }
@@ -118,6 +121,7 @@ function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE'
   const course = CURSOS[a.course];
   if (a.partTime && course.anosMeioPeriodo === null) return fail('Este curso não permite estudar e trabalhar.');
   if (a.fies && a.course === 'bootcamp') return fail('O FIES não financia este curso.');
+  if (a.fies && (s.career.enem.melhorNota ?? 0) < FIES_NOTA_MINIMA) return fail(`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`);
   const yearsTotal = a.partTime && course.anosMeioPeriodo !== null ? course.anosMeioPeriodo : course.anos;
   const pendingStudy = {
     courseId: a.course, mode: 'particular' as const, fies: a.fies, partTime: a.partTime, yearsDone: 0, yearsTotal,
@@ -158,6 +162,8 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'RETIRE': return retire(s);
     case 'QUIT_JOB': return { ok: true, state: { ...s, career: { ...s.career, job: 'none' } } };
     case 'TAKE_VESTIBULAR': return takeVestibular(s, a);
+    case 'TAKE_ENEM': return takeEnem(s, a.cursinho, a.pay);
+    case 'APPLY_SISU': return applySisu(s, a.primeira, a.segunda, a.partTime);
     case 'ENROLL_PRIVATE': return enrollPrivate(s, a);
     case 'BUY_QUALIFICATION': return buyQualification(s, a.id, a.pay);
     case 'BUY_INFLUENCER_GEAR': return buyGear(s, a.pay);

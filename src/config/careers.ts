@@ -1,5 +1,5 @@
 import type { Cents } from '../engine/money';
-import type { CareerId, CourseId, QualificationId } from '../engine/types';
+import type { CareerId, CourseId, CursoSisu, QualificationId } from '../engine/types';
 import { SALARIO_MINIMO } from './economy';
 
 // Todos os valores abaixo são valores iniciais de balanceamento (centavos quando dinheiro).
@@ -47,6 +47,13 @@ export const CURSOS: Record<CourseId, CourseConfig> = {
 export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem vestibular
 export const CURSINHO_CUSTO: Cents = 600000;
 export const CURSINHO_BONUS = 0.1;
+export const ENEM_MEDIA = 500;
+export const ENEM_GANHO_PREPARO = 40;
+export const ENEM_PREPARO_MAX = 3;
+export const ENEM_DESVIO = 100;
+export const SISU_CORTE: Record<CursoSisu, number> = { licenciatura: 500, computacao: 570, medicina: 665 };
+export const SISU_VARIACAO = 25;
+export const FIES_NOTA_MINIMA = 450;
 export const FIES_JUROS = 0.034;
 export const FIES_ANOS = 10;
 export const MEIO_PERIODO_FRACAO = 0.5;   // do salário mínimo

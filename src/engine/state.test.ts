@@ -25,7 +25,7 @@ describe('state', () => {
   });
   it('novo jogo tem banco zerado, versão 5 e defaults do Plano 3', () => {
     const s = newGame('A', 'x', 1);
-    expect(s.version).toBe(5);
+    expect(s.version).toBe(6);
     expect(s.economy.current).toEqual({ year: 1, ipca: 0.045, selic: 0.12, phase: 'normal' });
     expect(s.economy.history).toEqual([]);
     expect(s.investments).toEqual({});

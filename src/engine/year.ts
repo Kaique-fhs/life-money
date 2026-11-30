@@ -1,5 +1,6 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
+import { resolveEnem } from './enem';
 import { advanceEconomy } from './economy';
 import { openYearEvents } from './events';
 import { familyEvents, familyIncomeLines } from './family';
@@ -169,6 +170,9 @@ export function endYear(s: GameState): GameState {
 
   if (!over) {
     // 7. Carreira e estudo
+    const enem = resolveEnem(st, rng);
+    st = { ...enem.state, career: { ...enem.state.career, enem: { ...enem.state.career.enem, sisuNoAno: false } } };
+    if (enem.nota !== null) addLog(`Sua nota no ENEM: ${enem.nota}.`);
     if (st.career.pendingVestibular) {
       const nome = courseName(st.career.pendingVestibular.courseId);
       const r = resolveVestibular(st, rng);

@@ -5,7 +5,7 @@ import { IPCA_INICIAL, SELIC_INICIAL } from '../config/economy';
 import { FILHO_FAIXAS } from '../config/family';
 import { IDADE_INICIAL } from '../config/wellbeing';
 import type { InsuranceId } from '../config/insurance';
-import { ASSET_IDS, SAVE_VERSION, type AssetId, type BankState, type Child, type EconomyState, type EventsState, type FamilyState, type GameState } from './types';
+import { ASSET_IDS, SAVE_VERSION, type AssetId, type BankState, type Child, type EconomyState, type EnemState, type EventsState, type FamilyState, type GameState } from './types';
 
 export const defaultBank = (): BankState => ({
   overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
@@ -24,6 +24,8 @@ export const defaultMarket = (): GameState['market'] => ({
 export const defaultFamily = (): FamilyState => ({
   partner: null, offer: null, children: [], tryingChild: false, alimony: false, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false,
 });
+
+export const defaultEnem = (): EnemState => ({ inscrito: null, preparo: 0, ultimaNota: null, melhorNota: null, sisuNoAno: false });
 
 export const defaultInsurance = (): Record<InsuranceId, boolean> => ({ saude: false, auto: false, residencial: false, vida: false });
 
@@ -61,6 +63,7 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
       qualificationBonus: 0,
       qualificationsInProgress: [],
       influencer: { equipment: 0, viralMultiplier: 1 },
+      enem: defaultEnem(),
     },
     housing: { kind: 'pais' },
     car: null,
