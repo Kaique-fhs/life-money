@@ -1,6 +1,7 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSOS, FIES_NOTA_MINIMA, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import type { InsuranceId } from '../config/insurance';
 import { applySisu, takeEnem } from './enem';
+import { faltaParaBootcamp, faltaParaQualificacao, NOME_QUALIFICACAO } from './arvore';
 import { courseName, jobModeFor } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
 import { acceptDate, divorceAction, endRelationship, propose, setSchool, tryChild } from './family';
@@ -59,9 +60,6 @@ export type Action =
   | { type: 'SET_SCHOOL'; index: number; school?: 'publica' | 'particular'; college?: 'publica' | 'particular' };
 
 const fail = (error: string): Result => ({ ok: false, error });
-const NOME_QUALIFICACAO: Record<QualificationId, string> = {
-  curso_online: 'Curso online', pos: 'Pós-graduação', mba: 'MBA',
-};
 
 // Cobra na hora: a validação de saldo (conta ou cartão) é a de pay(), antes de qualquer alteração.
 const charge = (s: GameState, label: string, cost: number, patch: Partial<GameState>, method: PayMethod = 'conta'): Result =>
@@ -111,6 +109,8 @@ function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE'
   const course = CURSOS[a.course];
   if (a.partTime && course.anosMeioPeriodo === null) return fail('Este curso não permite estudar e trabalhar.');
   if (a.fies && a.course === 'bootcamp') return fail('O FIES não financia este curso.');
+  const faltaBootcamp = a.course === 'bootcamp' ? faltaParaBootcamp(s) : null;
+  if (faltaBootcamp) return fail(faltaBootcamp);
   if (a.fies && (s.career.enem.melhorNota ?? 0) < FIES_NOTA_MINIMA) return fail(`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`);
   const yearsTotal = a.partTime && course.anosMeioPeriodo !== null ? course.anosMeioPeriodo : course.anos;
   const pendingStudy = {
@@ -121,13 +121,9 @@ function enrollPrivate(s: GameState, a: Extract<Action, { type: 'ENROLL_PRIVATE'
   return { ok: true, state: { ...s, career } };
 }
 
-// Cada qualificação vale uma vez na vida. Em save antigo, a que está em andamento também conta.
-export const qualificacaoFeita = (s: GameState, id: QualificationId): boolean =>
-  (s.career.qualificacoesFeitas ?? []).includes(id) || s.career.qualificationsInProgress.some((q) => q.id === id);
-
 function buyQualification(s: GameState, id: QualificationId, method?: PayMethod): Result {
-  if (s.career.job !== 'full' || s.career.current === null) return fail('Você precisa estar trabalhando na sua carreira.');
-  if (qualificacaoFeita(s, id)) return fail(`Você já fez ${NOME_QUALIFICACAO[id]}.`);
+  const falta = faltaParaQualificacao(s, id);
+  if (falta) return fail(falta);
   const q = QUALIFICACOES[id];
   const feitas = [...(s.career.qualificacoesFeitas ?? []), id];
   const cost = price(q.custo, s);

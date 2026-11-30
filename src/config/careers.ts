@@ -61,11 +61,22 @@ export const MEIO_PERIODO_FRACAO = 0.5;   // do salário mínimo
 export const DEMANDA_MIN = 0.9;
 export const DEMANDA_MAX = 1.1;
 
-export const QUALIFICACOES: Record<QualificationId, { custo: Cents; anos: number; bonus: [number, number] }> = {
-  curso_online: { custo: 200000, anos: 0, bonus: [0.03, 0.06] },
-  pos: { custo: 2500000, anos: 2, bonus: [0.1, 0.15] },
-  mba: { custo: 6000000, anos: 1, bonus: [0.15, 0.25] },
+// Árvore de capacitação (ADR-005): cada nó uma vez, liberado por experiência na carreira atual,
+// pelo nó anterior concluído e, na pós e no MBA, por diploma de graduação (bootcamp não conta).
+export interface QualificacaoConfig {
+  custo: Cents;
+  anos: number;
+  bonus: [number, number];
+  experiencia: number;            // anos de experiência na carreira atual
+  requer: QualificationId | null; // nó anterior, concluído
+  diploma: boolean;
+}
+export const QUALIFICACOES: Record<QualificationId, QualificacaoConfig> = {
+  curso_online: { custo: 200000, anos: 0, bonus: [0.03, 0.06], experiencia: 1, requer: null, diploma: false },
+  pos: { custo: 2500000, anos: 2, bonus: [0.1, 0.15], experiencia: 3, requer: 'curso_online', diploma: true },
+  mba: { custo: 6000000, anos: 1, bonus: [0.15, 0.25], experiencia: 5, requer: 'pos', diploma: true },
 };
+export const BOOTCAMP_REQUER: QualificationId = 'curso_online';
 
 export const INFLUENCER = {
   equipamentoCusto: 500000,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BOOTCAMP_CUSTO, CURSOS, FIES_NOTA_MINIMA } from '../../../config/careers';
+import { faltaParaBootcamp } from '../../../engine/arvore';
 import { courseName } from '../../../engine/careers';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
@@ -25,6 +26,7 @@ export function CartaoCurso({ course }: { course: CourseId }) {
   const semNotaParaFies = (state.career.enem.melhorNota ?? 0) < FIES_NOTA_MINIMA;
   const partTime = meioPeriodo && c.anosMeioPeriodo !== null;
   const anos = partTime && c.anosMeioPeriodo !== null ? c.anosMeioPeriodo : c.anos;
+  const travado = bootcamp ? faltaParaBootcamp(state) : null;
   return (
     <div className="curso">
       <p className="curso-titulo">
@@ -52,8 +54,10 @@ export function CartaoCurso({ course }: { course: CourseId }) {
         <Marcador rotulo="Usar FIES" marcado={fies && !semNotaParaFies} desabilitado={semNotaParaFies} onChange={setFies} />
       )}
       {!bootcamp && semNotaParaFies && <p>{`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`}</p>}
+      {travado && <Alerta>{`🔒 ${travado} O bootcamp vem depois do curso online, em Crescer com cursos extras.`}</Alerta>}
       <div className="acoes">
         <Botao
+          disabled={travado !== null}
           onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies: fies && !semNotaParaFies, partTime, pay: forma })}
         >Matricular na particular</Botao>
       </div>

@@ -12,8 +12,10 @@ const ok = (s: GameState, a: Parameters<typeof applyAction>[1]): GameState => {
   return r.state;
 };
 const withJob = (s: GameState, extra: Partial<GameState['career']> = {}): GameState => ({
-  ...s, cash: brl(1000000), career: { ...s.career, current: 'professor', job: 'full', ...extra },
+  ...s, cash: brl(1000000), career: { ...s.career, current: 'professor', job: 'full', experience: 5, graduated: ['licenciatura'], ...extra },
 });
+// Bootcamp pede o curso online concluído (ADR-005).
+const comCursoOnline = (s: GameState): GameState => ({ ...s, career: { ...s.career, qualificacoesFeitas: ['curso_online'] } });
 
 describe('applyAction', () => {
   it('TAKE_JOB aos 17 vira jovem aprendiz (meio período)', () => {
@@ -36,7 +38,11 @@ describe('applyAction', () => {
   it('rejeita cursinho e bootcamp sem saldo', () => {
     const s = startGame('A', 'x', 1);
     expect(applyAction(s, { type: 'TAKE_ENEM', cursinho: true })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
-    expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+    expect(applyAction(comCursoOnline(s), { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  });
+  it('bootcamp sem o curso online é recusado', () => {
+    expect(applyAction({ ...startGame('A', 'x', 1), cash: brl(100000) }, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false }))
+      .toEqual({ ok: false, error: 'Precisa concluir Curso online antes.' });
   });
   it('não aceita emprego de professor sem formação', () => {
     expect(applyAction(startGame('A', 'x', 1), { type: 'TAKE_JOB', career: 'professor' })).toEqual({ ok: false, error: 'Você precisa se formar antes.' });
@@ -85,7 +91,7 @@ describe('applyAction', () => {
     expect(ok(s, { type: 'TAKE_JOB', career: 'programador' }).career.current).toBe('programador');
   });
   it('FIES no bootcamp é recusado e bootcamp cobra o custo na hora', () => {
-    const s = { ...startGame('A', 'x', 1), cash: brl(100000) };
+    const s = comCursoOnline({ ...startGame('A', 'x', 1), cash: brl(100000) });
     expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: true, partTime: false })).toEqual({ ok: false, error: 'O FIES não financia este curso.' });
     const r = ok(s, { type: 'ENROLL_PRIVATE', course: 'bootcamp', fies: false, partTime: false });
     expect(r.cash).toBe(s.cash - 1500000);
@@ -119,7 +125,7 @@ describe('applyAction', () => {
     expect(r.currentYear.at(-1)).toEqual({ label: 'Curso: Curso online', amount: -QUALIFICACOES.curso_online.custo });
   });
   it('pós entra em andamento com yearsLeft', () => {
-    const r = ok(withJob(startGame('A', 'x', 1)), { type: 'BUY_QUALIFICATION', id: 'pos' });
+    const r = ok(withJob(startGame('A', 'x', 1), { qualificacoesFeitas: ['curso_online'] }), { type: 'BUY_QUALIFICATION', id: 'pos' });
     expect(r.career.qualificationBonus).toBe(0);
     expect(r.career.qualificationsInProgress).toHaveLength(1);
     expect(r.career.qualificationsInProgress[0]).toMatchObject({ id: 'pos', yearsLeft: 2 });
@@ -141,7 +147,7 @@ describe('applyAction', () => {
     expect(applyAction(s, { type: 'BUY_QUALIFICATION', id: 'pos' })).toEqual({ ok: false, error: 'Você já fez Pós-graduação.' });
   });
   it('qualificação sem saldo é recusada', () => {
-    const s = { ...withJob(startGame('A', 'x', 1)), cash: 0 };
+    const s = { ...withJob(startGame('A', 'x', 1), { qualificacoesFeitas: ['curso_online', 'pos'] }), cash: 0 };
     expect(applyAction(s, { type: 'BUY_QUALIFICATION', id: 'mba' })).toEqual({ ok: false, error: 'Saldo insuficiente.' });
   });
   it('equipamento de influenciador sobe até o máximo', () => {

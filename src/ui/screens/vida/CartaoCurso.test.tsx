@@ -44,3 +44,16 @@ it('curso sem meio período não oferece a opção, mostra o aviso e manda tempo
   await userEvent.click(screen.getByRole('button', { name: 'Matricular na particular' }));
   expect(screen.getByText('matrícula marcada, meio período: não')).toBeInTheDocument();
 });
+
+it('bootcamp sem o curso online fica travado com o motivo', () => {
+  renderWithGame(<CartaoCurso course="bootcamp" />, comSaldo());
+  expect(screen.getByText(/🔒 Precisa concluir Curso online antes\./)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Matricular na particular' })).toBeDisabled();
+});
+
+it('bootcamp com o curso online feito libera a matrícula', () => {
+  const s = comSaldo();
+  renderWithGame(<CartaoCurso course="bootcamp" />, { ...s, cash: brl(20000), career: { ...s.career, qualificacoesFeitas: ['curso_online'] } });
+  expect(screen.queryByText(/🔒/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Matricular na particular' })).toBeEnabled();
+});
