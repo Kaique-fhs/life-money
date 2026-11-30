@@ -73,6 +73,12 @@ describe('bank', () => {
     expect(r.state.housing).toEqual({ kind: 'aluguel', tier: 'economica' });
     expect(r.bankrupt).toBe(false);
   });
+  it('venda forçada da casa leva ao aluguel econômico com o fator de aluguel zerado', () => {
+    const casa = { kind: 'propria' as const, tier: 'padrao' as const, value: brl(450000), cost: brl(450000) };
+    const base = comRenda(-brl(10000));
+    const s = { ...base, housing: casa, events: { ...base.events, rentFactor: 1.4 } };
+    expect(forcedSale(s, brl(2500)).state.events.rentFactor).toBe(1);
+  });
   it('projeção conta os juros: -2.000 com limite 2.500 vira falência', () => {
     const p = closingProjection(comRenda(-brl(2000)));
     expect(p.cashAfter).toBe(-brl(2000) - Math.round(brl(2000) * compound(0.08, 12)));

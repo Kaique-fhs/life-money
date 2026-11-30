@@ -3,6 +3,7 @@ import { brl } from './money';
 import { insuranceAnnualCost, insuranceCostLines, toggleInsurance } from './insurance';
 import { sellCar, annualCostLines } from './lifestyle';
 import { forcedSale } from './bank';
+import { openYear } from './year';
 import { defaultFamily, newGame } from './state';
 import { comRenda } from './testFixtures';
 import type { Child, GameState } from './types';
@@ -38,20 +39,24 @@ describe('seguros', () => {
     const dono = { ...rico(), housing: { kind: 'propria', tier: 'padrao', value: brl(1000000), cost: brl(1000000) } } as GameState;
     expect(insuranceAnnualCost(dono, 'residencial')).toBe(brl(1000));
   });
-  it('ligar cobra o ano na hora; ligado renova na abertura; desligar é grátis', () => {
+  it('ligar não cobra na hora; a abertura seguinte cobra; desligar é grátis e sem reembolso', () => {
     const s = rico();
     const r = toggleInsurance(s, 'vida'); if (!r.ok) throw 0;
     expect(r.state.insurance.vida).toBe(true);
-    expect(r.state.cash).toBe(s.cash - brl(600));
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Seguro: Seguro de vida', amount: -brl(600) });
+    expect(r.state.cash).toBe(s.cash);
+    expect(r.state.currentYear).toEqual(s.currentYear);
+    // A cobrança vem da linha de abertura do ano, antes do sorteio dos imprevistos.
     expect(lines(r.state)).toEqual([{ label: 'Seguro: Seguro de vida', amount: -brl(600) }]);
+    const aberto = openYear(r.state);
+    expect(aberto.currentYear).toContainEqual({ label: 'Seguro: Seguro de vida', amount: -brl(600) });
     const off = toggleInsurance(r.state, 'vida'); if (!off.ok) throw 0;
     expect(off.state.cash).toBe(r.state.cash);
     expect(off.state.insurance.vida).toBe(false);
     expect(lines(off.state)).toEqual([]);
   });
-  it('ligar sem saldo é recusado', () => {
-    expect(toggleInsurance(newGame('A', 'x', 1), 'saude')).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  it('ligar sem saldo é aceito (contratar não cobra)', () => {
+    const r = toggleInsurance(newGame('A', 'x', 1), 'saude');
+    expect(r.ok && r.state.insurance.saude).toBe(true);
   });
   it('vender o carro desliga o seguro auto', () => {
     const s = { ...rico(), car: { tier: 'popular', value: brl(50000) } } as GameState;

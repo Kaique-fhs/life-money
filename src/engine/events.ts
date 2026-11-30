@@ -39,6 +39,8 @@ export function drawImprevistos(s: GameState, rng: Rng): ImprevistoId[] {
   return out;
 }
 
+const sinal = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+
 const usaPlano = (id: ImprevistoId): boolean => id === 'doenca' || id === 'acidente' || id === 'filho_doente';
 
 export function applyImprevisto(s: GameState, id: ImprevistoId, rng: Rng): { state: GameState; card: EventCard; lines: LedgerLine[] } {
@@ -105,13 +107,17 @@ export function applyImprevisto(s: GameState, id: ImprevistoId, rng: Rng): { sta
 
   const total = lines.reduce((sum, l) => sum + l.amount, 0);
   const n = s.events.cards.length + 1;
+  const fim = [saude !== 0 ? `saúde ${sinal(saude)}` : '', d.felicidade ? `felicidade ${sinal(d.felicidade)}` : ''].filter(Boolean);
+  const textoFim = fim.length > 0 ? `${fim.join(' e ').replace(/^./, (c) => c.toUpperCase())} no fim do ano.` : '';
   const card: EventCard = {
-    id: `${s.year}-${n}`, kind: 'imprevisto', title: d.nome, text: [detalhe, ...cobriu].join(' '), resolved: false,
+    id: `${s.year}-${n}`, kind: 'imprevisto', title: d.nome, text: [detalhe, ...cobriu, textoFim].filter(Boolean).join(' '), resolved: false,
   };
+  const diario = `Imprevisto: ${d.nome.toLowerCase()}${custo > 0 && id !== 'demissao' && id !== 'aluguel' ? `, custou ${formatBRL(custo)}` : ''}.`;
   const state: GameState = {
     ...s,
     cash: s.cash + total,
     currentYear: [...s.currentYear, ...lines],
+    log: [...s.log, { age: s.age, text: diario }],
     events: {
       ...s.events,
       rentFactor,
@@ -136,7 +142,7 @@ export function openYearEvents(s: GameState): GameState {
       id: `${s.year}-1`, kind: 'aviso', title: 'Crise econômica',
       text: 'A bolsa, os fundos e os imóveis caem e as demissões ficam mais prováveis.', resolved: false,
     };
-    st = { ...st, events: { ...st.events, cards: [card] } };
+    st = { ...st, log: [...st.log, { age: st.age, text: 'Aviso: crise econômica.' }], events: { ...st.events, cards: [card] } };
   }
 
   for (const id of drawImprevistos(st, rng)) st = applyImprevisto(st, id, rng).state;

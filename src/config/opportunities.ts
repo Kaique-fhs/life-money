@@ -3,15 +3,15 @@ import type { OpportunityId } from '../engine/types';
 
 // Todos os valores abaixo são valores iniciais de balanceamento (centavos quando dinheiro; custos e prêmios passam por price).
 export interface OportunidadeDef {
-  nome: string; texto: string; condicao: string; custo: Cents;
+  nome: string; texto: string; condicao: string; custo?: Cents; // sem custo = não cobra nada ao aceitar
 }
 
 // A ordem do objeto é a ordem de sorteio.
 export const OPORTUNIDADES: Record<OpportunityId, OportunidadeDef> = {
   hackathon: { nome: 'Hackathon', texto: 'Uma maratona de programação com premiação para os melhores colocados.', condicao: 'programador ou estudando computação', custo: 50000 },
   colecionador: { nome: 'Item de colecionador', texto: 'Um item raro que pode valorizar ou desvalorizar até a venda automática.', condicao: 'qualquer um', custo: 300000 },
-  freela: { nome: 'Trabalho freelancer', texto: 'Um bico extra rende dinheiro, mas cansa.', condicao: 'quem tem emprego', custo: 0 },
-  viagem_promocao: { nome: 'Viagem em promoção', texto: 'Uma viagem nacional pela metade do preço, que conta como lazer do ano.', condicao: 'qualquer um', custo: 0 },
+  freela: { nome: 'Trabalho freelancer', texto: 'Um bico extra rende dinheiro, mas cansa.', condicao: 'quem tem emprego' },
+  viagem_promocao: { nome: 'Viagem em promoção', texto: 'Uma viagem nacional pela metade do preço, que conta como lazer do ano.', condicao: 'qualquer um' },
 };
 
 // Hackathon: faixas acumuladas de um único sorteio.

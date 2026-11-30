@@ -29,6 +29,9 @@ const post = (s: GameState, lines: LedgerLine[], patch: Partial<GameState>): Res
 
 export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result {
   if (s.housing.kind === 'propria') return fail('Você mora na sua casa própria.');
+  // Continuar na mesma moradia não muda nada (o aumento de aluguel acumulado fica).
+  if (h.kind === 'pais' && s.housing.kind === 'pais') return { ok: true, state: s };
+  if (h.kind === 'aluguel' && s.housing.kind === 'aluguel' && h.tier === s.housing.tier) return { ok: true, state: s };
   // Mudar de casa zera o aumento de aluguel acumulado.
   return { ok: true, state: { ...s, housing: h, events: { ...s.events, rentFactor: 1 } } };
 }

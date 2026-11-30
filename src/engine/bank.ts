@@ -162,7 +162,8 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
       post('Quitação do financiamento', -mortgage.principal);
       st = { ...st, debts: st.debts.filter((d) => d !== mortgage) };
     }
-    st = { ...st, housing: { kind: 'aluguel', tier: 'economica' } };
+    // Contrato novo: o aumento de aluguel acumulado não vai junto.
+    st = { ...st, housing: { kind: 'aluguel', tier: 'economica' }, events: { ...st.events, rentFactor: 1 } };
   }
   return { state: st, lines, bankrupt: st.cash < -limit };
 }

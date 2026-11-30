@@ -63,3 +63,53 @@ it('fim de jogo mostra o legado do seguro de vida', () => {
   renderWithGame(<FimDeJogo />, morto);
   expect(screen.getByText(`Legado deixado à família: ${formatBRL(price(SEGURO_VIDA_COBERTURA, s))}`)).toBeInTheDocument();
 });
+
+// formatBRL usa espaço não separável: compara com espaços normais.
+const plano = (t: string): string => t.replace(/\s/g, ' ');
+
+const oport = (id: EventCard['opportunity']): EventCard => ({ id: `1-${id}`, kind: 'oportunidade', title: id!, text: 'x', opportunity: id, resolved: false });
+
+it('cartões de oportunidade mostram custo e ganho lidos da config', () => {
+  const s = comRenda(brl(100000));
+  renderWithGame(
+    <Eventos onCatalogo={() => {}} />,
+    comCartoes([oport('hackathon'), oport('colecionador'), oport('freela'), oport('viagem_promocao')], s),
+  );
+  expect(screen.getByText(`Custo: ${formatBRL(price(50000, s))}`)).toBeInTheDocument();
+  expect(screen.getByText(/1º lugar: R\$\s?20\.000,00 \(5%\); 2º lugar: R\$\s?10\.000,00 \(5%\); 3º lugar: R\$\s?5\.000,00 \(10%\)/)).toBeInTheDocument();
+  expect(screen.getByText('Vendido sozinho em 3 anos por 0,5× a 3× o preço pago.')).toBeInTheDocument();
+  expect(screen.getByText('Sem custo')).toBeInTheDocument();
+  expect(screen.getByText(/Ganho de R\$\s?2\.000,00 a R\$\s?8\.000,00; felicidade −2\./)).toBeInTheDocument();
+  // Colecionador (R$ 3.000) e viagem (metade de R$ 6.000) custam o mesmo.
+  expect(screen.getAllByText(`Custo: ${formatBRL(price(300000, s))}`)).toHaveLength(2);
+  expect(screen.queryByText(/Custo: R\$\s?0,00/)).toBeNull();
+});
+
+it('seguro mostra o estado em texto, sem cobrar ao ligar', async () => {
+  const s = comRenda(brl(100000));
+  renderWithGame(<Vida />, s);
+  expect(screen.getByRole('button', { name: 'Plano de saúde: Não contratado' })).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(screen.getByRole('button', { name: /Plano de saúde/ }));
+  expect(screen.getByRole('button', { name: 'Plano de saúde: Contratado' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('regra dos seguros traz os números da config', async () => {
+  renderWithGame(<Vida />, comRenda(brl(100000)));
+  await userEvent.click(screen.getByRole('button', { name: 'Regra: Seguros' }));
+  expect(screen.getByText(/Vale a partir do próximo ano/)).toHaveTextContent(/paga 50%.*pago só 10%|você paga só 10%/);
+});
+
+it('moradia mostra o aluguel reajustado', () => {
+  const s = comRenda(brl(100000));
+  const alugando = { ...s, housing: { kind: 'aluguel', tier: 'padrao' }, events: { ...s.events, rentFactor: 1.5 } } as GameState;
+  renderWithGame(<Vida />, alugando);
+  expect(screen.getByText(/Seu aluguel: .*\/mês \(reajustado\)/)).toBeInTheDocument();
+});
+
+it('catálogo usa price quando há jogo em andamento', () => {
+  const s = { ...comRenda(brl(100000)), priceIndex: 2 };
+  renderWithGame(<ImprevistosPossiveis onClose={() => {}} />, s);
+  const linha = screen.getByText('Celular quebrado').closest('tr') as HTMLElement;
+  expect(plano(linha.textContent!)).toContain(plano(`custo de ${formatBRL(price(300000, s))} a ${formatBRL(price(600000, s))}`));
+  expect(linha.closest('table')).toHaveClass('tabela');
+});

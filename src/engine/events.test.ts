@@ -3,7 +3,7 @@ import { applyAction } from './actions';
 import { closingProjection, playerWorkIncome } from './bank';
 import { applyImprevisto, drawImprevistos, openYearEvents } from './events';
 import { annualCostLines, setHousing } from './lifestyle';
-import { brl } from './money';
+import { brl, formatBRL } from './money';
 import { fixedRng, rngFrom, type Rng } from './rng';
 import { comRenda } from './testFixtures';
 import type { GameState } from './types';
@@ -157,6 +157,32 @@ describe('efeito dos imprevistos', () => {
     expect(aluguel(r.state)).toBe(Math.round(aluguel(s) * 1.15));
     const volta = setHousing(r.state, { kind: 'aluguel', tier: 'economica' });
     expect(volta.ok && volta.state.events.rentFactor).toBe(1);
+  });
+  it('aluguel: morar na mesma casa não zera o fator; mudar de casa zera', () => {
+    const s = { ...inquilino(comRenda(brl(100000))), events: { ...comRenda(0).events, rentFactor: 1.3 } };
+    const igual = setHousing(s, { kind: 'aluguel', tier: 'padrao' });
+    expect(igual.ok && igual.state).toBe(s);
+    expect(igual.ok && igual.state.events.rentFactor).toBe(1.3);
+    const outra = setHousing(s, { kind: 'aluguel', tier: 'economica' });
+    expect(outra.ok && outra.state.events.rentFactor).toBe(1);
+  });
+  it('cartão do imprevisto informa a perda de saúde e de felicidade do fim do ano', () => {
+    const r = applyImprevisto(comRenda(brl(100000)), 'acidente', fixedRng([0]));
+    expect(r.card.text).toContain('Saúde −25 no fim do ano.');
+    const b = applyImprevisto(comCarro(comRenda(brl(100000))), 'batida', fixedRng([0]));
+    expect(b.card.text).toContain('Felicidade −3 no fim do ano.');
+  });
+  it('cada imprevisto entra no diário com texto curto; a crise também', () => {
+    const s = comRenda(brl(100000));
+    const r = applyImprevisto(s, 'doenca', fixedRng([0]));
+    expect(r.state.log).toHaveLength(s.log.length + 1);
+    expect(r.state.log.at(-1)).toEqual({ age: s.age, text: `Imprevisto: doença, custou ${formatBRL(-r.lines[0].amount)}.` });
+    const eco = (phase: 'normal' | 'crise', year: number) => ({ year, ipca: 0.04, selic: 0.1, phase });
+    const base = { ...comRenda(brl(100000)), year: 3, age: 20 };
+    const aberto = openYearEvents({ ...base, economy: { ...base.economy, current: eco('crise', 3), history: [eco('normal', 2)] } });
+    const imprevistos = aberto.events.cards.filter((c) => c.kind === 'imprevisto').length;
+    expect(aberto.log).toHaveLength(base.log.length + imprevistos + 1);
+    expect(aberto.log.some((l) => l.text === 'Aviso: crise econômica.')).toBe(true);
   });
   it('imprevisto que deixa a conta negativa aparece na prévia', () => {
     const s = comRenda(brl(1000));

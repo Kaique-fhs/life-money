@@ -52,7 +52,7 @@ export function acceptOpportunity(s: GameState, cardId: string, rng: Rng = rngFr
 
   switch (id) {
     case 'hackathon': {
-      paid = pay(s, `Taxa: ${def.nome}`, price(def.custo, s), 'conta');
+      paid = pay(s, `Taxa: ${def.nome}`, price(def.custo ?? 0, s), 'conta');
       const u = rng.float();
       const faixa = HACKATHON_PREMIOS.find((f) => u < f.ate);
       if (faixa) {
@@ -63,7 +63,7 @@ export function acceptOpportunity(s: GameState, cardId: string, rng: Rng = rngFr
       break;
     }
     case 'colecionador': {
-      const custo = price(def.custo, s);
+      const custo = price(def.custo ?? 0, s);
       paid = pay(s, 'Compra: item de colecionador', custo, 'conta');
       collectibles = [...collectibles, { id: `col-${s.year}-${collectibles.length + 1}`, price: custo, yearsLeft: COLECIONADOR_ANOS }];
       texto = `Você comprou o item por ${formatBRL(custo)}. Ele será vendido sozinho depois de ${COLECIONADOR_ANOS} anos.`;
