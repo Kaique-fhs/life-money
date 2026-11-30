@@ -44,7 +44,7 @@ describe('careers', () => {
   });
   it('renda anual de meio período sem carreira definida', () => {
     const s = { ...base(), career: { ...base().career, current: null, job: 'part' } } as GameState;
-    expect(annualNetIncome(s, fixedRng([0.5]))).toEqual({ amount: 12 * salarioLiquidoMensal(81050), label: 'Salário líquido (meio período)' });
+    expect(annualNetIncome(s, fixedRng([0.5]))).toEqual({ amount: 12 * salarioLiquidoMensal(81050), label: 'Salário líquido (meio período)', contributionBase: 81050 });
   });
   it('influenciador: volatilidade com rng', () => {
     const s = working('influenciador');

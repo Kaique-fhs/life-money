@@ -9,6 +9,9 @@ import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
 import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
+import { IDADE_INSS, META_INDEPENDENCIA } from '../config/retirement';
+import { MESES_RENDA_CLT } from '../config/economy';
+import { inssBenefitMonthly, reachedFi, recordContribution } from './retirement';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
 import type { Debt, GameOverReason, GameState, LedgerLine, LogEntry } from './types';
@@ -35,6 +38,12 @@ export function openYear(s: GameState): GameState {
   const lines: LedgerLine[] = [];
   const income = annualNetIncome(st, rng);
   if (income.amount > 0) lines.push({ label: income.label, amount: income.amount });
+  const contributed = recordContribution(st, income.contributionBase);
+  st.inss = contributed.inss;
+  if (st.age >= IDADE_INSS) {
+    const benefit = MESES_RENDA_CLT * inssBenefitMonthly(st);
+    if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
+  }
   lines.push(...annualCostLines(st, income.amount));
 
   // Parcelas: o juros do ano sai da parcela, o restante abate o principal.
@@ -113,6 +122,12 @@ export function endYear(s: GameState): GameState {
   closing.push(...sale.lines);
   if (sale.bankrupt) over = 'falencia';
 
+  // 3b. Independência financeira (depois do banco e da venda forçada)
+  if (!over && st.fiAge === null && reachedFi(st)) {
+    st.fiAge = s.age;
+    addLog(`Independência financeira aos ${s.age} anos: seus investimentos pagam ${META_INDEPENDENCIA} anos de despesas.`);
+  }
+
   // 4. Felicidade (depois do banco; a renda do ano é a lançada na abertura)
   const renda = incomeOfYear(s);
   const happiness = happinessLines(st, annualDebtPayments(st), renda);
@@ -183,6 +198,7 @@ export function endYear(s: GameState): GameState {
   };
   st.currentYear = money;
   st.peakNetWorth = Math.max(st.peakNetWorth, netWorth(st));
+  st.netWorthHistory = [...st.netWorthHistory, { age: s.age, value: netWorth(st) }];
   st.rngState = rng.state();
 
   // 12. Próximo ano ou fim

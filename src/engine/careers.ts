@@ -6,6 +6,7 @@ import {
 import { MESES_RENDA_CLT, SALARIO_MINIMO } from '../config/economy';
 import type { Cents } from './money';
 import type { Rng } from './rng';
+import { INSS_FAIXAS } from '../config/taxes';
 import { price } from './state';
 import { pjLiquidoMensal, salarioLiquidoMensal } from './taxes';
 import type { CareerId, CourseId, GameState } from './types';
@@ -61,14 +62,25 @@ export function monthlyGross(s: GameState, rng: Rng): Cents {
   return Math.round((variavel + c.extra) * s.priceIndex * pen);
 }
 
-export function annualNetIncome(s: GameState, rng: Rng): { amount: Cents; label: string } {
+export function annualNetIncome(
+  s: GameState, rng: Rng,
+): { amount: Cents; label: string; contributionBase: Cents } {
   const { job, current } = s.career;
-  if (job === 'none') return { amount: 0, label: 'Sem renda de trabalho' };
+  if (job === 'none') return { amount: 0, label: 'Sem renda de trabalho', contributionBase: 0 };
   const gross = monthlyGross(s, rng);
-  if (job === 'part') return { amount: 12 * salarioLiquidoMensal(gross), label: 'Salário líquido (meio período)' };
-  if (current === null) return { amount: 0, label: 'Sem renda de trabalho' };
-  if (current === 'influenciador') return { amount: 12 * pjLiquidoMensal(gross), label: 'Receita líquida (Influenciador)' };
-  return { amount: MESES_RENDA_CLT * salarioLiquidoMensal(gross), label: `Salário líquido (${careerName(current)})` };
+  const teto = price(INSS_FAIXAS[INSS_FAIXAS.length - 1].ate, s);
+  if (job === 'part') {
+    return { amount: 12 * salarioLiquidoMensal(gross), label: 'Salário líquido (meio período)', contributionBase: Math.min(gross, teto) };
+  }
+  if (current === null) return { amount: 0, label: 'Sem renda de trabalho', contributionBase: 0 };
+  if (current === 'influenciador') {
+    return { amount: 12 * pjLiquidoMensal(gross), label: 'Receita líquida (Influenciador)', contributionBase: price(SALARIO_MINIMO, s) };
+  }
+  return {
+    amount: MESES_RENDA_CLT * salarioLiquidoMensal(gross),
+    label: `Salário líquido (${careerName(current)})`,
+    contributionBase: Math.min(gross, teto),
+  };
 }
 
 export function resolveVestibular(s: GameState, rng: Rng): { state: GameState; passed: boolean } {
