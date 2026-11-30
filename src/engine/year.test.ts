@@ -16,7 +16,17 @@ describe('ciclo do ano', () => {
     expect(s.age).toBe(19); expect(s.year).toBe(2);
     expect(s.lastReport!.age).toBe(18);
     expect(s.lastReport!.happiness).toContainEqual({ label: 'Sem lazer no ano', delta: -5 });
-    expect(s.priceIndex).toBeCloseTo(1.045);
+    // O IPCA do ano 2 vem do sorteio da economia (Plano 3), não mais do IPCA fixo de 4,5%.
+    expect(s.priceIndex).toBeCloseTo(1 + s.economy.current.ipca);
+  });
+  it('o IPCA do ano corrige o índice de preços na abertura', () => {
+    const next = endYear(startGame('A', 'x', 1));
+    expect(next.priceIndex).toBeCloseTo(1 + next.economy.current.ipca);
+  });
+  it('o fluxo principal de rng consome o mesmo que antes no fim do ano', () => {
+    // Valor capturado no HEAD 2162248, antes da economia variável.
+    const RNG_ESPERADO = 2399460287;
+    expect(endYear(startGame('A', 'x', 1)).rngState).toBe(RNG_ESPERADO);
   });
   it('conta negativa dentro de limite zero leva à falência sem bens', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: -brl(1000) });
@@ -73,7 +83,7 @@ describe('ciclo do ano', () => {
   it('venda forçada da casa a 80% vira aluguel econômico e evita a falência', () => {
     const base = startGame('Ana', '👩', 99);
     const valor = brl(300000);
-    const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor } });
+    const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor, cost: valor } });
     expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(valor * 0.8) });
     expect(s.housing).toEqual({ kind: 'aluguel', tier: 'economica' });
     expect(s.gameOver).toBeNull();

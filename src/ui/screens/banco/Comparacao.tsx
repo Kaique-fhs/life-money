@@ -10,8 +10,8 @@ export function Comparacao() {
   const itens = [
     { nome: 'Rotativo do cartão', taxa: compound(ROTATIVO_JUROS_MES, 12) },
     { nome: 'Cheque especial', taxa: compound(state.bank.overdraftRate, 12) },
-    { nome: 'Empréstimo pessoal', taxa: loanRate() },
-    { nome: 'Financiamento imobiliário', taxa: mortgageRate() },
+    { nome: 'Empréstimo pessoal', taxa: loanRate(state) },
+    { nome: 'Financiamento imobiliário', taxa: mortgageRate(state) },
   ].sort((a, b) => b.taxa - a.taxa);
   return (
     <Secao

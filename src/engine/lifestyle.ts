@@ -32,7 +32,7 @@ export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'
 export function buyHouse(s: GameState, tier: Tier4): Result {
   if (s.housing.kind === 'propria') return fail('Você já tem casa própria.');
   const cost = price(CASA_PRECO[tier], s);
-  return pay(s, `Compra: casa ${NOME_CASA[tier]}`, cost, 'conta', { housing: { kind: 'propria', tier, value: cost } });
+  return pay(s, `Compra: casa ${NOME_CASA[tier]}`, cost, 'conta', { housing: { kind: 'propria', tier, value: cost, cost } });
 }
 
 export function buyCar(s: GameState, tier: CarTier, method: PayMethod = 'conta'): Result {

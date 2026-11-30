@@ -62,7 +62,7 @@ describe('bank', () => {
     expect(r.lines[0].label).toBe('Cartão estourado: excedente cobrado na conta');
   });
   it('venda forçada da casa financiada quita o financiamento', () => {
-    const casa = { kind: 'propria' as const, tier: 'padrao' as const, value: brl(450000) };
+    const casa = { kind: 'propria' as const, tier: 'padrao' as const, value: brl(450000), cost: brl(450000) };
     const divida = { id: 'd1', kind: 'imobiliario' as const, label: 'Financiamento', principal: brl(300000), annualRate: 0.15, yearsLeft: 20, annualPayment: 0, carencia: false, system: 'sac' as const };
     const s = { ...comRenda(-brl(10000)), housing: casa, debts: [divida] };
     const r = forcedSale(s, brl(2500));

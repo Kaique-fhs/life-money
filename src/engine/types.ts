@@ -7,7 +7,7 @@ export type Tier4 = 'economica' | 'padrao' | 'premium' | 'luxo';
 export type CarTier = 'popular' | 'medio' | 'luxo';
 export type LeisureId = 'restaurantes' | 'viagem_nacional' | 'viagem_internacional';
 export type SubscriptionId = 'academia' | 'streaming' | 'delivery' | 'clube';
-export type Housing = { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 } | { kind: 'propria'; tier: Tier4; value: Cents };
+export type Housing = { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 } | { kind: 'propria'; tier: Tier4; value: Cents; cost: Cents };
 export interface Study { courseId: CourseId; mode: 'publica' | 'particular'; fies: boolean; partTime: boolean; yearsDone: number; yearsTotal: number }
 export type PayMethod = 'conta' | 'cartao';
 export interface Debt {
@@ -19,12 +19,22 @@ export interface BankState {
   overdraftRate: number; overdraftFraction: number; cardFactor: number;
   cardInvoice: Cents; cardLines: LedgerLine[]; revolving: Cents; nextDebtId: number;
 }
+export type Phase = 'normal' | 'crise' | 'euforia';
+export interface EconomyYear { year: number; ipca: number; selic: number; phase: Phase }
+export interface EconomyState { rngState: number; current: EconomyYear; history: EconomyYear[] }
+export const ASSET_IDS = [
+  'tesouro_selic', 'tesouro_ipca', 'cdb', 'vitalis', 'nuvra', 'aurora', 'voltara', 'ipe', 'terrafertil',
+  'fii_logos', 'fii_praca', 'fii_torre', 'bitnova', 'lumacoin', 'ouro',
+] as const;
+export type AssetId = typeof ASSET_IDS[number];
+export interface Holding { value: Cents; cost: Cents; pledged: boolean }
+export interface Rental { id: string; tier: Tier4; value: Cents; cost: Cents }
 export interface ScoreLine { label: string; delta: number }
 export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
 export interface GameState {
-  version: 2;
+  version: 3;
   rngState: number;
   player: { name: string; avatar: string };
   age: number;
@@ -57,6 +67,13 @@ export interface GameState {
   streaks: Record<string, number>;   // anos seguidos de cada extra (chave: 'car:medio', 'house:premium', 'sub:academia', 'leisure:viagem_nacional')
   debts: Debt[];
   bank: BankState;
+  economy: EconomyState;
+  investments: Partial<Record<AssetId, Holding>>;
+  rentals: Rental[];
+  market: { index: Partial<Record<AssetId, number[]>>; lastReturn: Partial<Record<AssetId, number>> };
+  retired: boolean;
+  inss: { years: number; sumRealGross: Cents };
+  netWorthHistory: { age: number; value: Cents }[];
   currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
   log: LogEntry[];
   lastReport: YearReport | null;

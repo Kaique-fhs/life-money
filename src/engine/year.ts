@@ -1,6 +1,6 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
-import { IPCA_FIXO } from '../config/economy';
+import { advanceEconomy } from './economy';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -28,7 +28,7 @@ export function startGame(name: string, avatar: string, seed: number): GameState
 export function openYear(s: GameState): GameState {
   const rng = rngFrom(s.rngState);
   const st: GameState = { ...s };
-  if (st.year > 1) st.priceIndex = st.priceIndex * (1 + IPCA_FIXO);
+  if (st.year > 1) st.priceIndex = st.priceIndex * (1 + st.economy.current.ipca);
   st.demand = rng.uniform(DEMANDA_MIN, DEMANDA_MAX);
 
   const lines: LedgerLine[] = [];
@@ -162,6 +162,10 @@ export function endYear(s: GameState): GameState {
       const ev = bankEvents(st, rng);
       st = ev.state;
       ev.notes.forEach(addLog);
+      // 11. Economia do próximo ano (fluxo de rng próprio)
+      const eco = advanceEconomy(st);
+      st = eco.state;
+      addLog(eco.note);
     }
   }
 

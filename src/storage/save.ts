@@ -1,4 +1,4 @@
-import { CARTAO_LIMITE_FATOR, CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO } from '../config/bank';
+import { defaultBank, defaultEconomy, defaultMarket } from '../engine/state';
 import type { GameState } from '../engine/types';
 
 export const SAVE_KEY = 'lifemoney.save.v1';
@@ -13,19 +13,27 @@ function hasBaseShape(v: Record<string, unknown>): boolean {
   );
 }
 
+function v1ToV2(data: Record<string, unknown>): Record<string, unknown> {
+  const debts = (data.debts as Record<string, unknown>[]).map(d => ({ ...d, system: 'price' }));
+  return { ...data, version: 2, debts, bank: defaultBank() };
+}
+
+function v2ToV3(data: Record<string, unknown>): Record<string, unknown> {
+  const housing = data.housing as Record<string, unknown>;
+  return {
+    ...data, version: 3,
+    housing: housing.kind === 'propria' ? { ...housing, cost: housing.value } : housing,
+    economy: defaultEconomy(((data.rngState as number) ^ 0x9e3779b9) >>> 0),
+    market: defaultMarket(),
+    investments: {}, rentals: [], retired: false, inss: { years: 0, sumRealGross: 0 }, netWorthHistory: [],
+  };
+}
+
 export function migrate(data: unknown): GameState | null {
   if (!isObj(data) || !hasBaseShape(data)) return null;
-  if (data.version === 2) return isObj(data.bank) ? (data as unknown as GameState) : null;
-  if (data.version === 1) {
-    const debts = (data.debts as Record<string, unknown>[]).map(d => ({ ...d, system: 'price' }));
-    return {
-      ...data, version: 2, debts,
-      bank: {
-        overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
-        cardFactor: CARTAO_LIMITE_FATOR, cardInvoice: 0, cardLines: [], revolving: 0, nextDebtId: 1,
-      },
-    } as unknown as GameState;
-  }
+  if (data.version === 3) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) ? (data as unknown as GameState) : null;
+  if (data.version === 2) return isObj(data.bank) ? (v2ToV3(data) as unknown as GameState) : null;
+  if (data.version === 1) return v2ToV3(v1ToV2(data)) as unknown as GameState;
   return null;
 }
 

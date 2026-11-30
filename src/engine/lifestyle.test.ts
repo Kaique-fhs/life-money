@@ -55,7 +55,7 @@ describe('estilo de vida', () => {
   it('compra casa e muda moradia', () => {
     const s = rich();
     const r = buyHouse(s, 'padrao'); if (!r.ok) throw 0;
-    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'padrao', value: 45000000 });
+    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'padrao', value: 45000000, cost: 45000000 });
     expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: casa padrão', amount: -45000000 });
     expect(buyHouse(newGame('A', 'x', 1), 'padrao')).toEqual({ ok: false, error: 'Saldo insuficiente.' });
     const a = setHousing(rich(), { kind: 'aluguel', tier: 'padrao' }); if (!a.ok) throw 0;
@@ -84,7 +84,7 @@ describe('estilo de vida', () => {
     expect(lines).toContainEqual({ label: 'Custos do carro', amount: -750000 });
   });
   it('casa própria: condomínio, transporte público; sem carro', () => {
-    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000 } } as GameState;
+    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000, cost: 20000000 } } as GameState;
     expect(annualCostLines(s, 0)).toEqual([
       { label: 'Custo de vida', amount: -1800000 },
       { label: 'Condomínio e IPTU', amount: -160000 },
@@ -101,7 +101,7 @@ describe('estilo de vida', () => {
     expect(annualCostLines(f, 0)).toEqual([]);
   });
   it('casa própria: não troca moradia nem compra outra', () => {
-    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000 } } as GameState;
+    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000, cost: 20000000 } } as GameState;
     expect(setHousing(s, { kind: 'pais' })).toEqual({ ok: false, error: 'Você mora na sua casa própria.' });
     expect(buyHouse(s, 'padrao')).toEqual({ ok: false, error: 'Você já tem casa própria.' });
   });

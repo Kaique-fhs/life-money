@@ -1,6 +1,4 @@
 // Todos os valores abaixo são valor inicial de balanceamento.
-// O Plano 3 troca por Selic variável.
-export const SELIC_FIXA = 0.12;
 export const CHEQUE_ESPECIAL_JUROS_MES = 0.08;
 // Fração da renda líquida mensal.
 export const CHEQUE_ESPECIAL_LIMITE_FRACAO = 0.5;
