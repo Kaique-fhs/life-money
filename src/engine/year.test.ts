@@ -119,7 +119,9 @@ describe('ciclo do ano', () => {
   });
   it('FIES entra na carência e não sai da conta', () => {
     const study = { courseId: 'computacao', mode: 'particular', fies: true, partTime: false, yearsDone: 0, yearsTotal: 4 } as const;
-    const s = openYear({ ...newGame('A', 'x', 1), year: 2, career: { ...newGame('A', 'x', 1).career, study } } as GameState);
+    // events.rngState 2: semente sem nenhum imprevisto no ano 2 (a sem imprevisto mantém o saldo em 0).
+    const base = newGame('A', 'x', 1);
+    const s = openYear({ ...base, year: 2, events: { ...base.events, rngState: 2 }, career: { ...base.career, study } } as GameState);
     expect(s.debts[0]).toMatchObject({ kind: 'fies', carencia: true, principal: Math.round(150000 * 12 * 1.045) });
     expect(s.cash).toBe(0);
   });

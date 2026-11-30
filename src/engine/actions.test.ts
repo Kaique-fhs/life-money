@@ -155,6 +155,8 @@ describe('applyAction', () => {
     s = ok(s, { type: 'SELL_CAR' });
     s = ok(s, { type: 'DO_LEISURE', id: 'restaurantes' });
     s = ok(s, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
+    s = ok(s, { type: 'TOGGLE_INSURANCE', id: 'vida' });
+    expect(s.insurance.vida).toBe(true);
     s = ok(s, { type: 'BUY_HOUSE', tier: 'economica' });
     expect(s.housing.kind).toBe('propria');
   });

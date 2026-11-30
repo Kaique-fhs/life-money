@@ -1,8 +1,10 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
 import { advanceEconomy } from './economy';
+import { openYearEvents } from './events';
 import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
+import { collectiblesClose } from './opportunities';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -76,7 +78,8 @@ export function openYear(s: GameState): GameState {
   }
 
   const log: LogEntry[] = st.year > 1 ? [...st.log, { age: st.age, text: `Ano ${st.year}: ${st.age} anos.` }] : st.log;
-  return {
+  // Imprevistos entram no fim, depois de renda, custos e parcelas (o ano 1 não sorteia).
+  return openYearEvents({
     ...st,
     debts,
     log,
@@ -84,7 +87,7 @@ export function openYear(s: GameState): GameState {
     currentYear: lines,
     cash: st.cash + sumAmount(lines),
     rngState: rng.state(),
-  };
+  });
 }
 
 const MOTIVO: Record<GameOverReason, string> = { morte: 'morte', falencia: 'falência', esgotamento: 'esgotamento' };
@@ -113,6 +116,12 @@ export function endYear(s: GameState): GameState {
   closing.push(...market.lines);
   market.notes.forEach(addLog);
 
+  // 1c. Colecionáveis que vencem (fluxo de rng dos eventos)
+  const col = collectiblesClose(st);
+  st = col.state;
+  closing.push(...col.lines);
+  col.notes.forEach(addLog);
+
   // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
   const closeBank = bankClose(st);
   st = closeBank.state;
@@ -135,6 +144,8 @@ export function endYear(s: GameState): GameState {
   const renda = incomeOfYear(s);
   const happiness = happinessLines(st, annualDebtPayments(st), renda);
   st.happiness = clampHappiness(st.happiness + sumDelta(happiness));
+  // Os pendentes dos imprevistos já foram lidos por saúde e felicidade.
+  st.events = { ...st.events, pendingHealth: [], pendingHappiness: [] };
   // Os flags do ano já foram lidos pela felicidade.
   st.family = { ...st.family, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false };
 

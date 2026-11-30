@@ -4,6 +4,7 @@
   --painel: #0F1626;
   --texto: #1E2430;
   --texto-suave: #4A5160;
+  --cartao-resolvido: #4A5160; /* texto do cartão já resolvido, sobre --card */
   /* Pares de texto com contraste AA (>= 4,5:1), um para cada fundo (razões em styles.test.ts):
      sobre fundo claro (cartões) */
   --verde-sobre-claro: #167A53;
@@ -78,6 +79,9 @@ button { font: inherit; min-height: 44px; cursor: pointer; }
 .abas [role='tab'][aria-selected='true'] { background: var(--amarelo); color: var(--texto); font-weight: 700; }
 .escolha-pagamento .btn { min-height: 44px; }
 .escolha-pagamento .btn[aria-pressed='false'] { background: var(--card); color: var(--texto-suave); border: 1px solid #0003; font-weight: 400; }
+.cartao.resolvido { color: var(--cartao-resolvido); }
+.lista-seguros .btn { min-height: 44px; }
+.lista-seguros .btn[aria-pressed='false'] { background: var(--card); color: var(--texto-suave); border: 1px solid #0003; font-weight: 400; }
 .tabela { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: .9rem; }
 .tabela th, .tabela td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #0001; }
 input[type='text'], select { min-height: 44px; font-size: 1rem; max-width: 100%; }

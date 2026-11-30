@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal } from '../components/Modal';
 import { useGame } from '../GameContext';
 
-export function Menu({ onClose, onRankings }: { onClose(): void; onRankings(): void }) {
+export function Menu({ onClose, onRankings, onImprevistos }: { onClose(): void; onRankings(): void; onImprevistos(): void }) {
   const { abandon } = useGame();
   const [confirmando, setConfirmando] = useState(false);
 
@@ -17,7 +17,8 @@ export function Menu({ onClose, onRankings }: { onClose(): void; onRankings(): v
       ) : (
         <p>
           <button type="button" className="btn" onClick={() => setConfirmando(true)}>Novo jogo</button>{' '}
-          <button type="button" className="btn" onClick={onRankings}>Rankings</button>
+          <button type="button" className="btn" onClick={onRankings}>Rankings</button>{' '}
+          <button type="button" className="btn" onClick={onImprevistos}>Imprevistos possíveis</button>
         </p>
       )}
     </Modal>

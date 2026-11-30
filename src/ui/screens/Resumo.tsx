@@ -25,6 +25,7 @@ export function Resumo() {
   const previa = previewHappiness(p.state, annualDebtPayments(p.state), incomeOfYear(state));
   const limite = creditLimit(state);
   const { ipca, selic, phase } = state.economy.current;
+  const pendentes = state.events.cards.filter((c) => !c.resolved).length;
   const diario = state.log.slice(-DIARIO_MAX).reverse();
 
   const fimDoAno = () => {
@@ -33,6 +34,11 @@ export function Resumo() {
 
   return (
     <>
+      {pendentes > 0 && (
+        <Card>
+          <p>{`Você tem ${pendentes} acontecimento${pendentes === 1 ? '' : 's'} para ver na aba Eventos.`}</p>
+        </Card>
+      )}
       <Card title="Diário da vida">
         <ul className="lista diario">
           {diario.map((e, i) => (

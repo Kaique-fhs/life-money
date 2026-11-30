@@ -10,6 +10,7 @@ import { Lazer } from './vida/Lazer';
 import { Moradia } from './vida/Moradia';
 import { EscolhaPagamento, FormaPagamentoProvider } from './vida/pagamento';
 import { Secao } from './vida/Secao';
+import { Seguros } from './vida/Seguros';
 import { Transporte } from './vida/Transporte';
 
 export function Vida() {
@@ -31,6 +32,7 @@ export function Vida() {
       <Transporte />
       <Lazer />
       <Assinaturas />
+      <Seguros />
       <Influenciador />
       {carreiras && <Modal title="Carreiras" onClose={() => setCarreiras(false)}><Carreiras /></Modal>}
     </FormaPagamentoProvider>

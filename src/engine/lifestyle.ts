@@ -7,6 +7,7 @@ import { courseName, tuitionThisYear } from './careers';
 import { pay, type Result } from './bank';
 import { applyRate, type Cents } from './money';
 import { familyCostLines } from './family';
+import { insuranceCostLines } from './insurance';
 import { saleBreakdown } from './sale';
 import { price } from './state';
 import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, SubscriptionId, Tier4 } from './types';
@@ -28,7 +29,11 @@ const post = (s: GameState, lines: LedgerLine[], patch: Partial<GameState>): Res
 
 export function setHousing(s: GameState, h: { kind: 'pais' } | { kind: 'aluguel'; tier: Tier4 }): Result {
   if (s.housing.kind === 'propria') return fail('Você mora na sua casa própria.');
-  return { ok: true, state: { ...s, housing: h } };
+  // Continuar na mesma moradia não muda nada (o aumento de aluguel acumulado fica).
+  if (h.kind === 'pais' && s.housing.kind === 'pais') return { ok: true, state: s };
+  if (h.kind === 'aluguel' && s.housing.kind === 'aluguel' && h.tier === s.housing.tier) return { ok: true, state: s };
+  // Mudar de casa zera o aumento de aluguel acumulado.
+  return { ok: true, state: { ...s, housing: h, events: { ...s.events, rentFactor: 1 } } };
 }
 
 export function buyHouse(s: GameState, tier: Tier4): Result {
@@ -61,7 +66,7 @@ export function buyCar(s: GameState, tier: CarTier, method: PayMethod = 'conta')
 
 export function sellCar(s: GameState): Result {
   if (!s.car) return fail('Você não tem carro.');
-  return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null });
+  return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null, insurance: { ...s.insurance, auto: false } });
 }
 
 export function doLeisure(s: GameState, id: LeisureId, method: PayMethod = 'conta'): Result {
@@ -86,7 +91,7 @@ export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean =
       ? (retired ? price(CUSTO_VIDA_PAIS_APOSENTADO_MENSAL * 12, s) : applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA))
       : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
   });
-  if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -price(ALUGUEL_MENSAL[h.tier] * 12, s) });
+  if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -Math.round(price(ALUGUEL_MENSAL[h.tier] * 12, s) * s.events.rentFactor) });
   // Proporcional ao valor do bem, que já está em reais do momento: não passa por price().
   if (h.kind === 'propria') lines.push({ label: 'Condomínio e IPTU', amount: -applyRate(h.value, CASA_CUSTO_ANUAL_FRACAO) });
   if (s.car) lines.push({ label: 'Custos do carro', amount: -applyRate(s.car.value, CARRO_CUSTO_ANUAL_FRACAO) });
@@ -94,6 +99,7 @@ export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean =
   (Object.keys(ASSINATURAS) as SubscriptionId[]).forEach((id) => {
     if (s.subscriptions[id]) lines.push({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) });
   });
+  lines.push(...insuranceCostLines(s));
   const st = s.career.study;
   if (st && st.mode === 'particular' && !st.fies) lines.push({ label: `Mensalidade: ${courseName(st.courseId)}`, amount: -tuitionThisYear(s) });
   return lines.filter((l) => l.amount !== 0);

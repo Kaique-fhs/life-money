@@ -23,6 +23,9 @@ export function Moradia() {
       regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria rende felicidade e pode ser comprada à vista aqui ou financiada na aba Banco.`}
     >
       <p><strong>{atual}</strong></p>
+      {h.kind === 'aluguel' && (
+        <p>{`Seu aluguel: ${formatBRL(Math.round(price(ALUGUEL_MENSAL[h.tier], state) * state.events.rentFactor))}/mês${state.events.rentFactor > 1 ? ' (reajustado)' : ''}`}</p>
+      )}
       {h.kind === 'propria' && (
         <p>
           {`Vender a casa rende ${formatBRL(h.value)}, com corretagem de ${formatPct(CORRETAGEM_IMOVEL)} e IR sobre o lucro. Você volta a morar com os pais. `}

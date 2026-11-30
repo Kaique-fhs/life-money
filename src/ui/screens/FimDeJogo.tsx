@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { careerName } from '../../engine/careers';
+import { SEGURO_VIDA_COBERTURA } from '../../config/insurance';
 import { formatBRL } from '../../engine/money';
-import { netWorth } from '../../engine/state';
+import { netWorth, price } from '../../engine/state';
 import type { GameOverReason } from '../../engine/types';
 import { addEntry, entryFromGame } from '../../storage/rankings';
 import { Card } from '../components/Card';
@@ -50,6 +51,9 @@ export function FimDeJogo({ onShowRankings }: { onShowRankings?: () => void }) {
         <li><span>Filhos</span><span className="num">{`${state.family.children.length} filho(s)`}</span></li>
         <li><span>Independência financeira</span><span className="num">{state.fiAge === null ? 'Não atingida' : `${state.fiAge} anos`}</span></li>
       </ul>
+      {over.reason === 'morte' && state.insurance.vida && (
+        <p>{`Legado deixado à família: ${formatBRL(price(SEGURO_VIDA_COBERTURA, state))}`}</p>
+      )}
       <h3>Patrimônio ao longo da vida</h3>
       <Grafico pontos={state.netWorthHistory.map((p) => p.value)} rotulo="Patrimônio ao longo da vida" />
       <h3>Principais acontecimentos</h3>

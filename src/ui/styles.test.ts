@@ -29,6 +29,7 @@ const PARES: [string, string][] = [
   ['--vermelho-sobre-claro', '--card'],
   ['--texto-suave', '--card'],
   ['--texto', '--card'],
+  ['--cartao-resolvido', '--card'],
   ['--verde-sobre-escuro', '--painel'],
   ['--vermelho-sobre-escuro', '--painel'],
   ['--amarelo', '--painel'],
@@ -46,6 +47,13 @@ describe('estilos: contraste AA e alvos de toque', () => {
   it('forma de pagamento não escolhida tem aparência própria e alvo de 44px', () => {
     expect(css).toMatch(/\.escolha-pagamento \.btn\[aria-pressed='false'\]\s*\{[^}]*var\(--texto-suave\)/);
     expect(css).toMatch(/\.escolha-pagamento \.btn\s*\{[^}]*min-height:\s*44px/);
+  });
+  it('cartão resolvido usa cor de texto própria, sem opacidade', () => {
+    expect(css).toMatch(/\.cartao\.resolvido\s*\{[^}]*var\(--cartao-resolvido\)/);
+    expect(css).not.toMatch(/\.cartao[^{]*\{[^}]*opacity/);
+  });
+  it('seguro não contratado tem aparência própria', () => {
+    expect(css).toMatch(/\.lista-seguros \.btn\[aria-pressed='false'\]\s*\{[^}]*var\(--texto-suave\)/);
   });
   it('labels de checkbox têm alvo de toque de 44px e inputs de cartão usam esquema claro', () => {
     expect(css).toMatch(/\.card label\s*\{[^}]*min-height:\s*44px/);

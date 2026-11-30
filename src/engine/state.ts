@@ -3,7 +3,8 @@ import type { Cents } from './money';
 import { rngFrom } from './rng';
 import { IPCA_INICIAL, SELIC_INICIAL } from '../config/economy';
 import { FILHO_FAIXAS } from '../config/family';
-import { ASSET_IDS, type AssetId, type BankState, type Child, type EconomyState, type FamilyState, type GameState } from './types';
+import type { InsuranceId } from '../config/insurance';
+import { ASSET_IDS, type AssetId, type BankState, type Child, type EconomyState, type EventsState, type FamilyState, type GameState } from './types';
 
 export const defaultBank = (): BankState => ({
   overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
@@ -23,12 +24,18 @@ export const defaultFamily = (): FamilyState => ({
   partner: null, offer: null, children: [], tryingChild: false, alimony: false, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false,
 });
 
+export const defaultInsurance = (): Record<InsuranceId, boolean> => ({ saude: false, auto: false, residencial: false, vida: false });
+
+export const defaultEvents = (rngState: number): EventsState => ({
+  rngState, cards: [], pendingHealth: [], pendingHappiness: [], rentFactor: 1, collectibles: [],
+});
+
 // Filhos que moram com o jogador (fica aqui para family.ts e wellbeing.ts usarem sem ciclo de import).
 export const childrenAtHome = (s: GameState): Child[] => s.family.children.filter((c) => !c.withEx && c.age < FILHO_FAIXAS.saiDeCasaAos);
 
 export function newGame(name: string, avatar: string, seed: number): GameState {
   return {
-    version: 4,
+    version: 5,
     rngState: rngFrom(seed).state(),
     player: { name, avatar },
     age: 18,
@@ -69,6 +76,8 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
     inss: { years: 0, sumRealGross: 0 },
     netWorthHistory: [],
     family: defaultFamily(),
+    insurance: defaultInsurance(),
+    events: defaultEvents((rngFrom(seed).state() ^ 0x85ebca6b) >>> 0),
     currentYear: [],
     log: [{ age: 18, text: 'Você fez 18 anos. A vida financeira começa agora.' }],
     lastReport: null,
@@ -92,5 +101,7 @@ export function netWorth(s: GameState): Cents {
   const house = s.housing.kind === 'propria' ? s.housing.value : 0;
   const car = s.car ? s.car.value : 0;
   const debts = s.debts.reduce((sum, d) => sum + d.principal, 0);
-  return s.cash + house + car + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
+  // Colecionáveis valem o preço pago até a venda.
+  const colecionaveis = s.events.collectibles.reduce((sum, c) => sum + c.price, 0);
+  return s.cash + house + car + colecionaveis + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
 }

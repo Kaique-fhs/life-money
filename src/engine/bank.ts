@@ -153,7 +153,7 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
   }
   if (falta() > 0 && st.car) {
     post('Venda forçada: carro', st.car.value);
-    st = { ...st, car: null };
+    st = { ...st, car: null, insurance: { ...st.insurance, auto: false } };
   }
   if (falta() > 0 && st.housing.kind === 'propria') {
     post('Venda forçada: casa', Math.round(st.housing.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL)));
@@ -162,7 +162,8 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
       post('Quitação do financiamento', -mortgage.principal);
       st = { ...st, debts: st.debts.filter((d) => d !== mortgage) };
     }
-    st = { ...st, housing: { kind: 'aluguel', tier: 'economica' } };
+    // Contrato novo: o aumento de aluguel acumulado não vai junto.
+    st = { ...st, housing: { kind: 'aluguel', tier: 'economica' }, events: { ...st.events, rentFactor: 1 } };
   }
   return { state: st, lines, bankrupt: st.cash < -limit };
 }

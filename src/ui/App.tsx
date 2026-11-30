@@ -3,6 +3,8 @@ import { Painel } from './components/Painel';
 import { TabBar, type Tab } from './components/TabBar';
 import { GameProvider, useGame } from './GameContext';
 import { FimDeJogo } from './screens/FimDeJogo';
+import { Eventos } from './screens/Eventos';
+import { ImprevistosPossiveis } from './screens/ImprevistosPossiveis';
 import { Banco } from './screens/Banco';
 import { Investir } from './screens/Investir';
 import { Menu } from './screens/Menu';
@@ -12,7 +14,7 @@ import { Resumo } from './screens/Resumo';
 import { Vida } from './screens/Vida';
 import './styles.css';
 
-type Sobreposicao = 'menu' | 'rankings' | null;
+type Sobreposicao = 'menu' | 'rankings' | 'imprevistos' | null;
 
 function Jogo() {
   const { state } = useGame();
@@ -22,9 +24,11 @@ function Jogo() {
 
   const overlay = sobre === 'rankings'
     ? <Rankings onClose={fechar} />
-    : sobre === 'menu'
-      ? <Menu onClose={fechar} onRankings={() => setSobre('rankings')} />
-      : null;
+    : sobre === 'imprevistos'
+      ? <ImprevistosPossiveis onClose={fechar} />
+      : sobre === 'menu'
+        ? <Menu onClose={fechar} onRankings={() => setSobre('rankings')} onImprevistos={() => setSobre('imprevistos')} />
+        : null;
 
   if (!state) {
     return (
@@ -40,7 +44,7 @@ function Jogo() {
       <main className="conteudo">
         {state.gameOver
           ? <FimDeJogo onShowRankings={() => setSobre('rankings')} />
-          : tab === 'resumo' ? <Resumo /> : tab === 'vida' ? <Vida /> : tab === 'banco' ? <Banco /> : <Investir />}
+          : tab === 'resumo' ? <Resumo /> : tab === 'vida' ? <Vida /> : tab === 'banco' ? <Banco /> : tab === 'investir' ? <Investir /> : <Eventos onCatalogo={() => setSobre('imprevistos')} />}
       </main>
       <TabBar tab={tab} onChange={setTab} />
       {overlay}
