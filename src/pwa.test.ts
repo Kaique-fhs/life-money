@@ -19,9 +19,9 @@ describe('configuração do PWA', () => {
     })
   })
 
-  it('faz precache de svg, png e webmanifest para funcionar offline', () => {
+  it('faz precache de svg, png, webmanifest e woff2 para funcionar offline', () => {
     const padroes = pwaOptions.workbox?.globPatterns ?? []
-    expect(padroes).toEqual(['**/*.{js,css,html,svg,png,webmanifest}'])
+    expect(padroes).toEqual(['**/*.{js,css,html,svg,png,webmanifest,woff2}'])
   })
 
   it('declara ícones que existem em public/', () => {
