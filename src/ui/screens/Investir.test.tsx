@@ -62,3 +62,31 @@ it('aba Investir abre pela barra', async () => {
   await userEvent.click(screen.getByRole('button', { name: '📈 Investir' }));
   expect(screen.getByText('Economia do ano')).toBeInTheDocument();
 });
+
+it('limpa o valor depois de investir com sucesso', async () => {
+  renderWithGame(<Investir />, comRenda(brl(10000)));
+  const cdb = grupo('Ativo CDB Banco Aurora (FGC)');
+  const campo = within(cdb).getByLabelText('Valor (R$)') as HTMLInputElement;
+  await userEvent.type(campo, '1000');
+  await userEvent.click(within(cdb).getByRole('button', { name: 'Investir em CDB Banco Aurora (FGC)' }));
+  expect(campo.value).toBe('');
+});
+
+it('limpa o valor da venda depois de vender parte', async () => {
+  const base = comRenda(brl(1000));
+  renderWithGame(<Investir />, { ...base, investments: { cdb: { value: brl(500), cost: brl(500), pledged: false } } });
+  const posicao = grupo('Posição CDB Banco Aurora (FGC)');
+  const campo = within(posicao).getByLabelText('Valor da venda (R$)') as HTMLInputElement;
+  await userEvent.type(campo, '100');
+  await userEvent.click(within(posicao).getByRole('button', { name: 'Vender' }));
+  expect(campo.value).toBe('');
+});
+
+it('o texto da carteira segue o ADR-001 (garantia vendável só com a conta negativa)', async () => {
+  const base = comRenda(brl(1000));
+  renderWithGame(<Investir />, { ...base, investments: { cdb: { value: brl(500), cost: brl(500), pledged: false } } });
+  await userEvent.click(screen.getByRole('button', { name: 'Regra: Sua carteira' }));
+  const texto = document.body.textContent ?? '';
+  expect(texto).not.toContain('só com a conta positiva');
+  expect(texto).toContain('conta negativa');
+});

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SAVE_VERSION } from '../engine/types';
 import { defaultEvents, defaultFamily } from '../engine/state';
 import { endYear, startGame } from '../engine/year';
 import { SAVE_KEY, clearGame, loadGame, migrate, saveGame } from './save';
@@ -95,6 +96,14 @@ describe('save', () => {
     expect(migrate(JSON.parse(JSON.stringify(semEconomy)))).toBeNull();
     const { family: _f, ...semFamily } = startGame('Ana', '👩', 7);
     expect(migrate(JSON.parse(JSON.stringify(semFamily)))).toBeNull();
+  });
+  it('save v5 do Plano 5 continua carregando', () => {
+    // partida do Plano 5 (versão 5, com seguros e eventos) jogada alguns anos e gravada como JSON.
+    let s = startGame('Ana', '👩', 7);
+    for (let i = 0; i < 3; i++) s = endYear(s);
+    expect(s.version).toBe(SAVE_VERSION);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    expect(loadGame()).toEqual(s);
   });
   it('migrate recusa versão desconhecida', () => {
     expect(migrate({ version: 6 })).toBeNull();

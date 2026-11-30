@@ -4,7 +4,7 @@ import { rngFrom } from './rng';
 import { IPCA_INICIAL, SELIC_INICIAL } from '../config/economy';
 import { FILHO_FAIXAS } from '../config/family';
 import type { InsuranceId } from '../config/insurance';
-import { ASSET_IDS, type AssetId, type BankState, type Child, type EconomyState, type EventsState, type FamilyState, type GameState } from './types';
+import { ASSET_IDS, SAVE_VERSION, type AssetId, type BankState, type Child, type EconomyState, type EventsState, type FamilyState, type GameState } from './types';
 
 export const defaultBank = (): BankState => ({
   overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
@@ -35,7 +35,7 @@ export const childrenAtHome = (s: GameState): Child[] => s.family.children.filte
 
 export function newGame(name: string, avatar: string, seed: number): GameState {
   return {
-    version: 5,
+    version: SAVE_VERSION,
     rngState: rngFrom(seed).state(),
     player: { name, avatar },
     age: 18,

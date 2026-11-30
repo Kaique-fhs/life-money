@@ -13,6 +13,8 @@ import '../tutorial.css';
 
 interface Cartao { titulo: string; frases: string[] }
 
+const NOMES_SEGUROS = Object.values(SEGUROS).map((s) => s.nome.toLowerCase());
+
 const CARTOES: Cartao[] = [
   { titulo: 'Objetivo', frases: [
     'Você começa aos 18 anos e vive o quanto aguentar, ano a ano.',
@@ -45,7 +47,7 @@ const CARTOES: Cartao[] = [
     'Pós, MBA e cursos online aumentam o salário da carreira.',
   ] },
   { titulo: 'Seguros', frases: [
-    `Há quatro seguros: ${SEGUROS.saude.nome.toLowerCase()}, ${SEGUROS.auto.nome.toLowerCase()}, ${SEGUROS.residencial.nome.toLowerCase()} e ${SEGUROS.vida.nome.toLowerCase()}.`,
+    `Há ${NOMES_SEGUROS.length} seguros: ${NOMES_SEGUROS.slice(0, -1).join(', ')} e ${NOMES_SEGUROS[NOMES_SEGUROS.length - 1]}.`,
     'Eles custam todo ano, mas reduzem ou cobrem as perdas dos imprevistos.',
     'Vale contratar o que protege aquilo que você tem.',
   ] },

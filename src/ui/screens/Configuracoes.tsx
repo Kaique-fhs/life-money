@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { clearRankings } from '../../storage/rankings';
+import { SAVE_VERSION } from '../../engine/types';
 import { Modal } from '../components/Modal';
 
-// versão do formato do save (a mesma de engine/state.ts).
-const VERSAO_SAVE = 5;
 
 export function Configuracoes({ onClose, onTutorial }: { onClose(): void; onTutorial(): void }) {
   const [confirmando, setConfirmando] = useState(false);
@@ -24,7 +23,7 @@ export function Configuracoes({ onClose, onTutorial }: { onClose(): void; onTuto
         </p>
       )}
       {apagado && <p role="status">Rankings apagados.</p>}
-      <p>{`Versão do save: ${VERSAO_SAVE}`}</p>
+      <p>{`Versão do save: ${SAVE_VERSION}`}</p>
     </Modal>
   );
 }

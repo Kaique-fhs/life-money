@@ -28,7 +28,7 @@ export function Financiamento() {
     <Secao
       titulo="Financiamento imobiliário"
       resumo={`Juros de ${formatPct(mortgageRate(state))} ao ano, entrada mínima de ${formatPct(FINANCIAMENTO.entradaMin)}.`}
-      regra={`Sistema SAC: a amortização é constante e a parcela cai a cada ano. A primeira parcela não pode passar de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda líquida do ano (${formatBRL(teto)}). Prazo de até ${FINANCIAMENTO.anosMax} anos. Se você vender ou perder a casa, o saldo é quitado.`}
+      regra={`Sistema SAC: a amortização é constante e a parcela cai a cada ano. A primeira parcela não pode passar de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda líquida do ano (${formatBRL(teto)}). Prazo de até ${FINANCIAMENTO.anosMax} anos. Se o banco vender a casa (venda forçada), o saldo é quitado com o valor.`}
     >
       <label>
         Tipo de casa

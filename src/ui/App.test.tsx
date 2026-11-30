@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { SAVE_VERSION } from '../engine/types';
 import { startGame } from '../engine/year';
 import { PREFS_KEY, loadPrefs, savePrefs } from '../storage/prefs';
 import { RANKINGS_KEY } from '../storage/rankings';
@@ -100,7 +101,7 @@ it('apagar rankings pede confirmação', async () => {
   await criarPersonagem();
   await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
   await userEvent.click(screen.getByRole('button', { name: 'Configurações' }));
-  expect(screen.getByText(/Versão do save/)).toBeInTheDocument();
+  expect(screen.getByText(`Versão do save: ${SAVE_VERSION}`)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Apagar rankings' }));
   expect(screen.getByText(/Todos os rankings serão apagados/)).toBeInTheDocument();
   expect(localStorage.getItem(RANKINGS_KEY)).not.toBeNull();
