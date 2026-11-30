@@ -216,6 +216,11 @@ export function endYear(s: GameState): GameState {
     }
   }
 
+  // Promoção aos 18: antes do relatório, para o aviso entrar no extrato do ano (registro com a idade nova).
+  if (!over && s.age + 1 === IDADE_MAIORIDADE && st.career.job === 'part' && !st.career.study?.partTime) {
+    st = { ...st, career: { ...st.career, job: 'full' }, log: [...st.log, { age: IDADE_MAIORIDADE, text: 'Você fez 18 anos: seu emprego passou a tempo integral.' }] };
+  }
+
   // 11. Relatório
   const money = [...s.currentYear, ...closing];
   st.lastReport = {
@@ -233,10 +238,6 @@ export function endYear(s: GameState): GameState {
     return st;
   }
   st.age = s.age + 1;
-  if (st.age === IDADE_MAIORIDADE && st.career.job === 'part' && !st.career.study?.partTime) {
-    st = { ...st, career: { ...st.career, job: 'full' } };
-    addLog('Você fez 18 anos: seu emprego passou a tempo integral.');
-  }
   st.year = s.year + 1;
   return openYear(st);
 }

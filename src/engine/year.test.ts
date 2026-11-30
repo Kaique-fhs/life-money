@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
 import { newGame } from './state';
 import { comRenda } from './testFixtures';
-import type { GameState } from './types';
+import type { GameState, Study } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
 
 describe('ciclo do ano', () => {
@@ -11,11 +11,13 @@ describe('ciclo do ano', () => {
     const s = endYear({ ...base, career: { ...base.career, current: 'professor', job: 'part' } });
     expect(s.age).toBe(18);
     expect(s.career.job).toBe('full');
-    expect(s.log.map((l) => l.text)).toContain('Você fez 18 anos: seu emprego passou a tempo integral.');
+    const aviso = 'Você fez 18 anos: seu emprego passou a tempo integral.';
+    expect(s.lastReport!.events).toContain(aviso);
+    expect(s.log.find((l) => l.text === aviso)?.age).toBe(18);
   });
   it('aos 18, quem estuda em meio período continua com emprego de meio período, sem o aviso', () => {
     const base = startGame('A', 'x', 1);
-    const study = { courseId: 'administracao', yearsLeft: 4, partTime: true, private: false } as unknown as NonNullable<GameState['career']['study']>;
+    const study: Study = { courseId: 'licenciatura', mode: 'particular', fies: false, partTime: true, yearsDone: 0, yearsTotal: 4 };
     const s = endYear({ ...base, career: { ...base.career, current: 'professor', job: 'part', study } });
     expect(s.career.job).toBe('part');
     expect(s.log.map((l) => l.text)).not.toContain('Você fez 18 anos: seu emprego passou a tempo integral.');
