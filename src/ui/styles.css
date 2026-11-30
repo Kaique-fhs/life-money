@@ -353,6 +353,9 @@ button.chip:hover { border-color: var(--amarelo); }
   background: var(--superficie); border: 2px solid var(--superficie-borda); border-radius: 12px;
 }
 .campo-moldura:focus-within { border-color: var(--amarelo); }
+.campo-moldura input:focus-visible { outline: none; }
+.campo-moldura input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+.campo-moldura input::-webkit-outer-spin-button, .campo-moldura input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .campo-prefixo { flex: none; color: var(--amarelo); font-family: var(--fonte-titulo); font-weight: 800; }
 .card .campo-moldura input:not([type='checkbox']):not([type='radio']) {
   flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent;
