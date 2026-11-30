@@ -21,6 +21,13 @@ export function incomeOfYear(s: GameState): Cents {
     .reduce((sum, l) => sum + l.amount, 0);
 }
 
+// Renda líquida de trabalho só do jogador (sem o salário do cônjuge): base da pensão e das despesas de referência.
+export function playerWorkIncome(s: GameState): Cents {
+  return s.currentYear
+    .filter((l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')))
+    .reduce((sum, l) => sum + l.amount, 0);
+}
+
 // Soma do valor dos ativos em garantia.
 export function pledgedValue(s: GameState): Cents {
   return Object.values(s.investments).reduce((sum, h) => sum + (h?.pledged ? h.value : 0), 0);

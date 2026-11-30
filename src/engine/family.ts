@@ -4,7 +4,7 @@ import {
   NAMORO_CUSTO_MENSAL, NAMORO_MIN_ANOS, NOMES, PENSAO_FRACAO, PROFISSOES_PARCEIRO, SEPARACAO_CONTRIBUICAO, VELHICE,
 } from '../config/family';
 import { ESTRESSE_PARCELAS } from '../config/wellbeing';
-import { incomeOfYear, pay, type Result } from './bank';
+import { forcedSale, incomeOfYear, pay, type Result } from './bank';
 import { annualDebtPayments } from './loans';
 import { formatBRL, type Cents } from './money';
 import type { Rng } from './rng';
@@ -23,17 +23,28 @@ export function familyIncomeLines(s: GameState): LedgerLine[] {
   return amount > 0 ? [{ label: `Salário do cônjuge (${s.family.partner!.job})`, amount }] : [];
 }
 
-function childLine(s: GameState, c: Child): LedgerLine {
+function childBase(c: Child): { faixa: string; base: Cents } {
   const f = FILHO_FAIXAS;
-  let nome: string;
-  let mensal: Cents;
-  if (c.age <= f.bebeAte) { nome = 'creche'; mensal = FILHO_CUSTO_MENSAL.bebe; }
-  else if (c.age <= f.escolaAte) {
-    if (c.school === 'particular') { nome = 'escola particular'; mensal = FILHO_CUSTO_MENSAL.escolaParticular; }
-    else { nome = 'escola pública'; mensal = FILHO_CUSTO_MENSAL.escolaPublica; }
-  } else if (c.college === 'particular') { nome = 'faculdade particular'; mensal = FILHO_CUSTO_MENSAL.faculdadeParticular; }
-  else { nome = 'faculdade pública'; mensal = FILHO_CUSTO_MENSAL.faculdadePublica; }
-  return { label: `Filho: ${c.name} (${nome})`, amount: -price(mensal * 12, s) };
+  if (c.age <= f.bebeAte) return { faixa: 'creche', base: FILHO_CUSTO_MENSAL.bebe };
+  if (c.age <= f.escolaAte) {
+    return c.school === 'particular'
+      ? { faixa: 'escola particular', base: FILHO_CUSTO_MENSAL.escolaParticular }
+      : { faixa: 'escola pública', base: FILHO_CUSTO_MENSAL.escolaPublica };
+  }
+  return c.college === 'particular'
+    ? { faixa: 'faculdade particular', base: FILHO_CUSTO_MENSAL.faculdadeParticular }
+    : { faixa: 'faculdade pública', base: FILHO_CUSTO_MENSAL.faculdadePublica };
+}
+
+// Faixa e custo mensal (em centavos de hoje) de um filho: a UI e o extrato usam a mesma escolha.
+export function childMonthlyCost(s: GameState, c: Child): { faixa: string; mensal: Cents } {
+  const { faixa, base } = childBase(c);
+  return { faixa, mensal: price(base, s) };
+}
+
+function childLine(s: GameState, c: Child): LedgerLine {
+  const { faixa, base } = childBase(c);
+  return { label: `Filho: ${c.name} (${faixa})`, amount: -price(base * 12, s) };
 }
 
 export function familyCostLines(s: GameState, baseLines: LedgerLine[], netIncome: Cents): LedgerLine[] {
@@ -85,21 +96,37 @@ export function propose(s: GameState, party: keyof typeof FESTA, regime: Regime)
   return { ok: true, state: logEntry(r.state, `Casou com ${p.name} (${nome}).`) };
 }
 
-// Divórcio sem mexer em currentYear: quem chama decide onde a linha da partilha vai (extrato do ano ou fechamento).
+// Partilha na comunhão: metade do que o patrimônio cresceu acima de 0 desde o casamento, nunca mais que metade do patrimônio atual.
+export function divorceSettlement(s: GameState): Cents {
+  const p = s.family.partner;
+  if (p?.stage !== 'casado' || p.regime !== 'comunhao') return 0;
+  const nw = netWorth(s);
+  const share = Math.round(Math.max(0, nw - Math.max(0, p.netWorthAtMarriage)) / 2);
+  return Math.min(share, Math.floor(Math.max(0, nw) / 2));
+}
+
+// Divórcio sem mexer em currentYear: quem chama decide onde as linhas vão (extrato do ano ou fechamento).
+// A partilha nunca vira cheque especial: se a conta ficar negativa, vende o que a venda forçada vende, na ordem da spec.
 function divorceCore(s: GameState): { state: GameState; lines: LedgerLine[]; note: string } {
   const p = s.family.partner!;
   const lines: LedgerLine[] = [];
-  let cash = s.cash;
-  if (p.regime === 'comunhao') {
-    const share = Math.round(Math.max(0, netWorth(s) - p.netWorthAtMarriage) / 2);
-    if (share > 0) { lines.push({ label: 'Partilha do divórcio', amount: -share }); cash -= share; }
+  let st: GameState = s;
+  const share = divorceSettlement(s);
+  if (share > 0) {
+    lines.push({ label: 'Partilha do divórcio', amount: -share });
+    st = { ...st, cash: st.cash - share };
+    if (st.cash < 0) {
+      const sold = forcedSale(st, 0);
+      st = sold.state;
+      lines.push(...sold.lines);
+    }
   }
-  const children = s.family.children.map((c) => (childrenAtHome(s).includes(c) ? { ...c, withEx: true } : c));
+  const children = st.family.children.map((c) => (childrenAtHome(s).includes(c) ? { ...c, withEx: true } : c));
   const family = {
-    ...s.family, partner: null, tryingChild: false, divorcedThisYear: true, children,
+    ...st.family, partner: null, tryingChild: false, divorcedThisYear: true, children,
     alimony: children.some((c) => c.age < FILHO_FAIXAS.saiDeCasaAos),
   };
-  return { state: { ...s, cash, family }, lines, note: `Divórcio de ${p.name}.` };
+  return { state: { ...st, family }, lines, note: `Divórcio de ${p.name}.` };
 }
 
 export function divorce(s: GameState, _reason: 'escolha' | 'sorteio'): GameState {
@@ -119,7 +146,7 @@ export function divorceChance(s: GameState): number {
 
 export function tryChild(s: GameState, on: boolean): Result {
   if (s.family.partner?.stage !== 'casado') return fail('Você precisa estar casado.');
-  if (s.age > IDADE_MAX_FILHO) return fail(`Depois dos ${IDADE_MAX_FILHO} anos o jogo não sorteia mais filhos.`);
+  if (on && s.age > IDADE_MAX_FILHO) return fail(`Depois dos ${IDADE_MAX_FILHO} anos o jogo não sorteia mais filhos.`);
   return { ok: true, state: { ...s, family: { ...s.family, tryingChild: on } } };
 }
 

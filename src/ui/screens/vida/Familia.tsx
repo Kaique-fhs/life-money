@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  CHANCE_CONHECER, FESTA, FILHO_CUSTO_MENSAL, FILHO_FAIXAS, NAMORO_MIN_ANOS, PENSAO_FRACAO,
+  CHANCE_CONHECER, FESTA, FILHO_FAIXAS, NAMORO_MIN_ANOS, PENSAO_FRACAO,
 } from '../../../config/family';
-import { incomeOfYear } from '../../../engine/bank';
-import { familyCostLines } from '../../../engine/family';
+import { playerWorkIncome } from '../../../engine/bank';
+import { childMonthlyCost, divorceSettlement, familyCostLines } from '../../../engine/family';
 import { baseCostLines } from '../../../engine/lifestyle';
-import { applyRate, formatBRL, formatPct } from '../../../engine/money';
+import { formatBRL, formatPct } from '../../../engine/money';
 import { childrenAtHome, price } from '../../../engine/state';
 import type { Child, Regime } from '../../../engine/types';
 import { useGame } from '../../GameContext';
@@ -18,32 +18,20 @@ const ROTULO_REGIME: Record<Regime, string> = {
   separacao: 'Separação de bens (finanças separadas)',
 };
 
-function custoMensalFilho(c: Child): number {
-  const f = FILHO_FAIXAS;
-  const m = FILHO_CUSTO_MENSAL;
-  if (c.age <= f.bebeAte) return m.bebe;
-  if (c.age <= f.escolaAte) return c.school === 'particular' ? m.escolaParticular : m.escolaPublica;
-  return c.college === 'particular' ? m.faculdadeParticular : m.faculdadePublica;
-}
-
-function faixa(c: Child): string {
-  if (c.age <= FILHO_FAIXAS.bebeAte) return 'creche';
-  if (c.age <= FILHO_FAIXAS.escolaAte) return 'escola';
-  return 'faculdade';
-}
-
 export function Familia() {
   const { state, dispatch } = useGame();
   const [festa, setFesta] = useState<Festa>('simples');
   const [regime, setRegime] = useState<Regime>('comunhao');
+  const [divorciando, setDivorciando] = useState(false);
   if (!state) return null;
   const { partner, offer, children, tryingChild } = state.family;
-  const renda = incomeOfYear(state);
-  const gasto = -familyCostLines(state, baseCostLines(state, renda), renda)
-    .filter((l) => l.amount < 0).reduce((sum, l) => sum + l.amount, 0);
+  const renda = playerWorkIncome(state);
+  const custos = familyCostLines(state, baseCostLines(state, renda), renda);
+  const gasto = -custos.filter((l) => l.amount < 0).reduce((sum, l) => sum + l.amount, 0);
   const emCasa = childrenAtHome(state);
   const comEx = children.filter((c) => c.withEx && c.age < FILHO_FAIXAS.saiDeCasaAos);
-  const pensao = applyRate(renda, PENSAO_FRACAO);
+  const pensao = -(custos.find((l) => l.label === 'Pensão alimentícia')?.amount ?? 0);
+  const partilha = divorceSettlement(state);
   const anoNamoro = NAMORO_MIN_ANOS === 1 ? 'ano' : 'anos';
 
   return (
@@ -98,8 +86,17 @@ export function Familia() {
             >
               Tentar ter filho
             </button>{' '}
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'DIVORCE' })}>Divorciar</button>
+            {!divorciando && <button type="button" className="btn" onClick={() => setDivorciando(true)}>Divorciar</button>}
           </p>
+          {divorciando && (
+            <p>
+              {partilha > 0
+                ? `Divorciar-se divide o patrimônio: a partilha estimada é de ${formatBRL(partilha)}, paga com o saldo e, se faltar, com a venda de ativos. Confirmar?`
+                : 'Divorciar-se encerra o casamento. Confirmar?'}{' '}
+              <button type="button" className="btn" onClick={() => { setDivorciando(false); dispatch({ type: 'DIVORCE' }); }}>Confirmar divórcio</button>{' '}
+              <button type="button" className="btn" onClick={() => setDivorciando(false)}>Cancelar</button>
+            </p>
+          )}
         </>
       )}
       {(emCasa.length > 0 || comEx.length > 0) && (
@@ -110,7 +107,7 @@ export function Familia() {
             const faculdade = c.age > FILHO_FAIXAS.escolaAte;
             return (
               <li key={`${c.name}-${i}`}>
-                <span>{`${c.name}, ${c.age} anos · ${faixa(c)} · ${formatBRL(price(custoMensalFilho(c), state))}/mês`}</span>
+                <span>{`${c.name}, ${c.age} anos · ${childMonthlyCost(state, c).faixa} · ${formatBRL(childMonthlyCost(state, c).mensal)}/mês`}</span>
                 {escola && (
                   <select
                     aria-label={`Escola de ${c.name}`}

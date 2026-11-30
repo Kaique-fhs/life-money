@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardLimit, creditLimit, incomeOfYear } from './bank';
-import { acceptDate, divorce, divorceChance, endRelationship, familyCostLines, familyEvents, familyIncomeLines, partnerAnnualNet, propose } from './family';
+import { cardLimit, creditLimit, incomeOfYear, playerWorkIncome } from './bank';
+import { acceptDate, childMonthlyCost, divorce, divorceChance, divorceSettlement, endRelationship, familyCostLines, familyEvents, familyIncomeLines, partnerAnnualNet, propose } from './family';
 import { applyAction } from './actions';
 import { fixedRng } from './rng';
 import { happinessLines } from './wellbeing';
@@ -256,6 +256,50 @@ describe('família: divórcio', () => {
     const s = comFamilia(comRenda(0), { partner: parceiro({ regime: 'separacao' }), children: [filho(30)] });
     expect(divorce(s, 'escolha').family.alimony).toBe(false);
   });
+  it('partilha sem caixa vende CDB em vez de abrir cheque especial', () => {
+    const s = { ...casado(0), investments: { cdb: { value: brl(1000000), cost: brl(1000000), pledged: false } } };
+    const d = divorce(s, 'escolha');
+    expect(d.currentYear.some((l) => l.label === 'Partilha do divórcio' && l.amount === -brl(500000))).toBe(true);
+    expect(d.currentYear.some((l) => l.label.startsWith('Venda forçada'))).toBe(true);
+    expect(d.cash).toBeGreaterThanOrEqual(0);
+    expect(d.investments.cdb!.value).toBeLessThan(brl(1000000));
+  });
+  it('casou com patrimônio negativo: partilha só sobre o ganho acima de 0', () => {
+    const s = casado(brl(300000), { netWorthAtMarriage: -brl(200000) });
+    expect(divorceSettlement(s)).toBe(brl(150000));
+    expect(divorce(s, 'escolha').cash).toBe(brl(150000));
+  });
+  it('com patrimônio atual negativo não há partilha', () => {
+    const s = casado(-brl(1000), { netWorthAtMarriage: -brl(5000) });
+    expect(divorceSettlement(s)).toBe(0);
+    const d = divorce(s, 'escolha');
+    expect(d.cash).toBe(-brl(1000));
+    expect(d.currentYear.some((l) => l.label === 'Partilha do divórcio')).toBe(false);
+  });
+  it('divórcio sorteado no endYear lança a partilha no extrato do ano', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const a = endYear({ ...casado(brl(300000)), rngState: seed });
+      if (a.gameOver || !a.family.divorcedThisYear) continue;
+      expect(a.lastReport!.money.some((l) => l.label === 'Partilha do divórcio')).toBe(true);
+      return;
+    }
+    throw new Error('nenhuma semente sorteou divórcio');
+  });
+  it('pensão usa só a renda do jogador, mesmo casado de novo em comunhão', () => {
+    const base = comFamilia(comRenda(brl(100000)), {
+      partner: parceiro(), alimony: true, children: [filho(5, { withEx: true })],
+    });
+    const s = { ...base, currentYear: [...base.currentYear, { label: 'Salário do cônjuge (engenheira(o))', amount: brl(114000) }] };
+    expect(incomeOfYear(s)).toBeGreaterThan(playerWorkIncome(s));
+    expect(playerWorkIncome(s)).toBe(brl(60000));
+    expect(linha(familyCostLines(s, [], playerWorkIncome(s)), 'Pensão')?.amount).toBe(-brl(12000));
+    const sem = { ...s, currentYear: s.currentYear.filter((l) => !l.label.startsWith('Salário do cônjuge')) };
+    expect(annualExpenses(s)).toBe(annualExpenses(sem));
+  });
+  it('childMonthlyCost devolve faixa e mensal da linha de custo', () => {
+    const s = comRenda(0);
+    expect(childMonthlyCost(s, filho(10, { school: 'particular' }))).toEqual({ faixa: 'escola particular', mensal: brl(1400) });
+  });
   it('chance de divórcio sobe com estresse e infelicidade', () => {
     const base = { ...casado(brl(1000)), happiness: 100 };
     expect(divorceChance(base)).toBeCloseTo(0.02);
@@ -277,6 +321,8 @@ describe('família: filhos', () => {
     expect(err(applyAction(casalIdade(46), { type: 'TRY_CHILD', on: true }))).toBe('Depois dos 45 anos o jogo não sorteia mais filhos.');
     expect(okR(applyAction(casalIdade(45), { type: 'TRY_CHILD', on: true })).family.tryingChild).toBe(true);
     expect(okR(applyAction(casalIdade(45, { tryingChild: true }), { type: 'TRY_CHILD', on: false })).family.tryingChild).toBe(false);
+    // desligar é sempre permitido, mesmo depois dos 45
+    expect(okR(applyAction(casalIdade(60, { tryingChild: true }), { type: 'TRY_CHILD', on: false })).family.tryingChild).toBe(false);
   });
   it('nascimento com fixedRng: tentando nasce; sem tentar só com a chance de surpresa', () => {
     // 1º valor: chance de nascer; 2º: nome (índice 0 = Ana); 3º: divórcio (0.99 = não)

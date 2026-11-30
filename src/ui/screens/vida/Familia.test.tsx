@@ -68,5 +68,16 @@ it('filho com o ex-cônjuge aparece com a pensão', () => {
 it('divorciar volta a solteiro', async () => {
   renderWithGame(<Familia />, comFamilia({ partner: partner({ stage: 'casado', regime: 'separacao' }) }));
   await userEvent.click(screen.getByRole('button', { name: 'Divorciar' }));
+  expect(screen.queryByText(/Ninguém novo este ano/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar divórcio' }));
   expect(screen.getByText(/Ninguém novo este ano/)).toBeInTheDocument();
+});
+
+it('divorciar pede confirmação, mostra a partilha da comunhão e permite cancelar', async () => {
+  renderWithGame(<><Familia /><Saldo /></>, comFamilia({ partner: partner({ stage: 'casado', regime: 'comunhao' }) }, brl(100000)));
+  await userEvent.click(screen.getByRole('button', { name: 'Divorciar' }));
+  expect(screen.getByText(/partilha estimada é de R\$\s50\.000,00/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(screen.getByRole('button', { name: 'Divorciar' })).toBeInTheDocument();
+  expect(screen.getByLabelText('saldo')).toHaveTextContent(String(brl(100000)));
 });
