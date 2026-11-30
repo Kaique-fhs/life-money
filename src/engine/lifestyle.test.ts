@@ -65,6 +65,18 @@ describe('estilo de vida', () => {
     expect(annualCostLines(newGame('A', 'x', 1), 0)).toEqual([]);
     expect(annualCostLines(newGame('A', 'x', 1), brl(20000))).toEqual([{ label: 'Custo de vida', amount: -200000 }]);
   });
+  it('aposentado morando com os pais paga custo de vida fixo e transporte; quem trabalha segue com 10%', () => {
+    const base = newGame('A', 'x', 1);
+    const ret = { ...base, retired: true };
+    expect(annualCostLines(ret, 0)).toEqual([
+      { label: 'Custo de vida', amount: -150000 * 12 },
+      { label: 'Transporte público', amount: -25000 * 12 },
+    ]);
+    expect(annualCostLines(ret, brl(20000))).toEqual(annualCostLines(ret, 0));
+    expect(annualCostLines(base, brl(20000))).toEqual([{ label: 'Custo de vida', amount: -200000 }]);
+    const comCarro = { ...ret, car: { tier: 'popular' as const, value: 7500000 } };
+    expect(annualCostLines(comCarro, 0).map((l) => l.label)).toEqual(['Custo de vida', 'Custos do carro']);
+  });
   it('renda negativa morando com os pais não gera custo de vida positivo', () => {
     expect(annualCostLines(newGame('A', 'x', 1), -brl(1000))).toEqual([]);
   });

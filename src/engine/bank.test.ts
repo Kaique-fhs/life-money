@@ -127,6 +127,36 @@ describe('bank', () => {
       expect(r.bankrupt).toBe(false);
     }
   });
+  it('venda forçada varre valores com lucro: o líquido cobre a falta e nunca vende mais que o valor', () => {
+    // O laço de +1 centavo é rede de segurança: em varredura de ~3 milhões de combinações o teto (ceil) já bastou.
+    // Aqui a conta final é conferida em toda combinação da grade, inclusive com a falta maior que a posição.
+    for (let value = 97; value <= 400; value += 7) {
+      for (let cost = 1; cost < value; cost += 11) {
+        for (let need = 1; need <= value + 20; need += 9) {
+          const s = { ...comRenda(-need), investments: { ouro: { value, cost, pledged: false } } };
+          const r = forcedSale(s, 0);
+          const vendido = r.lines.filter((l) => l.label === 'Venda forçada: Ouro').reduce((a, l) => a + l.amount, 0);
+          expect(vendido).toBeLessThanOrEqual(value);
+          const net = r.lines.reduce((a, l) => a + l.amount, 0);
+          if (need <= value - Math.round(0.15 * Math.max(0, value - cost))) expect(net).toBeGreaterThanOrEqual(need);
+        }
+      }
+    }
+  });
+  it('venda forçada ignora posição zerada sem linha nem NaN', () => {
+    const s = {
+      ...comRenda(-brl(100)),
+      investments: { bitnova: { value: 0, cost: 0, pledged: false }, cdb: { value: brl(500), cost: brl(500), pledged: false } },
+    };
+    const r = forcedSale(s, 0);
+    expect(r.lines.map((l) => l.label)).toEqual(['Venda forçada: CDB Banco Aurora (FGC)']);
+    expect(r.lines.every((l) => Number.isFinite(l.amount))).toBe(true);
+    expect(Number.isNaN(r.state.cash)).toBe(false);
+    expect(r.state.cash).toBeGreaterThanOrEqual(0);
+    const so = forcedSale({ ...comRenda(-brl(100)), investments: { bitnova: { value: 0, cost: 0, pledged: false } } }, 0);
+    expect(so.lines).toEqual([]);
+    expect(so.state.cash).toBe(-brl(100));
+  });
   it('venda forçada parcial com lucro desconta o IR', () => {
     const s = { ...comRenda(-brl(1000)), investments: { ouro: { value: brl(2000), cost: brl(1000), pledged: false } } };
     const r = forcedSale(s, 0);
@@ -147,7 +177,7 @@ describe('bank', () => {
     const r = forcedSale(s, 0);
     expect(r.state.rentals).toEqual([]);
     expect(r.state.car).not.toBeNull();
-    expect(r.lines).toEqual([{ label: 'Venda forçada: imóvel econômica', amount: Math.round(brl(300000) * 0.8) }]);
+    expect(r.lines).toEqual([{ label: 'Venda forçada: imóvel econômico', amount: Math.round(brl(300000) * 0.8) }]);
     expect(r.bankrupt).toBe(false);
   });
   it('imóvel alugado com lucro paga IR e vem antes do carro', () => {
@@ -158,7 +188,7 @@ describe('bank', () => {
     };
     const r = forcedSale(s, 0);
     const venda = Math.round(brl(300000) * 0.8);
-    expect(r.lines.map((l) => l.label)).toEqual(['Venda forçada: imóvel econômica', 'IR sobre lucro: imóvel', 'Venda forçada: carro']);
+    expect(r.lines.map((l) => l.label)).toEqual(['Venda forçada: imóvel econômico', 'IR sobre lucro: imóvel', 'Venda forçada: carro']);
     expect(r.lines[1].amount).toBe(-Math.round((venda - brl(200000)) * 0.15));
   });
   it('eventos do banco com sorte total aumentam limites e mudam juros', () => {

@@ -1,6 +1,6 @@
 import {
   ALUGUEL_MENSAL, ASSINATURAS, CARRO_CUSTO_ANUAL_FRACAO, CARRO_DEPRECIACAO, CARRO_PRECO, CASA_CUSTO_ANUAL_FRACAO,
-  CASA_PRECO, NOME_CASA, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
+  CASA_PRECO, NOME_CASA, CUSTO_VIDA_PAIS_APOSENTADO_MENSAL, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
 } from '../config/lifestyle';
 import { CORRETAGEM_IMOVEL } from '../config/investments';
 import { courseName, tuitionThisYear } from './careers';
@@ -75,19 +75,21 @@ export function toggleSubscription(s: GameState, id: SubscriptionId, method: Pay
   return pay(s, `Assinatura: ${ASSINATURAS[id].nome}`, cost, method, { subscriptions: { ...s.subscriptions, [id]: true } });
 }
 
-export function annualCostLines(s: GameState, netIncome: Cents): LedgerLine[] {
+export function annualCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
   const lines: LedgerLine[] = [];
   const h = s.housing;
   const withParents = h.kind === 'pais';
   lines.push({
     label: 'Custo de vida',
-    amount: -(withParents ? applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA) : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
+    amount: -(withParents
+      ? (retired ? price(CUSTO_VIDA_PAIS_APOSENTADO_MENSAL * 12, s) : applyRate(Math.max(0, netIncome), CUSTO_VIDA_PAIS_FRACAO_RENDA))
+      : price(CUSTO_VIDA_SOZINHO_MENSAL * 12, s)),
   });
   if (h.kind === 'aluguel') lines.push({ label: 'Aluguel', amount: -price(ALUGUEL_MENSAL[h.tier] * 12, s) });
   // Proporcional ao valor do bem, que já está em reais do momento: não passa por price().
   if (h.kind === 'propria') lines.push({ label: 'Condomínio e IPTU', amount: -applyRate(h.value, CASA_CUSTO_ANUAL_FRACAO) });
   if (s.car) lines.push({ label: 'Custos do carro', amount: -applyRate(s.car.value, CARRO_CUSTO_ANUAL_FRACAO) });
-  else if (!withParents) lines.push({ label: 'Transporte público', amount: -price(TRANSPORTE_PUBLICO_MENSAL * 12, s) });
+  else if (!withParents || retired) lines.push({ label: 'Transporte público', amount: -price(TRANSPORTE_PUBLICO_MENSAL * 12, s) });
   (Object.keys(ASSINATURAS) as SubscriptionId[]).forEach((id) => {
     if (s.subscriptions[id]) lines.push({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) });
   });

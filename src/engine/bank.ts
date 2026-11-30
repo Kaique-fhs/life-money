@@ -3,7 +3,7 @@ import {
 } from '../config/bank';
 import { VENDA_FORCADA_DESCONTO_IMOVEL } from '../config/economy';
 import { ATIVOS, IR_INVESTIMENTO } from '../config/investments';
-import { NOME_CASA } from '../config/lifestyle';
+import { NOME_IMOVEL } from '../config/lifestyle';
 import { compound, formatBRL, formatPct, type Cents } from './money';
 import type { Rng } from './rng';
 import { saleBreakdown } from './sale';
@@ -123,6 +123,7 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
   for (const id of ordemDeVenda(s)) {
     if (falta() <= 0) break;
     const h = st.investments[id]!;
+    if (h.value <= 0) continue;
     const need = falta();
     const fracaoLucro = Math.max(0, 1 - h.cost / h.value);
     let bruto = Math.min(h.value, Math.ceil(need / (1 - IR_INVESTIMENTO * fracaoLucro)));
@@ -140,7 +141,7 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
     if (falta() <= 0) break;
     const venda = Math.round(r.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL));
     const { ir } = saleBreakdown(venda, r.cost, venda, 0);
-    post(`Venda forçada: imóvel ${NOME_CASA[r.tier]}`, venda);
+    post(`Venda forçada: imóvel ${NOME_IMOVEL[r.tier]}`, venda);
     if (ir > 0) post('IR sobre lucro: imóvel', -ir);
     st = { ...st, rentals: st.rentals.filter((x) => x.id !== r.id) };
   }

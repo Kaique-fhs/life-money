@@ -32,6 +32,16 @@ describe('investimentos', () => {
     expect(r.ok && r.state.cash).toBe(brl(800));
     expect(r.ok && r.state.investments.ouro).toBeUndefined();
   });
+  it('com a conta negativa, o investimento em garantia pode ser vendido e o saldo melhora', () => {
+    const s = { ...comRenda(-brl(3000)), retired: true, investments: { cdb: { value: brl(5000), cost: brl(5000), pledged: true } } };
+    const r = sellAsset(s, 'cdb', brl(2000));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.cash).toBe(-brl(1000));
+    expect(r.state.investments.cdb).toEqual({ value: brl(3000), cost: brl(3000), pledged: true });
+    // Com a conta no zero ou positiva, a garantia continua protegida.
+    expect(sellAsset({ ...s, cash: 0 }, 'cdb', brl(10))).toEqual({ ok: false, error: 'Investimento em garantia: libere antes de vender.' });
+  });
   it('venda inválida é recusada', () => {
     const s = { ...comRenda(0), investments: { cdb: { value: brl(100), cost: brl(100), pledged: true } } };
     expect(sellAsset(s, 'cdb', brl(10))).toEqual({ ok: false, error: 'Investimento em garantia: libere antes de vender.' });
@@ -86,6 +96,16 @@ describe('retorno e fechamento do mercado', () => {
     expect(r.state.market.index.cdb).toHaveLength(2);
     expect(r.state.market.index.ouro).toHaveLength(2);
   });
+  it('cripto pequena que cai 95% e arredonda para 0 some da carteira, com nota', () => {
+    const s = { ...comRenda(0), investments: { bitnova: pos(5), cdb: pos(brl(1000)) } };
+    // Sorteios de cripto: 0.5 (não é dez) e 0.01 (zera); os demais ativos usam o mesmo 0.5/0.01 em sequência.
+    const rng = fixedRng([0.5, 0.01]);
+    const r = marketClose(s, rng);
+    expect(r.state.market.lastReturn.bitnova).toBe(-0.95);
+    expect(r.state.investments.bitnova).toBeUndefined();
+    expect(r.state.investments.cdb).toBeDefined();
+    expect(r.notes).toEqual(['Seu investimento em BitNova virou pó.']);
+  });
   it('marketClose é determinístico', () => {
     const s = { ...comRenda(0), investments: { nuvra: pos(brl(1000)), bitnova: pos(brl(1000)) } };
     expect(marketClose(s)).toEqual(marketClose(s));
@@ -114,7 +134,7 @@ describe('imóveis para alugar', () => {
     expect(r.state.rentals[0].cost).toBe(r.state.rentals[0].value);
     expect(r.state.bank.nextDebtId).toBe(n + 1);
     expect(r.state.cash).toBe(s.cash - r.state.rentals[0].value);
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: imóvel para alugar econômica', amount: -r.state.rentals[0].value });
+    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: imóvel para alugar econômico', amount: -r.state.rentals[0].value });
   });
   it('buyRental sem saldo é recusado', () => {
     expect(buyRental(comRenda(0, 0), 'luxo').ok).toBe(false);

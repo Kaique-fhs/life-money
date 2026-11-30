@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INSS_FAIXAS } from '../config/taxes';
 import { MESES_RENDA_CLT } from '../config/economy';
+import { CUSTO_VIDA_PAIS_APOSENTADO_MENSAL, TRANSPORTE_PUBLICO_MENSAL } from '../config/lifestyle';
 import { IDADE_INSS, META_INDEPENDENCIA } from '../config/retirement';
 import { applyAction } from './actions';
 import { incomeOfYear } from './bank';
@@ -15,6 +16,20 @@ const comInvestido = (s: GameState, valor: number): GameState => ({
   ...s, investments: { cdb: { value: valor, cost: valor, pledged: false } },
 });
 
+describe('meta de independência morando com os pais', () => {
+  it('com salário mínimo, a meta é 25 × (custo de vida + transporte) de aposentado, não 10% da renda', () => {
+    const s = comRenda(0, brl(18000));
+    const esperado = META_INDEPENDENCIA * (price(CUSTO_VIDA_PAIS_APOSENTADO_MENSAL * 12, s) + price(TRANSPORTE_PUBLICO_MENSAL * 12, s));
+    expect(CUSTO_VIDA_PAIS_APOSENTADO_MENSAL).toBe(150000);
+    expect(annualExpenses(s)).toBe(brl(1500) * 12 + TRANSPORTE_PUBLICO_MENSAL * 12);
+    expect(fiTarget(s)).toBe(esperado);
+  });
+  it('a despesa de quem trabalha com os pais é igual à do aposentado com os pais', () => {
+    const s = comRenda(0, brl(60000));
+    expect(annualExpenses({ ...s, retired: true })).toBe(annualExpenses(s));
+  });
+});
+
 describe('independência financeira', () => {
   it('independência quando investido ≥ 25× despesas', () => {
     const base = comRenda(0);
@@ -24,9 +39,10 @@ describe('independência financeira', () => {
     expect(reachedFi(comInvestido(base, META_INDEPENDENCIA * desp))).toBe(true);
     expect(reachedFi(comInvestido(base, META_INDEPENDENCIA * desp - 1))).toBe(false);
   });
-  it('sem despesas não há independência', () => {
-    const s = comInvestido(comRenda(0, 0), brl(1000000));
-    expect(annualExpenses(s)).toBe(0);
+  it('sem patrimônio investido não há independência', () => {
+    // Regra nova: quem mora com os pais é medido como aposentado, então as despesas nunca são zero.
+    const s = comRenda(0, 0);
+    expect(annualExpenses(s)).toBeGreaterThan(0);
     expect(reachedFi(s)).toBe(false);
   });
   it('retirada segura é 4% do investido', () => {

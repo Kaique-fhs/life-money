@@ -1,5 +1,5 @@
 import { CORRETAGEM_IMOVEL, IMOVEL_ALUGUEL, IR_ALUGUEL } from '../../../config/investments';
-import { CASA_PRECO, NOME_CASA } from '../../../config/lifestyle';
+import { CASA_PRECO, NOME_IMOVEL } from '../../../config/lifestyle';
 import { formatBRL, formatPct } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { Tier4 } from '../../../engine/types';
@@ -20,8 +20,8 @@ export function Imoveis() {
       <ul className="lista lista-bloco">
         {TIERS.map((t) => (
           <li key={t} className="posicao">
-            <span>{`Imóvel ${NOME_CASA[t]}: ${formatBRL(price(CASA_PRECO[t], state))} · aluguel bruto de ${formatPct(IMOVEL_ALUGUEL[t])} ao ano`}</span>
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_RENTAL', tier: t })}>{`Comprar imóvel ${NOME_CASA[t]}`}</button>
+            <span>{`Imóvel ${NOME_IMOVEL[t]}: ${formatBRL(price(CASA_PRECO[t], state))} · aluguel bruto de ${formatPct(IMOVEL_ALUGUEL[t])} ao ano`}</span>
+            <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_RENTAL', tier: t })}>{`Comprar imóvel ${NOME_IMOVEL[t]}`}</button>
           </li>
         ))}
       </ul>
@@ -32,8 +32,8 @@ export function Imoveis() {
           <ul className="lista lista-bloco">
             {state.rentals.map((r) => (
               <li key={r.id} className="posicao">
-                <span>{`Imóvel ${NOME_CASA[r.tier]}: ${formatBRL(r.value)}`}</span>
-                <button type="button" className="btn" onClick={() => dispatch({ type: 'SELL_RENTAL', id: r.id })}>{`Vender imóvel ${NOME_CASA[r.tier]}`}</button>
+                <span>{`Imóvel ${NOME_IMOVEL[r.tier]}: ${formatBRL(r.value)}`}</span>
+                <button type="button" className="btn" onClick={() => dispatch({ type: 'SELL_RENTAL', id: r.id })}>{`Vender imóvel ${NOME_IMOVEL[r.tier]}`}</button>
               </li>
             ))}
           </ul>

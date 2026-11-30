@@ -2,7 +2,7 @@ import {
   ATIVOS, CDB_PERCENTUAL_CDI, CORRETAGEM_IMOVEL, CRIPTO, FII_PRECO, IMOVEL_ALUGUEL, IMOVEL_CRISE, IMOVEL_EUFORIA,
   IMOVEL_VALORIZACAO, IPCA_MAIS_JURO, IPCA_MAIS_MARCACAO, IR_ALUGUEL, MERCADO_ACOES, OURO,
 } from '../config/investments';
-import { CASA_PRECO, NOME_CASA } from '../config/lifestyle';
+import { CASA_PRECO, NOME_IMOVEL } from '../config/lifestyle';
 import { pay, type Result } from './bank';
 import type { Cents } from './money';
 import { rngFrom, type Rng } from './rng';
@@ -29,7 +29,8 @@ export function buyAsset(s: GameState, id: AssetId, amount: Cents): Result {
 export function sellAsset(s: GameState, id: AssetId, amount: Cents): Result {
   const h = s.investments[id];
   if (!h) return fail('Você não tem esse investimento.');
-  if (h.pledged) return fail('Investimento em garantia: libere antes de vender.');
+  // Com a conta negativa, a garantia pode ser vendida: o dinheiro entra e abate o saldo.
+  if (h.pledged && s.cash >= 0) return fail('Investimento em garantia: libere antes de vender.');
   if (!valido(amount) || amount > h.value) return fail('Valor inválido.');
   const { costPart, ir } = saleBreakdown(h.value, h.cost, amount, 0);
   const nome = ATIVOS[id].nome;
@@ -97,6 +98,7 @@ export function marketClose(
   const investments = { ...s.investments };
   const index = { ...s.market.index };
   const lastReturn = { ...s.market.lastReturn };
+  const notes: string[] = [];
   // Sorteia todos os ativos todo ano, na ordem do catálogo, com ou sem posição.
   for (const id of ASSET_IDS) {
     const r = assetReturn(id, e, rng);
@@ -105,7 +107,12 @@ export function marketClose(
       const a = ATIVOS[id];
       if (a.dividendos) dividendos += Math.round(h.value * a.dividendos);
       if (a.aluguel) rendimentos += Math.round(h.value * a.aluguel);
-      investments[id] = { ...h, value: Math.max(0, Math.round(h.value * (1 + r))) };
+      const value = Math.max(0, Math.round(h.value * (1 + r)));
+      if (value > 0) investments[id] = { ...h, value };
+      else {
+        delete investments[id];
+        notes.push(`Seu investimento em ${a.nome} virou pó.`);
+      }
     }
     const hist = index[id] ?? [100];
     index[id] = [...hist, arredonda4(hist[hist.length - 1] * (1 + r))];
@@ -136,14 +143,14 @@ export function marketClose(
       economy: { ...s.economy, rngState: rng.state() },
     },
     lines,
-    notes: [],
+    notes,
   };
 }
 
 export function buyRental(s: GameState, tier: Tier4): Result {
   const cost = price(CASA_PRECO[tier], s);
   const id = `r${s.bank.nextDebtId}`;
-  return pay(s, `Compra: imóvel para alugar ${NOME_CASA[tier]}`, cost, 'conta', {
+  return pay(s, `Compra: imóvel para alugar ${NOME_IMOVEL[tier]}`, cost, 'conta', {
     rentals: [...s.rentals, { id, tier, value: cost, cost }],
     bank: { ...s.bank, nextDebtId: s.bank.nextDebtId + 1 },
   });
@@ -153,7 +160,7 @@ export function sellRental(s: GameState, id: string): Result {
   const r = s.rentals.find((x) => x.id === id);
   if (!r) return fail('Imóvel não encontrado.');
   const { fee, ir } = saleBreakdown(r.value, r.cost, r.value, CORRETAGEM_IMOVEL);
-  const lines: LedgerLine[] = [{ label: `Venda: imóvel ${NOME_CASA[r.tier]}`, amount: r.value }, { label: 'Corretagem', amount: -fee }];
+  const lines: LedgerLine[] = [{ label: `Venda: imóvel ${NOME_IMOVEL[r.tier]}`, amount: r.value }, { label: 'Corretagem', amount: -fee }];
   if (ir > 0) lines.push({ label: 'IR sobre lucro: imóvel', amount: -ir });
   return {
     ok: true,

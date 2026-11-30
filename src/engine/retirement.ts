@@ -9,7 +9,8 @@ import type { GameState } from './types';
 
 // Despesas do ano: custos de vida (linhas negativas) mais parcelas das dívidas.
 export function annualExpenses(s: GameState): Cents {
-  const custos = annualCostLines(s, incomeOfYear(s)).reduce((acc, l) => acc + l.amount, 0);
+  // Quem mora com os pais é medido como aposentado: meta e despesa pós-aposentadoria são a mesma grandeza.
+  const custos = annualCostLines(s, incomeOfYear(s), s.retired || s.housing.kind === 'pais').reduce((acc, l) => acc + l.amount, 0);
   return -custos + annualDebtPayments(s);
 }
 
