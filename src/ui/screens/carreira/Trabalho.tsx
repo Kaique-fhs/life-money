@@ -1,6 +1,5 @@
 import { CARREIRAS } from '../../../config/careers';
-import { careerName, courseName, monthlyGross } from '../../../engine/careers';
-import { IDADE_MAIORIDADE } from '../../../config/wellbeing';
+import { careerName, courseName, jobModeFor, monthlyGross } from '../../../engine/careers';
 import { TEMPO } from '../../../config/tempo';
 import { formatBRL } from '../../../engine/money';
 import { fixedRng } from '../../../engine/rng';
@@ -33,7 +32,7 @@ function salarioInicial(s: GameState, career: CareerId): number {
     demand: 1,
     burnoutPenalty: false,
     health: 100,
-    career: { ...s.career, current: career, job: 'full', experience: 0, qualificationBonus: 0, residencyYearsLeft: 0 },
+    career: { ...s.career, current: career, job: jobModeFor(s), experience: 0, qualificationBonus: 0, residencyYearsLeft: 0 },
   };
   return monthlyGross(hipotetico, fixedRng([0.5]));
 }
@@ -41,9 +40,7 @@ function salarioInicial(s: GameState, career: CareerId): number {
 const liberada = (s: GameState, id: CareerId) =>
   CARREIRAS[id].requires.length === 0 || CARREIRAS[id].requires.some((r) => s.career.graduated.includes(r));
 
-// Mesma regra de TAKE_JOB: meio período com estudo em meio período ou menor de 18.
-const horasDoEmprego = (s: GameState) =>
-  s.career.study?.partTime || s.career.pendingStudy?.partTime || s.age < IDADE_MAIORIDADE ? TEMPO.empregoMeio : TEMPO.empregoIntegral;
+const horasDoEmprego = (s: GameState) => (jobModeFor(s) === 'part' ? TEMPO.empregoMeio : TEMPO.empregoIntegral);
 
 const requisito = (id: CareerId) => `🔒 ${CARREIRAS[id].requires.map(courseName).join(' ou ')}`;
 

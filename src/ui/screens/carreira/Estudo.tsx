@@ -29,7 +29,12 @@ export function Estudo() {
   const preparoEfetivo = cursinho ? Math.min(enem.preparo + 1, ENEM_PREPARO_MAX) : enem.preparo;
   const ocupado = study !== null || pendingStudy !== null;
   const mesmaOpcao = segunda === primeira;
-  const partTime = meioPeriodo && CURSOS[primeira].anosMeioPeriodo !== null;
+  const opcoesEscolhidas = segunda ? [primeira, segunda] : [primeira];
+  const semMeioPeriodo = opcoesEscolhidas.filter((c) => CURSOS[c].anosMeioPeriodo === null);
+  const preparoMaximo = enem.preparo >= ENEM_PREPARO_MAX;
+  const motivoOcupado = study !== null
+    ? 'Você já tem um curso em andamento.'
+    : pendingStudy !== null ? 'Você já tem matrícula para o próximo ano.' : null;
   // O motor registra o resultado no log; só vale o do ano em que a inscrição foi feita.
   const resultado = enem.sisuNoAno
     ? [...state.log].reverse().find((e) => e.text.startsWith('SiSU:'))?.text ?? null
@@ -42,7 +47,7 @@ export function Estudo() {
         resumo={study
           ? `Cursando ${courseName(study.courseId)}: ${study.yearsDone}/${study.yearsTotal} anos.`
           : `Preparo para o ENEM: ${enem.preparo}/${ENEM_PREPARO_MAX}.`}
-        regra="Cada ENEM feito aumenta o seu preparo e a nota média esperada do ano seguinte; o cursinho soma mais um ponto de preparo."
+        regra="Só o ano feito com cursinho soma 1 ano de preparo (até 3), e ele já vale na prova daquele ano. O preparo não cai e aumenta a nota média esperada."
       />
 
       <Secao
@@ -59,7 +64,9 @@ export function Estudo() {
               {' Fazer cursinho'}
             </label>
             <p>
-              {`Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}, soma 1 ponto de preparo. `}
+              {preparoMaximo
+                ? `Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}. Preparo no máximo: o cursinho não aumenta mais a nota. `
+                : `Cursinho: ${formatBRL(price(CURSINHO_CUSTO, state))}, soma 1 ponto de preparo. `}
               <span className="fato">{`+${TEMPO.cursinho} h/sem`}</span>
             </p>
             <p>{`Nota média esperada: ${notaMediaEsperada(preparoEfetivo)}`}</p>
@@ -69,6 +76,7 @@ export function Estudo() {
               disabled={ocupado}
               onClick={() => dispatch({ type: 'TAKE_ENEM', cursinho, pay: forma })}
             >Inscrever no ENEM</button>
+            {motivoOcupado && <p role="status">{motivoOcupado}</p>}
           </>
         )}
       </Secao>
@@ -104,7 +112,12 @@ export function Estudo() {
               <input type="checkbox" checked={meioPeriodo} onChange={(e) => setMeioPeriodo(e.target.checked)} />
               {' Estudar e trabalhar (meio período)'}
             </label>
-            {!partTime && (
+            {meioPeriodo && semMeioPeriodo.length > 0 && (
+              <p role="status" className="alerta">
+                {`${semMeioPeriodo.map(courseName).join(' e ')} não permite estudar e trabalhar: nela o curso é em tempo integral.`}
+              </p>
+            )}
+            {!meioPeriodo && (
               <p role="status" className="alerta">
                 Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência.
               </p>
@@ -114,9 +127,10 @@ export function Estudo() {
               type="button"
               className="btn"
               disabled={ocupado || enem.sisuNoAno || mesmaOpcao}
-              onClick={() => dispatch({ type: 'APPLY_SISU', primeira, segunda: segunda || null, partTime })}
+              onClick={() => dispatch({ type: 'APPLY_SISU', primeira, segunda: segunda || null, partTime: meioPeriodo })}
             >Inscrever no SiSU</button>
-            {enem.sisuNoAno && !resultado && <p>Você já se inscreveu no SiSU este ano.</p>}
+            {motivoOcupado && <p role="status">{motivoOcupado}</p>}
+            {enem.sisuNoAno && <p>SiSU já feito neste ano.</p>}
             {resultado && <p role="status">{resultado}</p>}
           </>
         )}

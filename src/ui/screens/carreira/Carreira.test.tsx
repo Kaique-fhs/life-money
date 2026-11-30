@@ -2,10 +2,14 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FIES_NOTA_MINIMA, SISU_CORTE } from '../../../config/careers';
 import { chanceSisu, notaMediaEsperada } from '../../../engine/enem';
+import { monthlyGross } from '../../../engine/careers';
+import { fixedRng } from '../../../engine/rng';
+import { formatBRL } from '../../../engine/money';
 import { brl } from '../../../engine/money';
 import type { GameState } from '../../../engine/types';
 import { startGame } from '../../../engine/year';
 import { renderWithGame } from '../../testUtils';
+import { useGame } from '../../GameContext';
 import { Carreiras } from '../Carreiras';
 
 const novo = (): GameState => ({ ...startGame('Ana', '👩', 1), cash: brl(20000) });
@@ -96,5 +100,79 @@ describe('aba Estudo', () => {
     renderWithGame(<Carreiras />, comNota(300, 480));
     await irParaEstudo();
     expect(screen.getAllByRole('checkbox', { name: 'Usar FIES' })[0]).toBeEnabled();
+  });
+});
+
+const comEstado = (s: GameState, f: (c: GameState['career']) => GameState['career']): GameState => ({ ...s, career: f(s.career) });
+
+describe('correções da revisão final', () => {
+  it('SiSU: meio período vale para a opção que passou, não só para a 1ª', async () => {
+    const Sonda = () => { const { state } = useGame(); return <output data-testid="s">{JSON.stringify({ study: state?.career.study, job: state?.career.job })}</output>; };
+    const s = comEstado(comNota(560), (c) => ({ ...c, job: 'full', current: 'sem_formacao' }));
+    renderWithGame(<><Carreiras /><Sonda /></>, s);
+    await irParaEstudo();
+    await userEvent.selectOptions(screen.getByLabelText('1ª opção'), 'medicina');
+    await userEvent.selectOptions(screen.getByLabelText('2ª opção'), 'licenciatura');
+    expect(screen.getByText(/Medicina não permite estudar e trabalhar/)).toBeInTheDocument();
+    await userEvent.click(botao('Inscrever no SiSU'));
+    const out = JSON.parse(screen.getByTestId('s').textContent ?? '{}');
+    expect(out.study.courseId).toBe('licenciatura');
+    expect(out.study.partTime).toBe(true);
+    expect(out.job).toBe('part');
+  });
+
+  it('salário e horas aos 17 são de meio período; aos 18 sem estudo, integral', () => {
+    const s17 = { ...novo(), age: 17 };
+    const parcial = (s: GameState) => formatBRL(monthlyGross({ ...s, career: { ...s.career, current: 'sem_formacao', job: 'part' } }, fixedRng([0.5])));
+    const integral = (s: GameState) => formatBRL(monthlyGross({ ...s, demand: 1, career: { ...s.career, current: 'sem_formacao', job: 'full', experience: 0 } }, fixedRng([0.5])));
+    const { unmount } = renderWithGame(<Carreiras />, s17);
+    const sem = screen.getByRole('group', { name: /Sem formação/ });
+    expect(sem).toHaveTextContent(`${parcial(s17)}/mês`);
+    expect(sem).toHaveTextContent('20 h/sem');
+    unmount();
+    const s18 = { ...novo(), age: 18 };
+    renderWithGame(<Carreiras />, s18);
+    const sem18 = screen.getByRole('group', { name: /Sem formação/ });
+    expect(sem18).toHaveTextContent(`${integral(s18)}/mês`);
+    expect(sem18).toHaveTextContent('44 h/sem');
+  });
+
+  it('a regra do preparo diz que só o cursinho soma', async () => {
+    renderWithGame(<Carreiras />, novo());
+    await irParaEstudo();
+    await userEvent.click(screen.getByRole('button', { name: 'Regra: Seu preparo' }));
+    expect(screen.queryByText(/Cada ENEM feito aumenta/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Só o ano feito com cursinho soma 1 ano de preparo/)).toBeInTheDocument();
+  });
+
+  it('botões desativados mostram o motivo', async () => {
+    const estudando = comEstado(comNota(560), (c) => ({
+      ...c, study: { courseId: 'licenciatura', mode: 'publica', fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 },
+    }));
+    const { unmount } = renderWithGame(<Carreiras />, estudando);
+    await irParaEstudo();
+    expect(botao('Inscrever no ENEM')).toBeDisabled();
+    expect(screen.getAllByText(/curso em andamento/i).length).toBeGreaterThan(0);
+    unmount();
+    const pendente = comEstado(comNota(560), (c) => ({
+      ...c, pendingStudy: { courseId: 'licenciatura', mode: 'publica', fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 },
+    }));
+    const r2 = renderWithGame(<Carreiras />, pendente);
+    await irParaEstudo();
+    expect(screen.getAllByText(/matrícula para o próximo ano/i).length).toBeGreaterThan(0);
+    r2.unmount();
+    const feito = comEstado(comNota(560), (c) => ({ ...c, enem: { ...c.enem, sisuNoAno: true } }));
+    renderWithGame(<Carreiras />, feito);
+    await irParaEstudo();
+    expect(botao('Inscrever no SiSU')).toBeDisabled();
+    expect(screen.getByText(/SiSU já feito neste ano/)).toBeInTheDocument();
+  });
+
+  it('com preparo máximo o cursinho avisa que não soma e vem desmarcado', async () => {
+    const s = comEstado(novo(), (c) => ({ ...c, enem: { ...c.enem, preparo: 3 } }));
+    renderWithGame(<Carreiras />, s);
+    await irParaEstudo();
+    expect(screen.getByRole('checkbox', { name: 'Fazer cursinho' })).not.toBeChecked();
+    expect(screen.getByText(/Preparo no máximo: o cursinho não aumenta mais a nota/)).toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import {
   NOMES_CARREIRA, NOMES_CURSO, PENALIDADE_ESGOTAMENTO, PENALIDADE_SAUDE_BAIXA, RESIDENCIA_ANOS,
   RESIDENCIA_BOLSA, SAUDE_BAIXA_LIMITE,
 } from '../config/careers';
+import { IDADE_MAIORIDADE } from '../config/wellbeing';
 import { MESES_RENDA_CLT, SALARIO_MINIMO } from '../config/economy';
 import type { Cents } from './money';
 import type { Rng } from './rng';
@@ -141,4 +142,11 @@ export function tuitionThisYear(s: GameState): Cents {
   const st = s.career.study;
   if (!st || st.mode !== 'particular') return 0;
   return Math.round(CURSOS[st.courseId].mensalidade * 12 * s.priceIndex);
+}
+
+// Regime do emprego que TAKE_JOB dará: meio período estudando em meio período
+// (spec 6.1) ou menor de 18 (jovem aprendiz); integral nos demais casos.
+export function jobModeFor(s: GameState): 'full' | 'part' {
+  const { study, pendingStudy } = s.career;
+  return study?.partTime || pendingStudy?.partTime || s.age < IDADE_MAIORIDADE ? 'part' : 'full';
 }
