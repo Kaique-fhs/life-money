@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GameState } from '../engine/types';
 import { startGame } from '../engine/year';
-import { RANKINGS_KEY, addEntry, entryFromGame, history, loadEntries, rankByCareer, rankByFi, rankByPeak, type RankingEntry } from './rankings';
+import { RANKINGS_KEY, addEntry, clearRankings, entryFromGame, history, loadEntries, rankByCareer, rankByFi, rankByPeak, type RankingEntry } from './rankings';
 
 beforeEach(() => localStorage.clear());
 
@@ -65,5 +65,15 @@ describe('rankings', () => {
     const ok = e({ name: 'ok' });
     localStorage.setItem(RANKINGS_KEY, JSON.stringify([ok, { name: 5 }, null, 'x']));
     expect(loadEntries()).toEqual([ok]);
+  });
+});
+
+describe('clearRankings', () => {
+  it('apaga todas as entradas', () => {
+    addEntry(e({ name: 'A' }));
+    expect(loadEntries()).toHaveLength(1);
+    clearRankings();
+    expect(loadEntries()).toEqual([]);
+    expect(localStorage.getItem(RANKINGS_KEY)).toBeNull();
   });
 });
