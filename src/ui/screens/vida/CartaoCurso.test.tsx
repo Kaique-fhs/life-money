@@ -9,10 +9,10 @@ import { CartaoCurso } from './CartaoCurso';
 
 const AVISO = /Em tempo integral você fica sem renda e sem limite no cheque especial/;
 
-function Vestibular() {
+function Matricula() {
   const { state } = useGame();
-  const v = state?.career.pendingVestibular;
-  return <p>{v ? `vestibular marcado, meio período: ${v.partTime ? 'sim' : 'não'}` : 'sem vestibular'}</p>;
+  const p = state?.career.pendingStudy;
+  return <p>{p ? `matrícula marcada, meio período: ${p.partTime ? 'sim' : 'não'}` : 'sem matrícula'}</p>;
 }
 
 const comSaldo = () => ({ ...startGame('Ana', '👩', 1), cash: brl(10000) });
@@ -24,10 +24,10 @@ it('curso que permite meio período começa em estudar e trabalhar, sem o aviso'
   expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
 });
 
-it('o vestibular vai em meio período por padrão', async () => {
-  renderWithGame(<><CartaoCurso course="licenciatura" /><Vestibular /></>, comSaldo());
-  await userEvent.click(screen.getByRole('button', { name: 'Prestar vestibular' }));
-  expect(screen.getByText('vestibular marcado, meio período: sim')).toBeInTheDocument();
+it('a matrícula vai em meio período por padrão', async () => {
+  renderWithGame(<><CartaoCurso course="licenciatura" /><Matricula /></>, comSaldo());
+  await userEvent.click(screen.getByRole('button', { name: 'Matricular na particular' }));
+  expect(screen.getByText('matrícula marcada, meio período: sim')).toBeInTheDocument();
 });
 
 it('desmarcar o meio período mostra o aviso de tempo integral', async () => {
@@ -38,9 +38,9 @@ it('desmarcar o meio período mostra o aviso de tempo integral', async () => {
 });
 
 it('curso sem meio período não oferece a opção, mostra o aviso e manda tempo integral', async () => {
-  renderWithGame(<><CartaoCurso course="medicina" /><Vestibular /></>, comSaldo());
+  renderWithGame(<><CartaoCurso course="medicina" /><Matricula /></>, comSaldo());
   expect(screen.queryByRole('checkbox', { name: /Estudar e trabalhar/ })).not.toBeInTheDocument();
   expect(screen.getByText(AVISO)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Prestar vestibular' }));
-  expect(screen.getByText('vestibular marcado, meio período: não')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Matricular na particular' }));
+  expect(screen.getByText('matrícula marcada, meio período: não')).toBeInTheDocument();
 });

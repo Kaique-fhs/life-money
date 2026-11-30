@@ -1,6 +1,5 @@
 import { defaultBank, defaultEnem, defaultEconomy, defaultEvents, defaultFamily, defaultInsurance, defaultMarket } from '../engine/state';
 import type { GameState } from '../engine/types';
-import { clearSeguindo } from './seguindo';
 
 export const SAVE_KEY = 'lifemoney.save.v1';
 
@@ -75,7 +74,6 @@ export function loadGame(): GameState | null {
 export function clearGame(): void {
   try {
     localStorage.removeItem(SAVE_KEY);
-    clearSeguindo();
   } catch {
     // ignora
   }
