@@ -51,6 +51,7 @@ it('assinatura liga e desliga', async () => {
   expect(chave).not.toBeChecked();
   await userEvent.click(chave);
   expect(screen.getByRole('switch', { name: /Streaming/ })).toBeChecked();
+  expect(screen.getByText(/Provisionado para o fim do ano: R\$\s*600,00/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('switch', { name: /Streaming/ }));
   expect(screen.getByRole('switch', { name: /Streaming/ })).not.toBeChecked();
 });

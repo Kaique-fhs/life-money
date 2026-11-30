@@ -9,7 +9,7 @@ import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
 import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
-import { annualCostLines, depreciateCar } from './lifestyle';
+import { annualCostLines, depreciateCar, subscriptionCostLines } from './lifestyle';
 import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
 import { IDADE_INSS, META_INDEPENDENCIA } from '../config/retirement';
@@ -49,7 +49,7 @@ export function openYear(s: GameState): GameState {
     if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
   }
   lines.push(...familyIncomeLines(st));
-  lines.push(...annualCostLines(st, income.amount));
+  lines.push(...annualCostLines(st, income.amount, st.retired, { assinaturas: false }));
 
   // Parcelas: o juros do ano sai da parcela, o restante abate o principal.
   const debts: Debt[] = [];
@@ -121,6 +121,9 @@ export function endYear(s: GameState): GameState {
   st = col.state;
   closing.push(...col.lines);
   col.notes.forEach(addLog);
+
+  // 1d. Assinaturas provisionadas: o ano inteiro das que estão ligadas agora (ADR-003)
+  for (const l of subscriptionCostLines(st)) post(l.label, l.amount);
 
   // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
   const closeBank = bankClose(st);

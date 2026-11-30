@@ -23,3 +23,10 @@ it('sem lançamentos tudo é zero', () => {
     incomeYear: 0, expensesYear: 0, surplusYear: 0, monthlyNet: 0, monthlyExpenses: 0,
   });
 });
+
+it('a sobra desconta as assinaturas provisionadas (ADR-003)', () => {
+  const s = { ...comLinhas([5000000]), subscriptions: { academia: true, streaming: false, delivery: false, clube: false } };
+  const r = yearSummary(s);
+  expect(r.expensesYear).toBe(120000);
+  expect(r.surplusYear).toBe(5000000 - 120000);
+});

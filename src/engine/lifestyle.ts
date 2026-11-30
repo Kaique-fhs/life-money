@@ -75,10 +75,16 @@ export function doLeisure(s: GameState, id: LeisureId, method: PayMethod = 'cont
   return pay(s, `Lazer: ${LAZER[id].nome}`, cost, method, { leisureThisYear: [...s.leisureThisYear, id] });
 }
 
-export function toggleSubscription(s: GameState, id: SubscriptionId, method: PayMethod = 'conta'): Result {
-  if (s.subscriptions[id]) return { ok: true, state: { ...s, subscriptions: { ...s.subscriptions, [id]: false } } };
-  const cost = price(ASSINATURAS[id].custoAnual, s);
-  return pay(s, `Assinatura: ${ASSINATURAS[id].nome}`, cost, method, { subscriptions: { ...s.subscriptions, [id]: true } });
+// Ligar e desligar não move dinheiro: o custo fica provisionado e o fechamento do ano
+// cobra o ano inteiro das assinaturas ligadas naquele momento (ADR-003).
+export function toggleSubscription(s: GameState, id: SubscriptionId): Result {
+  return { ok: true, state: { ...s, subscriptions: { ...s.subscriptions, [id]: !s.subscriptions[id] } } };
+}
+
+export function subscriptionCostLines(s: GameState): LedgerLine[] {
+  return (Object.keys(ASSINATURAS) as SubscriptionId[])
+    .filter((id) => s.subscriptions[id])
+    .map((id) => ({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) }));
 }
 
 export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
@@ -96,18 +102,19 @@ export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean =
   if (h.kind === 'propria') lines.push({ label: 'Condomínio e IPTU', amount: -applyRate(h.value, CASA_CUSTO_ANUAL_FRACAO) });
   if (s.car) lines.push({ label: 'Custos do carro', amount: -applyRate(s.car.value, CARRO_CUSTO_ANUAL_FRACAO) });
   else if (!withParents || retired) lines.push({ label: 'Transporte público', amount: -price(TRANSPORTE_PUBLICO_MENSAL * 12, s) });
-  (Object.keys(ASSINATURAS) as SubscriptionId[]).forEach((id) => {
-    if (s.subscriptions[id]) lines.push({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) });
-  });
   lines.push(...insuranceCostLines(s));
   const st = s.career.study;
   if (st && st.mode === 'particular' && !st.fies) lines.push({ label: `Mensalidade: ${courseName(st.courseId)}`, amount: -tuitionThisYear(s) });
   return lines.filter((l) => l.amount !== 0);
 }
 
-export function annualCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
+// Com assinaturas: despesa anual de referência (meta de independência). A abertura do ano
+// passa { assinaturas: false }, porque elas são cobradas no fechamento (ADR-003).
+export function annualCostLines(
+  s: GameState, netIncome: Cents, retired: boolean = s.retired, { assinaturas = true }: { assinaturas?: boolean } = {},
+): LedgerLine[] {
   const base = baseCostLines(s, netIncome, retired);
-  return [...base, ...familyCostLines(s, base, netIncome)];
+  return [...base, ...(assinaturas ? subscriptionCostLines(s) : []), ...familyCostLines(s, base, netIncome)];
 }
 
 // Custo mensal total de sair da casa dos pais para um aluguel: aluguel + custo de vida sozinho

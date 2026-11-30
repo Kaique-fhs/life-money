@@ -5,7 +5,7 @@ import { courseName } from './careers';
 import { newGame } from './state';
 import { comRenda } from './testFixtures';
 import type { GameState } from './types';
-import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
+import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, sellHouse, setHousing, subscriptionCostLines, toggleSubscription } from './lifestyle';
 
 const rich = () => ({ ...newGame('A', 'x', 1), cash: brl(1000000) });
 
@@ -44,15 +44,24 @@ describe('estilo de vida', () => {
     expect(doLeisure(r1.state, 'restaurantes')).toEqual({ ok: false, error: 'Você já fez isso este ano.' });
     expect(doLeisure(newGame('A', 'x', 1), 'restaurantes')).toEqual({ ok: false, error: 'Saldo insuficiente.' });
   });
-  it('assinatura: liga cobrando, desliga sem reembolso nem recusa', () => {
-    const r = toggleSubscription(rich(), 'academia'); if (!r.ok) throw 0;
-    expect(r.state.subscriptions.academia).toBe(true);
-    expect(r.state.cash).toBe(brl(1000000) - 120000);
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Assinatura: Academia', amount: -120000 });
-    const off = toggleSubscription({ ...r.state, cash: 0 }, 'academia'); if (!off.ok) throw 0;
-    expect(off.state.subscriptions.academia).toBe(false);
-    expect(off.state.cash).toBe(0);
-    expect(toggleSubscription(newGame('A', 'x', 1), 'clube')).toEqual({ ok: false, error: 'Saldo insuficiente.' });
+  it('assinatura: ligar e desligar não move dinheiro, só provisiona (ADR-003)', () => {
+    let s: GameState = rich();
+    for (let i = 0; i < 10; i++) {
+      const r = toggleSubscription(s, 'academia'); if (!r.ok) throw 0;
+      s = r.state;
+    }
+    expect(s.subscriptions.academia).toBe(false);
+    expect(s.cash).toBe(brl(1000000));
+    expect(s.currentYear).toEqual([]);
+    const on = toggleSubscription(newGame('A', 'x', 1), 'clube'); if (!on.ok) throw 0;
+    expect(on.state.subscriptions.clube).toBe(true);
+    expect(on.state.cash).toBe(0);
+    expect(subscriptionCostLines(on.state)).toEqual([{ label: 'Assinatura: Clube', amount: -600000 }]);
+  });
+  it('a abertura do ano não cobra assinatura; a meta de independência ainda conta', () => {
+    const s = { ...rich(), subscriptions: { academia: true, streaming: false, delivery: false, clube: false } } as GameState;
+    expect(annualCostLines(s, brl(50000), false, { assinaturas: false }).map((l) => l.label)).not.toContain('Assinatura: Academia');
+    expect(annualCostLines(s, brl(50000)).map((l) => l.label)).toContain('Assinatura: Academia');
   });
   it('compra casa e muda moradia', () => {
     const s = rich();

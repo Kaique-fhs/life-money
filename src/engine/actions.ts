@@ -31,7 +31,7 @@ export type Action =
   | { type: 'BUY_CAR'; tier: CarTier; pay?: PayMethod }
   | { type: 'SELL_CAR' }
   | { type: 'DO_LEISURE'; id: LeisureId; pay?: PayMethod }
-  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod }
+  | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId }
   | { type: 'TOGGLE_INSURANCE'; id: InsuranceId; pay?: PayMethod }
   | { type: 'PAY_CARD' }
   | { type: 'TAKE_LOAN'; amount: Cents; years: number }
@@ -166,7 +166,7 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'BUY_CAR': return buyCar(s, a.tier, a.pay);
     case 'SELL_CAR': return sellCar(s);
     case 'DO_LEISURE': return doLeisure(s, a.id, a.pay);
-    case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id, a.pay);
+    case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id);
     case 'TOGGLE_INSURANCE': return toggleInsurance(s, a.id, a.pay);
     case 'PAY_CARD': return payCard(s);
     case 'TAKE_LOAN': return takeLoan(s, a.amount, a.years);

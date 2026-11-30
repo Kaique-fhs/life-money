@@ -2,7 +2,7 @@ import { CARRO_PRECO, ASSINATURAS, LAZER } from '../config/lifestyle';
 import { CURSINHO_CUSTO } from '../config/careers';
 import { applyAction, type Action } from './actions';
 import { insuranceAnnualCost } from './insurance';
-import { moveOutMonthlyCost } from './lifestyle';
+import { moveOutMonthlyCost, subscriptionCostLines } from './lifestyle';
 import type { Cents } from './money';
 import { price } from './state';
 import type { GameState } from './types';
@@ -27,8 +27,10 @@ function tryAction(s: GameState, a: Action): GameState {
   return r.ok ? r.state : s;
 }
 
-// Sobra do ano até agora: soma dos lançamentos do ano corrente (renda menos custos e compras).
-const sobra = (s: GameState): Cents => s.currentYear.reduce((sum, l) => sum + l.amount, 0);
+// Sobra do ano até agora: lançamentos do ano corrente (renda menos custos e compras)
+// menos as assinaturas provisionadas, cobradas no fechamento (ADR-003).
+const sobra = (s: GameState): Cents =>
+  [...s.currentYear, ...subscriptionCostLines(s)].reduce((sum, l) => sum + l.amount, 0);
 
 function resolveCards(s: GameState): GameState {
   let st = s;
@@ -78,7 +80,7 @@ function lifestyle(s: GameState): GameState {
     st = tryAction(st, { type: 'SET_HOUSING', housing: { kind: 'aluguel', tier: 'economica' } });
   }
   // Sem renda de trabalho, com vestibular marcado ou com o ano no vermelho, corta as assinaturas e o plano
-  // de saúde: são cobrados na abertura do próximo ano, que pode não ter salário.
+  // de saúde: as assinaturas saem no fechamento e o plano na abertura do próximo ano, que pode não ter salário.
   if (st.career.job === 'none' || st.career.pendingVestibular !== null || sobra(st) < 0) {
     if (st.subscriptions.academia) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'academia' });
     if (st.subscriptions.streaming) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });

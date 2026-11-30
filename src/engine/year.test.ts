@@ -12,6 +12,14 @@ describe('ciclo do ano', () => {
     expect(s.currentYear).toEqual([]);
     expect(endYear(s).gameOver).toBeNull();
   });
+  it('fechamento cobra o ano inteiro só das assinaturas ligadas, e a abertura não cobra de novo (ADR-003)', () => {
+    const base = { ...startGame('A', 'x', 1), cash: brl(100000) };
+    const s = { ...base, subscriptions: { ...base.subscriptions, academia: true } };
+    const r = endYear(s);
+    const linhas = r.lastReport!.money.filter((l) => l.label.startsWith('Assinatura'));
+    expect(linhas).toEqual([{ label: 'Assinatura: Academia', amount: -120000 }]);
+    expect(r.currentYear.filter((l) => l.label.startsWith('Assinatura'))).toEqual([]);
+  });
   it('fim do ano avança idade e gera relatório', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000) });
     expect(s.age).toBe(19); expect(s.year).toBe(2);
