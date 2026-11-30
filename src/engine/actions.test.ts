@@ -185,4 +185,11 @@ describe('applyAction: empréstimos', () => {
     const rico = { ...comRenda(brl(200000)), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
     expect(ok(rico, { type: 'FINANCE_HOUSE', tier: 'economica', downPayment: brl(40000), years: 30 }).housing.kind).toBe('propria');
   });
+  it('BUY_ASSET e SELL_ASSET passam pelo motor', () => {
+    const comprado = ok(comRenda(brl(10000)), { type: 'BUY_ASSET', id: 'cdb', amount: brl(4000) });
+    expect(comprado.investments.cdb?.value).toBe(brl(4000));
+    const vendido = ok(comprado, { type: 'SELL_ASSET', id: 'cdb', amount: brl(4000) });
+    expect(vendido.investments.cdb).toBeUndefined();
+    expect(vendido.cash).toBe(brl(10000));
+  });
 });

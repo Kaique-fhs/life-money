@@ -73,9 +73,15 @@ export function price(base: Cents, s: GameState): Cents {
   return Math.round(base * s.priceIndex);
 }
 
+// Soma dos ativos financeiros e dos imóveis alugados (invest.ts reusa; aqui para não criar ciclo).
+export function investedWealth(s: GameState): Cents {
+  const ativos = Object.values(s.investments).reduce((sum, h) => sum + (h?.value ?? 0), 0);
+  return ativos + s.rentals.reduce((sum, r) => sum + r.value, 0);
+}
+
 export function netWorth(s: GameState): Cents {
   const house = s.housing.kind === 'propria' ? s.housing.value : 0;
   const car = s.car ? s.car.value : 0;
   const debts = s.debts.reduce((sum, d) => sum + d.principal, 0);
-  return s.cash + house + car - debts - s.bank.cardInvoice - s.bank.revolving;
+  return s.cash + house + car + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
 }
