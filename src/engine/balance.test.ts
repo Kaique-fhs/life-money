@@ -66,7 +66,8 @@ describe('balanceamento por simulação', () => {
     expect(r.falencia18a25).toBeLessThan(0.05);
     expect(r.esgotamentoAntes41).toBeLessThan(0.15);
     expect(r.independencia).toBeGreaterThanOrEqual(0.1);
-    expect(r.independencia).toBeLessThanOrEqual(0.6);
+    // Teto 0.7 (era 0.6): começar aos 17 e entrar na faculdade aos 18 dá um ano a mais de carreira (ADR-002, adendo).
+    expect(r.independencia).toBeLessThanOrEqual(0.7);
   }, 120_000);
 });
 
