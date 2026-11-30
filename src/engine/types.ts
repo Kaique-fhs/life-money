@@ -1,3 +1,4 @@
+import type { InsuranceId } from '../config/insurance';
 import type { Cents } from './money';
 
 export type CareerId = 'sem_formacao' | 'professor' | 'medico' | 'programador' | 'influenciador';
@@ -40,10 +41,16 @@ export interface FamilyState {
 }
 export interface ScoreLine { label: string; delta: number }
 export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
+export type OpportunityId = 'hackathon' | 'colecionador' | 'freela' | 'viagem_promocao';
+export interface EventCard { id: string; kind: 'imprevisto' | 'oportunidade' | 'aviso'; title: string; text: string; opportunity?: OpportunityId; resolved: boolean }
+export interface Collectible { id: string; price: Cents; yearsLeft: number }
+export interface EventsState {
+  rngState: number; cards: EventCard[]; pendingHealth: ScoreLine[]; pendingHappiness: ScoreLine[]; rentFactor: number; collectibles: Collectible[];
+}
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
 export interface GameState {
-  version: 4;
+  version: 5;
   rngState: number;
   player: { name: string; avatar: string };
   age: number;
@@ -84,6 +91,8 @@ export interface GameState {
   inss: { years: number; sumRealGross: Cents };
   netWorthHistory: { age: number; value: Cents }[];
   family: FamilyState;
+  insurance: Record<InsuranceId, boolean>;
+  events: EventsState;
   currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
   log: LogEntry[];
   lastReport: YearReport | null;

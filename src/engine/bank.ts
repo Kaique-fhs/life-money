@@ -153,7 +153,7 @@ export function forcedSale(s: GameState, limit: Cents): { state: GameState; line
   }
   if (falta() > 0 && st.car) {
     post('Venda forçada: carro', st.car.value);
-    st = { ...st, car: null };
+    st = { ...st, car: null, insurance: { ...st.insurance, auto: false } };
   }
   if (falta() > 0 && st.housing.kind === 'propria') {
     post('Venda forçada: casa', Math.round(st.housing.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL)));

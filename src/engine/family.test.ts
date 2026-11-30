@@ -21,9 +21,9 @@ const filho = (age: number, over: Partial<Child> = {}): Child => ({ name: 'Bia',
 const linha = (ls: { label: string; amount: number }[], prefixo: string) => ls.find((l) => l.label.startsWith(prefixo));
 
 describe('família: estado', () => {
-  it('novo jogo tem família vazia, versão 4', () => {
+  it('novo jogo tem família vazia, versão 5', () => {
     const s = newGame('Ana', '👩', 1);
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(5);
     expect(s.family).toEqual({
       partner: null, offer: null, children: [], tryingChild: false, alimony: false, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false,
     });

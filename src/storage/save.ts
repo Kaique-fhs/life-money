@@ -1,4 +1,4 @@
-import { defaultBank, defaultEconomy, defaultFamily, defaultMarket } from '../engine/state';
+import { defaultBank, defaultEconomy, defaultEvents, defaultFamily, defaultInsurance, defaultMarket } from '../engine/state';
 import type { GameState } from '../engine/types';
 
 export const SAVE_KEY = 'lifemoney.save.v1';
@@ -33,12 +33,17 @@ function v3ToV4(data: Record<string, unknown>): Record<string, unknown> {
   return { ...data, version: 4, family: defaultFamily() };
 }
 
+function v4ToV5(data: Record<string, unknown>): Record<string, unknown> {
+  return { ...data, version: 5, insurance: defaultInsurance(), events: defaultEvents(((data.rngState as number) ^ 0x85ebca6b) >>> 0) };
+}
+
 export function migrate(data: unknown): GameState | null {
   if (!isObj(data) || !hasBaseShape(data)) return null;
-  if (data.version === 4) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) && isObj(data.family) ? (data as unknown as GameState) : null;
-  if (data.version === 3) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) ? (v3ToV4(data) as unknown as GameState) : null;
-  if (data.version === 2) return isObj(data.bank) ? (v3ToV4(v2ToV3(data)) as unknown as GameState) : null;
-  if (data.version === 1) return v3ToV4(v2ToV3(v1ToV2(data))) as unknown as GameState;
+  if (data.version === 5) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) && isObj(data.family) && isObj(data.insurance) && isObj(data.events) ? (data as unknown as GameState) : null;
+  if (data.version === 4) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) && isObj(data.family) ? (v4ToV5(data) as unknown as GameState) : null;
+  if (data.version === 3) return isObj(data.economy) && isObj(data.market) && isObj(data.bank) ? (v4ToV5(v3ToV4(data)) as unknown as GameState) : null;
+  if (data.version === 2) return isObj(data.bank) ? (v4ToV5(v3ToV4(v2ToV3(data))) as unknown as GameState) : null;
+  if (data.version === 1) return v4ToV5(v3ToV4(v2ToV3(v1ToV2(data)))) as unknown as GameState;
   return null;
 }
 

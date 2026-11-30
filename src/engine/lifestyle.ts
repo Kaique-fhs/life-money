@@ -7,6 +7,7 @@ import { courseName, tuitionThisYear } from './careers';
 import { pay, type Result } from './bank';
 import { applyRate, type Cents } from './money';
 import { familyCostLines } from './family';
+import { insuranceCostLines } from './insurance';
 import { saleBreakdown } from './sale';
 import { price } from './state';
 import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, SubscriptionId, Tier4 } from './types';
@@ -61,7 +62,7 @@ export function buyCar(s: GameState, tier: CarTier, method: PayMethod = 'conta')
 
 export function sellCar(s: GameState): Result {
   if (!s.car) return fail('Você não tem carro.');
-  return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null });
+  return post(s, [{ label: 'Venda: carro', amount: s.car.value }], { car: null, insurance: { ...s.insurance, auto: false } });
 }
 
 export function doLeisure(s: GameState, id: LeisureId, method: PayMethod = 'conta'): Result {
@@ -94,6 +95,7 @@ export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean =
   (Object.keys(ASSINATURAS) as SubscriptionId[]).forEach((id) => {
     if (s.subscriptions[id]) lines.push({ label: `Assinatura: ${ASSINATURAS[id].nome}`, amount: -price(ASSINATURAS[id].custoAnual, s) });
   });
+  lines.push(...insuranceCostLines(s));
   const st = s.career.study;
   if (st && st.mode === 'particular' && !st.fies) lines.push({ label: `Mensalidade: ${courseName(st.courseId)}`, amount: -tuitionThisYear(s) });
   return lines.filter((l) => l.amount !== 0);

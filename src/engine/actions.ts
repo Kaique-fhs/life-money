@@ -1,9 +1,11 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
+import type { InsuranceId } from '../config/insurance';
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
 import { acceptDate, divorceAction, endRelationship, propose, setSchool, tryChild } from './family';
 import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
 import { buyAsset, buyRental, pledgeAsset, releaseAsset, sellAsset, sellRental } from './invest';
+import { toggleInsurance } from './insurance';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
 import type { Cents } from './money';
 import { retire } from './retirement';
@@ -29,6 +31,7 @@ export type Action =
   | { type: 'SELL_CAR' }
   | { type: 'DO_LEISURE'; id: LeisureId; pay?: PayMethod }
   | { type: 'TOGGLE_SUBSCRIPTION'; id: SubscriptionId; pay?: PayMethod }
+  | { type: 'TOGGLE_INSURANCE'; id: InsuranceId; pay?: PayMethod }
   | { type: 'PAY_CARD' }
   | { type: 'TAKE_LOAN'; amount: Cents; years: number }
   | { type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }
@@ -155,6 +158,7 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'SELL_CAR': return sellCar(s);
     case 'DO_LEISURE': return doLeisure(s, a.id, a.pay);
     case 'TOGGLE_SUBSCRIPTION': return toggleSubscription(s, a.id, a.pay);
+    case 'TOGGLE_INSURANCE': return toggleInsurance(s, a.id, a.pay);
     case 'PAY_CARD': return payCard(s);
     case 'TAKE_LOAN': return takeLoan(s, a.amount, a.years);
     case 'FINANCE_HOUSE': return financeHouse(s, a.tier, a.downPayment, a.years);
