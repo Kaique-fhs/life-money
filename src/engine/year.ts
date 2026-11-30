@@ -85,6 +85,7 @@ export function openYear(s: GameState): GameState {
   // Imprevistos entram no fim, depois de renda, custos e parcelas (o ano 1 não sorteia).
   return openYearEvents({
     ...st,
+    aberturaAno: { career: st.career, family: st.family },
     debts,
     log,
     leisureThisYear: [],
@@ -258,7 +259,7 @@ export function endYear(s: GameState): GameState {
   st.lastReport = {
     age: s.age, money, happiness, health: health.lines, events: st.log.slice(logStart).map((l) => l.text),
     inicio, fim: retrato(st), investimentos,
-    marcos: marcosDoAno(s, st, { notaEnem, esgotamento, independencia: s.fiAge === null && st.fiAge !== null }),
+    marcos: marcosDoAno(s.aberturaAno ? { ...s, ...s.aberturaAno } : s, st, { notaEnem, esgotamento, independencia: s.fiAge === null && st.fiAge !== null }),
   };
   st.currentYear = money;
   st.peakNetWorth = Math.max(st.peakNetWorth, netWorth(st));

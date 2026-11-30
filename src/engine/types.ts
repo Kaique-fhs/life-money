@@ -113,6 +113,8 @@ export interface GameState {
   currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
   log: LogEntry[];
   lastReport: YearReport | null;
+  // Carreira e família como estavam na abertura do ano (os marcos do relatório comparam contra isto; save antigo não tem).
+  aberturaAno?: { career: GameState['career']; family: FamilyState };
   peakNetWorth: Cents;
   fiAge: number | null;              // sempre null no Plano 1 (Plano 3 preenche)
   gameOver: { reason: GameOverReason; age: number } | null;
