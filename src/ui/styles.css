@@ -145,6 +145,8 @@ input[type='text'], select { min-height: 44px; font-size: 1rem; max-width: 100%;
   font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; color: var(--texto-suave);
 }
 .card label:has(input[type='checkbox']) { flex-direction: row; align-items: center; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: inherit; color: inherit; }
+.marcador { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; cursor: pointer; }
+.marcador input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--amarelo); }
 .posicao { flex-direction: column; align-items: stretch; }
 .lista-bloco li { border-bottom: 1px solid var(--superficie-borda); padding: 10px 0; }
 .posicao .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
