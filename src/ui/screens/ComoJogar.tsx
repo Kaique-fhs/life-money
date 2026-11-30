@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO, EMPRESTIMO, FINANCIAMENTO, ROTATIVO_JUROS_MES } from '../../config/bank';
-import { BOOTCAMP_CUSTO, CURSINHO_BONUS, FIES_ANOS, FIES_JUROS, NOMES_CARREIRA, RESIDENCIA_ANOS } from '../../config/careers';
+import { BOOTCAMP_CUSTO, CURSINHO_CUSTO, FIES_ANOS, FIES_JUROS, FIES_NOTA_MINIMA, NOMES_CARREIRA, RESIDENCIA_ANOS } from '../../config/careers';
 import { IPCA_INICIAL, MESES_RENDA_CLT, SALARIO_MINIMO, SELIC_INICIAL } from '../../config/economy';
 import { MAX_IMPREVISTOS_ANO, SEGURO_DESEMPREGO } from '../../config/events';
 import { CDB_PERCENTUAL_CDI, CRIPTO, IMOVEL_ALUGUEL, IR_INVESTIMENTO, OURO } from '../../config/investments';
@@ -39,7 +39,8 @@ const CARTOES: Cartao[] = [
   ] },
   { titulo: 'Carreiras e estudo', frases: [
     `Há carreiras como ${NOMES_CARREIRA.professor}, ${NOMES_CARREIRA.medico} e ${NOMES_CARREIRA.programador}; cada uma pede um curso.`,
-    `Cursos públicos dependem do vestibular, e um cursinho dá ${formatPct(CURSINHO_BONUS)} a mais de chance. Cursos particulares podem ser financiados pelo FIES, a ${formatPct(FIES_JUROS)} ao ano em ${FIES_ANOS} anos.`,
+    `Cursos públicos pedem o ENEM: sua nota depende do preparo, e o cursinho (${formatBRL(CURSINHO_CUSTO)}) soma um ponto de preparo. Com a nota, você se inscreve no SiSU com até duas opções de curso; o corte muda a cada ano.`,
+    `Cursos particulares cobram mensalidade e podem ser financiados pelo FIES, a ${formatPct(FIES_JUROS)} ao ano em ${FIES_ANOS} anos, para quem tirou ${FIES_NOTA_MINIMA} ou mais no ENEM.`,
     `O bootcamp de programação custa ${formatBRL(BOOTCAMP_CUSTO)} à vista, e a residência médica dura ${RESIDENCIA_ANOS} anos.`,
     'Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência. Estudar e trabalhar (meio período) é mais seguro.',
   ] },

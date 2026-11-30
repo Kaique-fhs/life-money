@@ -16,14 +16,14 @@ beforeEach(() => {
 it('App sem save mostra criação de personagem', () => {
   render(<App />);
   expect(screen.getByText('Life Money')).toBeInTheDocument();
-  expect(screen.getByText(/Você começa com 18 anos/)).toBeInTheDocument();
+  expect(screen.getByText(/Você começa com 17 anos/)).toBeInTheDocument();
 });
 
 it('criar personagem leva ao Resumo', async () => {
   render(<App />);
   await userEvent.type(screen.getByLabelText('Nome'), 'Ana');
   await userEvent.click(screen.getByRole('button', { name: 'Começar' }));
-  expect(screen.getByText('Ano 1 · 18 anos')).toBeInTheDocument();
+  expect(screen.getByText('Ano 1 · 17 anos')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Fim do ano (+1 ano)' })).toBeInTheDocument();
 });
 
@@ -36,10 +36,10 @@ it('Menu: Novo jogo pede confirmação e abandona o jogo', async () => {
   expect(screen.getByText('Tem certeza? O jogo atual será perdido.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByText('Tem certeza? O jogo atual será perdido.')).toBeNull();
-  expect(screen.getByText('Ano 1 · 18 anos')).toBeInTheDocument();
+  expect(screen.getByText('Ano 1 · 17 anos')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
-  expect(screen.getByText(/Você começa com 18 anos/)).toBeInTheDocument();
+  expect(screen.getByText(/Você começa com 17 anos/)).toBeInTheDocument();
 });
 
 it('Menu abre Rankings e Fechar volta', async () => {
@@ -83,7 +83,7 @@ it('não abre ao carregar um save', () => {
   localStorage.removeItem(PREFS_KEY);
   saveGame(startGame('Ana', '👩', 1));
   render(<App />);
-  expect(screen.getByText('Ano 1 · 18 anos')).toBeInTheDocument();
+  expect(screen.getByText('Ano 1 · 17 anos')).toBeInTheDocument();
   expect(screen.queryByRole('dialog', { name: 'Como jogar' })).toBeNull();
 });
 

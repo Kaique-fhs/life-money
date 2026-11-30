@@ -276,9 +276,21 @@ button.chip:hover { border-color: var(--amarelo); }
 .estado { margin: 4px 0 8px; } .estado .fato { font-size: .95rem; padding: 4px 10px; }
 .grade-cartoes .numero dd { font-size: 1rem; white-space: nowrap; overflow-wrap: normal; }
 
-/* Carreira: visão geral das profissões para escolher qual seguir. */
-.perfis { list-style: none; padding: 0; margin: 0; }
-.perfil { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; }
-.perfil h3 { margin: 0; font-size: 1.1rem; }
-.perfil p { margin: 0; }
-.perfil .btn { margin-top: auto; align-self: flex-start; }
+/* Estudo: seleção das duas opções do SiSU. */
+.campos { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+.campos label { display: flex; flex-direction: column; gap: 4px; }
+
+/* Indicador de tempo semanal: a cor só reforça; rótulo e horas vêm em texto */
+:root {
+  --fatia-trabalho: #7A9CC6; --fatia-estudo: #B79AD6; --fatia-familia: #E8A07A; --fatia-lazer: #7CC4A0; --fatia-livre: #F2D272;
+}
+.tempo-barra { display: flex; height: 18px; border-radius: 9px; overflow: hidden; border: 1px solid #0003; background: #fff; }
+.tempo-fatia { display: block; height: 100%; min-width: 2px; }
+.tempo-trabalho { background: var(--fatia-trabalho); }
+.tempo-estudo { background: var(--fatia-estudo); }
+.tempo-familia { background: var(--fatia-familia); }
+.tempo-lazer { background: var(--fatia-lazer); }
+.tempo-livre { background: var(--fatia-livre); }
+.tempo-legenda { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--texto); }
+.tempo-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.tempo-cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0004; }

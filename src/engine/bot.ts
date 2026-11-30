@@ -1,5 +1,5 @@
+import { CURSINHO_CUSTO, ENEM_PREPARO_MAX } from '../config/careers';
 import { CARRO_PRECO, ASSINATURAS, LAZER } from '../config/lifestyle';
-import { CURSINHO_CUSTO } from '../config/careers';
 import { applyAction, type Action } from './actions';
 import { insuranceAnnualCost } from './insurance';
 import { moveOutMonthlyCost, subscriptionCostLines } from './lifestyle';
@@ -49,8 +49,13 @@ function career(s: GameState, e: Estrategia): GameState {
     return st;
   }
   if (c.study || c.pendingStudy) return st;
-  if (!c.pendingVestibular && st.cash >= price(CURSINHO_CUSTO, st)) {
-    st = tryAction(st, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: e.meioPeriodo });
+  // Primeiro o SiSU com a nota que já tem; depois o ENEM do ano, com cursinho enquanto o preparo for menor que 3 e houver dinheiro.
+  if (c.enem.ultimaNota !== null && !c.enem.sisuNoAno) {
+    st = tryAction(st, { type: 'APPLY_SISU', primeira: 'licenciatura', segunda: null, partTime: e.meioPeriodo });
+  }
+  if (!st.career.study && !st.career.pendingStudy && !st.career.enem.inscrito) {
+    const cursinho = st.career.enem.preparo < ENEM_PREPARO_MAX && st.cash >= price(CURSINHO_CUSTO, st);
+    st = tryAction(st, { type: 'TAKE_ENEM', cursinho });
   }
   if (st.career.job === 'none') st = tryAction(st, { type: 'TAKE_JOB', career: 'sem_formacao' });
   return st;
@@ -79,9 +84,9 @@ function lifestyle(s: GameState): GameState {
   if (st.housing.kind === 'pais' && sobra(st) >= FOLGA_MUDANCA * moveOutMonthlyCost(st, 'economica') * 12) {
     st = tryAction(st, { type: 'SET_HOUSING', housing: { kind: 'aluguel', tier: 'economica' } });
   }
-  // Sem renda de trabalho, com vestibular marcado ou com o ano no vermelho, corta as assinaturas e o plano
+  // Sem renda de trabalho ou com o ano no vermelho, corta as assinaturas e o plano
   // de saúde: as assinaturas saem no fechamento e o plano na abertura do próximo ano, que pode não ter salário.
-  if (st.career.job === 'none' || st.career.pendingVestibular !== null || sobra(st) < 0) {
+  if (st.career.job === 'none' || sobra(st) < 0) {
     if (st.subscriptions.academia) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'academia' });
     if (st.subscriptions.streaming) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
     if (st.insurance.saude) st = tryAction(st, { type: 'TOGGLE_INSURANCE', id: 'saude' });

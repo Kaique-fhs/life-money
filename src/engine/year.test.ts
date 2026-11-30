@@ -2,11 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
 import { newGame } from './state';
 import { comRenda } from './testFixtures';
-import type { GameState } from './types';
+import type { GameState, Study } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
 
 describe('ciclo do ano', () => {
-  it('primeiro ano aos 18 sem renda não gera dívida', () => {
+  it('aos 18 o jovem aprendiz passa a tempo integral e o aviso entra no registro', () => {
+    const base = startGame('A', 'x', 1);
+    const s = endYear({ ...base, career: { ...base.career, current: 'professor', job: 'part' } });
+    expect(s.age).toBe(18);
+    expect(s.career.job).toBe('full');
+    const aviso = 'Você fez 18 anos: seu emprego passou a tempo integral.';
+    expect(s.lastReport!.events).toContain(aviso);
+    expect(s.log.find((l) => l.text === aviso)?.age).toBe(18);
+  });
+  it('aos 18, quem estuda em meio período continua com emprego de meio período, sem o aviso', () => {
+    const base = startGame('A', 'x', 1);
+    const study: Study = { courseId: 'licenciatura', mode: 'particular', fies: false, partTime: true, yearsDone: 0, yearsTotal: 4 };
+    const s = endYear({ ...base, career: { ...base.career, current: 'professor', job: 'part', study } });
+    expect(s.career.job).toBe('part');
+    expect(s.log.map((l) => l.text)).not.toContain('Você fez 18 anos: seu emprego passou a tempo integral.');
+  });
+  it('primeiro ano aos 17 sem renda não gera dívida', () => {
     const s = startGame('Ana', '👩', 99);
     expect(s.cash).toBe(0);
     expect(s.currentYear).toEqual([]);
@@ -22,8 +38,8 @@ describe('ciclo do ano', () => {
   });
   it('fim do ano avança idade e gera relatório', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000) });
-    expect(s.age).toBe(19); expect(s.year).toBe(2);
-    expect(s.lastReport!.age).toBe(18);
+    expect(s.age).toBe(18); expect(s.year).toBe(2);
+    expect(s.lastReport!.age).toBe(17);
     expect(s.lastReport!.happiness).toContainEqual({ label: 'Sem lazer no ano', delta: -5 });
     // O IPCA do ano 2 vem do sorteio da economia (Plano 3), não mais do IPCA fixo de 4,5%.
     expect(s.priceIndex).toBeCloseTo(1 + s.economy.current.ipca);
@@ -33,9 +49,9 @@ describe('ciclo do ano', () => {
     expect(next.priceIndex).toBeCloseTo(1 + next.economy.current.ipca);
   });
   it('o fluxo principal de rng consome o mesmo que antes no fim do ano', () => {
-    // Valor capturado no HEAD 2162248, antes da economia variável. Atualizado na Task 2 do plano 4: aos 18 anos o sorteio de encontro
-    // (família) consome o rng principal depois de todos os outros, então o estado final muda (ruling do controlador).
-    const RNG_ESPERADO = 4231026100;
+    // Valor capturado no HEAD 2162248, antes da economia variável. Recapturado na Task 2 do plano ENEM/SiSU: o jogo começa aos 17 e o sorteio de
+    // encontro (família) só roda dos 18 em diante (IDADE_CONHECER), então o ano de 17 anos deixa de consumir o rng principal dele.
+    const RNG_ESPERADO = 2399460287;
     expect(endYear(startGame('A', 'x', 1)).rngState).toBe(RNG_ESPERADO);
   });
   it('o rng principal até bankEvents consome o mesmo de antes (sem encontro possível)', () => {
@@ -44,8 +60,8 @@ describe('ciclo do ano', () => {
   });
   it('conta negativa dentro de limite zero leva à falência sem bens', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: -brl(1000) });
-    expect(s.gameOver).toEqual({ reason: 'falencia', age: 18 });
-    expect(s.log[s.log.length - 1].text).toBe('Fim: falência aos 18 anos.');
+    expect(s.gameOver).toEqual({ reason: 'falencia', age: 17 });
+    expect(s.log[s.log.length - 1].text).toBe('Fim: falência aos 17 anos.');
   });
   it('venda forçada do carro evita falência', () => {
     const base = startGame('Ana', '👩', 99);
@@ -78,7 +94,7 @@ describe('ciclo do ano', () => {
   });
   it('morte por saúde 0', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: brl(100000), health: 1 });
-    expect(s.gameOver).toEqual({ reason: 'morte', age: 18 });
+    expect(s.gameOver).toEqual({ reason: 'morte', age: 17 });
   });
   it('endYear é idempotente após gameOver', () => {
     const over = { ...startGame('A', 'x', 1), gameOver: { reason: 'morte', age: 80 } } as GameState;

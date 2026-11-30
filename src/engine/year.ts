@@ -1,14 +1,15 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
+import { resolveEnem } from './enem';
 import { advanceEconomy } from './economy';
 import { openYearEvents } from './events';
 import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
 import { collectiblesClose } from './opportunities';
 import {
-  advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
+  advanceCareer, advanceStudy, annualNetIncome, tuitionThisYear,
 } from './careers';
-import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
+import { FELICIDADE_MINIMA_ANO, IDADE_MAIORIDADE } from '../config/wellbeing';
 import { annualCostLines, depreciateCar, subscriptionCostLines } from './lifestyle';
 import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
@@ -172,12 +173,9 @@ export function endYear(s: GameState): GameState {
 
   if (!over) {
     // 7. Carreira e estudo
-    if (st.career.pendingVestibular) {
-      const nome = courseName(st.career.pendingVestibular.courseId);
-      const r = resolveVestibular(st, rng);
-      st = r.state;
-      addLog(r.passed ? `Passou no vestibular de ${nome}.` : `Não passou no vestibular de ${nome}.`);
-    }
+    const enem = resolveEnem(st, rng);
+    st = { ...enem.state, career: { ...enem.state.career, enem: { ...enem.state.career.enem, sisuNoAno: false } } };
+    if (enem.nota !== null) addLog(`Sua nota no ENEM: ${enem.nota}.`);
     const old = st.career.study;
     const graduatingWithFies = old !== null && old.mode === 'particular' && old.fies && old.yearsDone + 1 >= old.yearsTotal;
     st = advanceStudy(st);
@@ -213,6 +211,11 @@ export function endYear(s: GameState): GameState {
       st = eco.state;
       addLog(eco.note);
     }
+  }
+
+  // Promoção aos 18: antes do relatório, para o aviso entrar no extrato do ano (registro com a idade nova).
+  if (!over && s.age + 1 === IDADE_MAIORIDADE && st.career.job === 'part' && !st.career.study?.partTime) {
+    st = { ...st, career: { ...st.career, job: 'full' }, log: [...st.log, { age: IDADE_MAIORIDADE, text: 'Você fez 18 anos: seu emprego passou a tempo integral.' }] };
   }
 
   // 11. Relatório

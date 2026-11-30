@@ -1,5 +1,5 @@
 import type { Cents } from '../engine/money';
-import type { CareerId, CourseId, QualificationId } from '../engine/types';
+import type { CareerId, CourseId, CursoSisu, QualificationId } from '../engine/types';
 import { SALARIO_MINIMO } from './economy';
 
 // Todos os valores abaixo são valores iniciais de balanceamento (centavos quando dinheiro).
@@ -33,20 +33,28 @@ export interface CourseConfig {
   anos: number;
   anosMeioPeriodo: number | null;   // null = não permite
   mensalidade: Cents;               // particular, por mês
-  chance: number;                   // vestibular (pública)
   carreira: CareerId;
 }
 
 export const CURSOS: Record<CourseId, CourseConfig> = {
-  licenciatura: { anos: 4, anosMeioPeriodo: 6, mensalidade: 100000, chance: 0.5, carreira: 'professor' },
-  computacao: { anos: 4, anosMeioPeriodo: 6, mensalidade: 150000, chance: 0.25, carreira: 'programador' },
-  medicina: { anos: 6, anosMeioPeriodo: null, mensalidade: 1000000, chance: 0.05, carreira: 'medico' },
-  bootcamp: { anos: 1, anosMeioPeriodo: null, mensalidade: 0, chance: 0, carreira: 'programador' },
+  licenciatura: { anos: 4, anosMeioPeriodo: 6, mensalidade: 100000, carreira: 'professor' },
+  computacao: { anos: 4, anosMeioPeriodo: 6, mensalidade: 150000, carreira: 'programador' },
+  medicina: { anos: 6, anosMeioPeriodo: null, mensalidade: 1000000, carreira: 'medico' },
+  bootcamp: { anos: 1, anosMeioPeriodo: null, mensalidade: 0, carreira: 'programador' },
 };
 
-export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem vestibular
+export const BOOTCAMP_CUSTO: Cents = 1500000;   // à vista, sem FIES, sem ENEM
 export const CURSINHO_CUSTO: Cents = 600000;
-export const CURSINHO_BONUS = 0.1;
+export const ENEM_MEDIA = 500;
+export const ENEM_GANHO_PREPARO = 40;
+export const ENEM_PREPARO_MAX = 3;
+export const ENEM_DESVIO = 100;
+export const SISU_CORTE: Record<CursoSisu, number> = { licenciatura: 500, computacao: 570, medicina: 665 };
+export const SISU_VARIACAO = 25;
+// Fração da renda de trabalho do ano devolvida ao entrar na graduação pelo SiSU (o emprego muda no meio do ano).
+export const SISU_DEVOLUCAO_INTEGRAL = 0.5;   // curso em tempo integral
+export const SISU_DEVOLUCAO_MEIO = 0.25;       // de emprego integral para meio período
+export const FIES_NOTA_MINIMA = 450;
 export const FIES_JUROS = 0.034;
 export const FIES_ANOS = 10;
 export const MEIO_PERIODO_FRACAO = 0.5;   // do salário mínimo

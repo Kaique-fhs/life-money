@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { BOOTCAMP_CUSTO, CURSINHO_BONUS, CURSINHO_CUSTO, CURSOS } from '../../../config/careers';
-import { courseName, vestibularChance } from '../../../engine/careers';
+import { BOOTCAMP_CUSTO, CURSOS, FIES_NOTA_MINIMA } from '../../../config/careers';
+import { courseName } from '../../../engine/careers';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import { incomeOfYear } from '../../../engine/year';
@@ -12,7 +12,6 @@ export function CartaoCurso({ course }: { course: CourseId }) {
   const { state, dispatch } = useGame();
   const { forma } = useFormaPagamento();
   const c = CURSOS[course];
-  const [cursinho, setCursinho] = useState(false);
   // Meio período é o padrão quando o curso permite: em tempo integral não há renda.
   const [meioPeriodo, setMeioPeriodo] = useState(c.anosMeioPeriodo !== null);
   const [fies, setFies] = useState(false);
@@ -20,6 +19,7 @@ export function CartaoCurso({ course }: { course: CourseId }) {
   const bootcamp = course === 'bootcamp';
   const mensalidadeAnual = price(c.mensalidade * 12, state);
   const renda = incomeOfYear(state);
+  const semNotaParaFies = (state.career.enem.melhorNota ?? 0) < FIES_NOTA_MINIMA;
   const partTime = meioPeriodo && c.anosMeioPeriodo !== null;
   const anos = partTime && c.anosMeioPeriodo !== null ? c.anosMeioPeriodo : c.anos;
   return (
@@ -27,21 +27,15 @@ export function CartaoCurso({ course }: { course: CourseId }) {
       <p className="curso-titulo">
         {bootcamp
           ? `${courseName(course)} · ${anos} ano · ${formatBRL(price(BOOTCAMP_CUSTO, state))} à vista`
-          : `${courseName(course)} · ${anos} anos · particular ${formatBRL(price(c.mensalidade, state))}/mês · vestibular ${Math.round(vestibularChance(course, cursinho) * 100)}% de chance`}
+          : `${courseName(course)} · ${anos} anos · particular ${formatBRL(price(c.mensalidade, state))}/mês`}
       </p>
       {!bootcamp && (
         <p>{`Mensalidade anual: ${formatBRL(mensalidadeAnual)} (sem FIES, sai da conta todo ano do curso).`}</p>
       )}
-      {!bootcamp && !fies && mensalidadeAnual > renda && (
+      {!bootcamp && !(fies && !semNotaParaFies) && mensalidadeAnual > renda && (
         <p role="status" className="alerta">
           {`Atenção: a mensalidade anual de ${formatBRL(mensalidadeAnual)} é maior que a sua renda líquida anual (${formatBRL(renda)}). A conta pode ficar negativa e levar à falência.`}
         </p>
-      )}
-      {!bootcamp && (
-        <label>
-          <input type="checkbox" checked={cursinho} onChange={(e) => setCursinho(e.target.checked)} />
-          {` Cursinho (${formatBRL(price(CURSINHO_CUSTO, state))}, +${Math.round(CURSINHO_BONUS * 100)}% de chance)`}
-        </label>
       )}
       {c.anosMeioPeriodo !== null && (
         <label>
@@ -56,22 +50,16 @@ export function CartaoCurso({ course }: { course: CourseId }) {
       )}
       {!bootcamp && (
         <label>
-          <input type="checkbox" checked={fies} onChange={(e) => setFies(e.target.checked)} />
+          <input type="checkbox" checked={fies && !semNotaParaFies} disabled={semNotaParaFies} onChange={(e) => setFies(e.target.checked)} />
           {' Usar FIES'}
         </label>
       )}
+      {!bootcamp && semNotaParaFies && <p>{`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`}</p>}
       <div className="acoes">
-        {!bootcamp && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => dispatch({ type: 'TAKE_VESTIBULAR', course, cursinho, partTime, pay: forma })}
-          >Prestar vestibular</button>
-        )}
         <button
           type="button"
           className="btn"
-          onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies, partTime, pay: forma })}
+          onClick={() => dispatch({ type: 'ENROLL_PRIVATE', course, fies: fies && !semNotaParaFies, partTime, pay: forma })}
         >Matricular na particular</button>
       </div>
     </div>

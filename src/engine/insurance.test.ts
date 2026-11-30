@@ -15,7 +15,7 @@ const lines = (s: GameState) => annualCostLines(s, brl(60000)).filter((l) => l.l
 describe('seguros', () => {
   it('novo jogo: versão 5, seguros desligados, fluxo de eventos próprio', () => {
     const s = newGame('A', 'x', 1);
-    expect(s.version).toBe(5);
+    expect(s.version).toBe(6);
     expect(s.insurance).toEqual({ saude: false, auto: false, residencial: false, vida: false });
     expect(s.events.rngState).not.toBe(s.rngState);
     expect(s.events.rngState).not.toBe(s.economy.rngState);

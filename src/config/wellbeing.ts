@@ -8,7 +8,9 @@ export const SAUDE_MIN = 0;
 export const SAUDE_MAX = 100;
 
 // Idade em que toda partida começa.
-export const IDADE_INICIAL = 18;
+export const IDADE_INICIAL = 17;
+// Aos 18 o jovem aprendiz vira emprego de tempo integral.
+export const IDADE_MAIORIDADE = 18;
 export const IDADE_CARRO = 22;
 export const SEM_CARRO = -5;
 export const ALUGUEL = -5;

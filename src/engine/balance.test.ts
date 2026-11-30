@@ -39,11 +39,20 @@ describe('bot (jogador razoável)', () => {
   it('é determinístico: a mesma semente dá a mesma partida', () => {
     expect(jogar(7)).toEqual(jogar(7));
   });
+  it('com a semente 7 o bot faz o ENEM até os 25 anos', () => {
+    let s: GameState = startGame('Bot', 'x', 7);
+    let nota: number | null = null;
+    while (!s.gameOver && s.age <= 25 && nota === null) {
+      s = playYear(s);
+      nota = s.career.enem.ultimaNota;
+    }
+    expect(nota).not.toBeNull();
+  });
   it('joga um ano por chamada e não mexe em jogo encerrado', () => {
     const s = startGame('Bot', 'x', 3);
     const next = playYear(s);
-    expect(next.age).toBe(19);
-    const over = { ...next, gameOver: { reason: 'morte' as const, age: 19 } };
+    expect(next.age).toBe(18);
+    const over = { ...next, gameOver: { reason: 'morte' as const, age: 18 } };
     expect(playYear(over)).toBe(over);
   });
 });
@@ -57,7 +66,8 @@ describe('balanceamento por simulação', () => {
     expect(r.falencia18a25).toBeLessThan(0.05);
     expect(r.esgotamentoAntes41).toBeLessThan(0.15);
     expect(r.independencia).toBeGreaterThanOrEqual(0.1);
-    expect(r.independencia).toBeLessThanOrEqual(0.6);
+    // Teto 0.7 (era 0.6): começar aos 17 e entrar na faculdade aos 18 dá um ano a mais de carreira (ADR-002, adendo).
+    expect(r.independencia).toBeLessThanOrEqual(0.7);
   }, 120_000);
 });
 
