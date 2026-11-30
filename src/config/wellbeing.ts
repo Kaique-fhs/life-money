@@ -30,3 +30,9 @@ export const ENVELHECIMENTO: { ate: number; delta: number }[] = [
 export const SAUDE_LAZER = 1;
 export const GASTO_MEDICO: { abaixo: number; min: Cents; max: Cents } = { abaixo: 50, min: 300000, max: 1500000 };
 export const MORTE = { idadeInicio: 60, base: 0.01, dobraACada: 8 };
+
+// Família (valores iniciais). Namoro e casado são extras com retorno decrescente.
+export const NAMORO_FELICIDADE = 4;
+export const CASAMENTO_FELICIDADE = 10;
+export const DIVORCIO_FELICIDADE = -25;
+export const CASADO_FELICIDADE = 3;

@@ -1,5 +1,5 @@
 import {
-  ALUGUEL, ENVELHECIMENTO, ESTRESSE_PARCELAS, ESTRESSE_ROTATIVO, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
+  ALUGUEL, CASADO_FELICIDADE, CASAMENTO_FELICIDADE, DIVORCIO_FELICIDADE, ENVELHECIMENTO, NAMORO_FELICIDADE, ESTRESSE_PARCELAS, ESTRESSE_ROTATIVO, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
   IDADE_CARRO, IDADE_PAIS_PENALIDADE, MORTE, SAUDE_BAIXA, SAUDE_LAZER, SAUDE_MAX, SAUDE_MIN, SEM_CARRO, SEM_LAZER, SEM_MORADIA,
 } from '../config/wellbeing';
 import { ASSINATURAS, EXTRA_CARRO, EXTRA_CASA_PROPRIA, LAZER } from '../config/lifestyle';
@@ -54,6 +54,12 @@ export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNe
     if (s.subscriptions[id]) lines.push({ label: ASSINATURAS[id].nome, delta: extraBonus(ASSINATURAS[id].felicidade, streak(`sub:${id}`)) });
   }
 
+  const partner = s.family.partner;
+  if (partner?.stage === 'namoro') lines.push({ label: 'Namoro', delta: extraBonus(NAMORO_FELICIDADE, streak('family:namoro')) });
+  if (partner?.stage === 'casado') lines.push({ label: 'Casamento', delta: extraBonus(CASADO_FELICIDADE, streak('family:casado')) });
+  if (s.family.marriedThisYear) lines.push({ label: 'Casou neste ano', delta: CASAMENTO_FELICIDADE });
+  if (s.family.divorcedThisYear) lines.push({ label: 'Divórcio', delta: DIVORCIO_FELICIDADE });
+
   const low = SAUDE_BAIXA.find((f) => s.health < f.abaixo);
   if (low) lines.push({ label: 'Saúde baixa', delta: low.delta });
   if (annualDebtPayments > ESTRESSE_PARCELAS.fracao * annualNetIncome) {
@@ -90,6 +96,8 @@ export function nextStreaks(s: GameState): Record<string, number> {
   if (s.housing.kind === 'propria') keys.push(`house:${s.housing.tier}`);
   for (const id of SUBSCRIPTION_IDS) if (s.subscriptions[id]) keys.push(`sub:${id}`);
   for (const id of s.leisureThisYear) keys.push(`leisure:${id}`);
+  if (s.family.partner?.stage === 'namoro') keys.push('family:namoro');
+  if (s.family.partner?.stage === 'casado') keys.push('family:casado');
   const next: Record<string, number> = {};
   for (const k of keys) next[k] = (s.streaks[k] ?? 0) + 1;
   return next;

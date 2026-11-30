@@ -31,3 +31,11 @@ export const FILHO_FAIXAS = { bebeAte: 3, escolaAte: 17, saiDeCasaAos: 22 };
 export const SEPARACAO_CONTRIBUICAO = 0.5;
 // Fração da renda de trabalho do ano paga de pensão (valor inicial).
 export const PENSAO_FRACAO = 0.2;
+
+// Encontro e casamento (valores iniciais).
+export const CHANCE_CONHECER = 0.25;
+export const IDADE_CONHECER: [number, number] = [18, 60];
+export const NAMORO_MIN_ANOS = 1;
+export const FESTA = { nenhuma: 0, simples: 500000, grande: 6000000 };
+// Chance anual de divórcio: base, mais estresse financeiro, mais infelicidade (valores iniciais).
+export const DIVORCIO = { base: 0.02, estresse: 0.05, infeliz: 0.05, felicidadeAbaixo: 70 };

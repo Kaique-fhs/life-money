@@ -25,9 +25,14 @@ describe('ciclo do ano', () => {
     expect(next.priceIndex).toBeCloseTo(1 + next.economy.current.ipca);
   });
   it('o fluxo principal de rng consome o mesmo que antes no fim do ano', () => {
-    // Valor capturado no HEAD 2162248, antes da economia variável.
-    const RNG_ESPERADO = 2399460287;
+    // Valor capturado no HEAD 2162248, antes da economia variável. Atualizado na Task 2 do plano 4: aos 18 anos o sorteio de encontro
+    // (família) consome o rng principal depois de todos os outros, então o estado final muda (ruling do controlador).
+    const RNG_ESPERADO = 4231026100;
     expect(endYear(startGame('A', 'x', 1)).rngState).toBe(RNG_ESPERADO);
+  });
+  it('o rng principal até bankEvents consome o mesmo de antes (sem encontro possível)', () => {
+    // Valor capturado no HEAD f361179 (antes dos eventos de família): idade 70 está fora da idade de conhecer alguém e sem parceiro.
+    expect(endYear({ ...startGame('A', 'x', 1), age: 70 }).rngState).toBe(3663131627);
   });
   it('conta negativa dentro de limite zero leva à falência sem bens', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: -brl(1000) });

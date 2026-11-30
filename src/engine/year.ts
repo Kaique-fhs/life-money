@@ -1,7 +1,7 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
 import { advanceEconomy } from './economy';
-import { familyIncomeLines } from './family';
+import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
@@ -135,6 +135,8 @@ export function endYear(s: GameState): GameState {
   const renda = incomeOfYear(s);
   const happiness = happinessLines(st, annualDebtPayments(st), renda);
   st.happiness = clampHappiness(st.happiness + sumDelta(happiness));
+  // Os flags do ano já foram lidos pela felicidade.
+  st.family = { ...st.family, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false };
 
   // 5. Fim por saúde
   if (!over && st.health <= 0) over = 'morte';
@@ -187,6 +189,11 @@ export function endYear(s: GameState): GameState {
       const ev = bankEvents(st, rng);
       st = ev.state;
       ev.notes.forEach(addLog);
+      // 10b. Família (depois de todos os sorteios que já existiam)
+      const fam = familyEvents(st, rng);
+      st = fam.state;
+      closing.push(...fam.lines);
+      fam.notes.forEach(addLog);
       // 11. Economia do próximo ano (fluxo de rng próprio)
       const eco = advanceEconomy(st);
       st = eco.state;
