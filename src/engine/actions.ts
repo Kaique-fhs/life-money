@@ -1,7 +1,7 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
-import { acceptDate, divorceAction, endRelationship, propose } from './family';
+import { acceptDate, divorceAction, endRelationship, propose, setSchool, tryChild } from './family';
 import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
 import { buyAsset, buyRental, pledgeAsset, releaseAsset, sellAsset, sellRental } from './invest';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
@@ -43,7 +43,9 @@ export type Action =
   | { type: 'ACCEPT_DATE' }
   | { type: 'END_RELATIONSHIP' }
   | { type: 'PROPOSE'; party: 'nenhuma' | 'simples' | 'grande'; regime: Regime }
-  | { type: 'DIVORCE' };
+  | { type: 'DIVORCE' }
+  | { type: 'TRY_CHILD'; on: boolean }
+  | { type: 'SET_SCHOOL'; index: number; school?: 'publica' | 'particular'; college?: 'publica' | 'particular' };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
@@ -168,5 +170,7 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'END_RELATIONSHIP': return endRelationship(s);
     case 'PROPOSE': return propose(s, a.party, a.regime);
     case 'DIVORCE': return divorceAction(s);
+    case 'TRY_CHILD': return tryChild(s, a.on);
+    case 'SET_SCHOOL': return setSchool(s, a.index, a.school, a.college);
   }
 }

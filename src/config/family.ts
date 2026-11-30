@@ -39,3 +39,11 @@ export const NAMORO_MIN_ANOS = 1;
 export const FESTA = { nenhuma: 0, simples: 500000, grande: 6000000 };
 // Chance anual de divórcio: base, mais estresse financeiro, mais infelicidade (valores iniciais).
 export const DIVORCIO = { base: 0.02, estresse: 0.05, infeliz: 0.05, felicidadeAbaixo: 70 };
+
+// Filhos (valores iniciais).
+export const CHANCE_FILHO_TENTANDO = 0.6;
+export const CHANCE_FILHO_SURPRESA = 0.05;
+export const IDADE_MAX_FILHO = 45;
+
+// Velhice: ajuda entre pais e filhos adultos, em centavos a preços do ano 1 (valores iniciais).
+export const VELHICE = { idade: 65, chance: 0.1, ajuda: [500000, 2000000] as [Cents, Cents], pobreAbaixo: 2000000, ricoAcima: 100000000 };

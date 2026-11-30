@@ -266,3 +266,127 @@ describe('família: divórcio', () => {
     expect(divorceChance({ ...base, happiness: 50, cash: -1 })).toBeCloseTo(0.12);
   });
 });
+
+const childrenAtHomeNames = (s: GameState): string[] => s.family.children.filter((c) => !c.withEx && c.age < 22).map((c) => c.name);
+
+describe('família: filhos', () => {
+  const casalIdade = (age: number, over: Partial<GameState['family']> = {}): GameState => ({ ...comFamilia(comRenda(brl(1000000)), { partner: parceiro(), ...over }), age });
+  it('tentar filho só casado e até 45 anos', () => {
+    expect(err(applyAction(comRenda(0), { type: 'TRY_CHILD', on: true }))).toBe('Você precisa estar casado.');
+    expect(err(applyAction(namorando(), { type: 'TRY_CHILD', on: true }))).toBe('Você precisa estar casado.');
+    expect(err(applyAction(casalIdade(46), { type: 'TRY_CHILD', on: true }))).toBe('Depois dos 45 anos o jogo não sorteia mais filhos.');
+    expect(okR(applyAction(casalIdade(45), { type: 'TRY_CHILD', on: true })).family.tryingChild).toBe(true);
+    expect(okR(applyAction(casalIdade(45, { tryingChild: true }), { type: 'TRY_CHILD', on: false })).family.tryingChild).toBe(false);
+  });
+  it('nascimento com fixedRng: tentando nasce; sem tentar só com a chance de surpresa', () => {
+    // 1º valor: chance de nascer; 2º: nome (índice 0 = Ana); 3º: divórcio (0.99 = não)
+    const tentando = familyEvents(casalIdade(30, { tryingChild: true }), fixedRng([0.59, 0, 0.99]));
+    expect(tentando.state.family.children).toEqual([{ name: 'Ana', age: 0, school: 'publica', college: 'publica', withEx: false }]);
+    expect(tentando.state.family.bornThisYear).toBe(1);
+    expect(tentando.state.log.some((l) => l.text === 'Nasceu Ana!')).toBe(true);
+    expect(familyEvents(casalIdade(30, { tryingChild: true }), fixedRng([0.61, 0, 0.99])).state.family.children).toHaveLength(0);
+    expect(familyEvents(casalIdade(30), fixedRng([0.04, 0, 0.99])).state.family.children).toHaveLength(1);
+    expect(familyEvents(casalIdade(30), fixedRng([0.06, 0, 0.99])).state.family.children).toHaveLength(0);
+    expect(familyEvents(casalIdade(46, { tryingChild: true }), fixedRng([0, 0, 0.99])).state.family.children).toHaveLength(0);
+    expect(familyEvents(comRenda(0), fixedRng([0.99])).state.family.children).toHaveLength(0);
+  });
+  it('filhos envelhecem e saem de casa aos 22, desligando a pensão do último', () => {
+    const s = comFamilia(comRenda(0), { children: [filho(21, { withEx: true }), filho(5, { name: 'Leo' }), filho(21, { name: 'Zeca' })], alimony: true });
+    const r = familyEvents({ ...s, age: 40 }, fixedRng([0.99]));
+    expect(r.state.family.children.map((c) => c.age)).toEqual([22, 6, 22]);
+    expect(r.state.family.alimony).toBe(false);
+    expect(childrenAtHomeNames(r.state)).toEqual(['Leo']);
+    expect(r.state.log.some((l) => l.text === 'Zeca saiu de casa.')).toBe(true);
+    expect(r.state.log.some((l) => l.text === 'Bia saiu de casa.')).toBe(false); // já estava com o ex
+    expect(r.state.log.some((l) => l.text === 'Leo saiu de casa.')).toBe(false);
+    const ainda = familyEvents({ ...comFamilia(comRenda(0), { children: [filho(10, { withEx: true })], alimony: true }), age: 40 }, fixedRng([0.99]));
+    expect(ainda.state.family.alimony).toBe(true);
+  });
+  it('escola particular aumenta o custo do filho', () => {
+    const s = comFamilia(comRenda(0), { children: [filho(10)] });
+    const pub = linha(familyCostLines(s, [], 0), 'Filho: Bia')!.amount;
+    const r = okR(applyAction(s, { type: 'SET_SCHOOL', index: 0, school: 'particular' }));
+    expect(r.family.children[0].school).toBe('particular');
+    expect(linha(familyCostLines(r, [], 0), 'Filho: Bia')!.amount).toBeLessThan(pub);
+    const f = okR(applyAction(s, { type: 'SET_SCHOOL', index: 0, college: 'particular' }));
+    expect(f.family.children[0]).toMatchObject({ school: 'publica', college: 'particular' });
+  });
+  it('SET_SCHOOL com índice inválido recusado', () => {
+    const s = comFamilia(comRenda(0), { children: [filho(10)] });
+    expect(err(applyAction(s, { type: 'SET_SCHOOL', index: 1, school: 'particular' }))).toBe('Filho não encontrado.');
+    expect(err(applyAction(s, { type: 'SET_SCHOOL', index: -1, school: 'particular' }))).toBe('Filho não encontrado.');
+  });
+});
+
+describe('família: felicidade dos filhos', () => {
+  const renda = brl(60000);
+  it('nascimento dá +15 no ano seguinte', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const base = { ...comFamilia(comRenda(brl(1000000)), { partner: parceiro({ regime: 'separacao' }), tryingChild: true }), rngState: seed };
+      const a = endYear(base);
+      if (a.gameOver || a.family.bornThisYear !== 1 || a.family.divorcedThisYear) continue;
+      expect(a.lastReport!.happiness.find((l) => l.label === 'Nascimento')).toBeUndefined();
+      const b = endYear({ ...a, family: { ...a.family, tryingChild: false }, rngState: 1 });
+      expect(b.lastReport!.happiness.find((l) => l.label === 'Nascimento')?.delta).toBe(15);
+      expect(b.family.bornThisYear).toBe(0);
+      return;
+    }
+    throw new Error('nenhuma semente sorteou nascimento');
+  });
+  it('nascimento múltiplo soma e a linha só aparece com bornThisYear > 0', () => {
+    const s = comFamilia(comRenda(0), { bornThisYear: 2 });
+    expect(happinessLines(s, 0, renda).find((l) => l.label === 'Nascimento')?.delta).toBe(30);
+    expect(happinessLines(comRenda(0), 0, renda).find((l) => l.label === 'Nascimento')).toBeUndefined();
+  });
+  it('2 filhos em casa econômica dão −5', () => {
+    const dois = [filho(5), filho(8, { name: 'Leo' })];
+    const alug = { ...comFamilia(comRenda(0), { children: dois }), housing: { kind: 'aluguel' as const, tier: 'economica' as const } };
+    const nome = 'Família grande em casa econômica';
+    expect(happinessLines(alug, 0, renda).find((l) => l.label === nome)?.delta).toBe(-5);
+    const propria = { ...alug, housing: { kind: 'propria' as const, tier: 'economica' as const, value: 0, cost: 0 } };
+    expect(happinessLines(propria, 0, renda).find((l) => l.label === nome)?.delta).toBe(-5);
+    expect(happinessLines({ ...alug, housing: { kind: 'aluguel', tier: 'padrao' } }, 0, renda).find((l) => l.label === nome)).toBeUndefined();
+    expect(happinessLines({ ...alug, housing: { kind: 'pais' } }, 0, renda).find((l) => l.label === nome)).toBeUndefined();
+    const um = { ...alug, family: { ...alug.family, children: [filho(5)] } };
+    expect(happinessLines(um, 0, renda).find((l) => l.label === nome)).toBeUndefined();
+    const umFora = { ...alug, family: { ...alug.family, children: [filho(5), filho(30)] } };
+    expect(happinessLines(umFora, 0, renda).find((l) => l.label === nome)).toBeUndefined();
+  });
+  it('lazer em família vale o dobro (o extra decrescente vem antes de multiplicar)', () => {
+    const solo = { ...comRenda(0), leisureThisYear: ['viagem_nacional' as const], streaks: { 'leisure:viagem_nacional': 2 } };
+    expect(happinessLines(solo, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+    const comFilho = { ...solo, family: { ...solo.family, children: [filho(5)] } };
+    expect(happinessLines(comFilho, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    const casal = { ...solo, family: { ...solo.family, partner: parceiro() } };
+    expect(happinessLines(casal, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    const namoro = { ...solo, family: { ...solo.family, partner: parceiro({ stage: 'namoro' as const }) } };
+    expect(happinessLines(namoro, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+  });
+});
+
+describe('família: velhice', () => {
+  const velho = (cash: number, over: Partial<GameState> = {}): GameState => ({
+    ...comFamilia(comRenda(cash), { children: [filho(30)] }), age: 65, ...over,
+  });
+  it('filho ajuda quem está com pouco dinheiro e pede ajuda a quem está rico', () => {
+    // 1º valor: chance; 2º: uniform(5.000, 20.000) = 12.500
+    const pobre = familyEvents(velho(brl(1000)), fixedRng([0, 0.5]));
+    expect(pobre.lines).toEqual([{ label: 'Ajuda de um filho', amount: 1250000 }]);
+    expect(pobre.state.cash).toBe(brl(1000) + 1250000);
+    expect(pobre.state.log.some((l) => l.text.startsWith('Ajuda de um filho'))).toBe(true);
+
+    const rico = familyEvents(velho(brl(2000000)), fixedRng([0, 0.5]));
+    expect(rico.lines).toEqual([{ label: 'Ajuda a um filho', amount: -1250000 }]);
+    expect(rico.state.cash).toBe(brl(2000000) - 1250000);
+
+    expect(familyEvents(velho(brl(1000)), fixedRng([0.1, 0.5])).lines).toEqual([]); // chance 0.1: 0.1 não sorteia
+    expect(familyEvents(velho(brl(50000)), fixedRng([0, 0.5])).lines).toEqual([]); // entre pobre e rico
+    expect(familyEvents(velho(brl(1000), { age: 64 }), fixedRng([0, 0.5])).lines).toEqual([]);
+    expect(familyEvents(velho(brl(1000), { family: { ...defaultFamily(), children: [filho(20)] } }), fixedRng([0, 0.5])).lines).toEqual([]);
+  });
+  it('limiares passam pelo índice de preços', () => {
+    const caro = velho(brl(30000), { priceIndex: 2 }); // pobreAbaixo = 40.000
+    expect(familyEvents(caro, fixedRng([0, 0.5])).lines[0].label).toBe('Ajuda de um filho');
+    expect(familyEvents(caro, fixedRng([0, 0.5])).lines[0].amount).toBe(2500000);
+  });
+});

@@ -1,9 +1,10 @@
 import {
   ALUGUEL, CASADO_FELICIDADE, CASAMENTO_FELICIDADE, DIVORCIO_FELICIDADE, ENVELHECIMENTO, NAMORO_FELICIDADE, ESTRESSE_PARCELAS, ESTRESSE_ROTATIVO, ESTRESSE_SALDO_NEGATIVO, FELICIDADE_MAX, FELICIDADE_MIN, GASTO_MEDICO,
-  IDADE_CARRO, IDADE_PAIS_PENALIDADE, MORTE, SAUDE_BAIXA, SAUDE_LAZER, SAUDE_MAX, SAUDE_MIN, SEM_CARRO, SEM_LAZER, SEM_MORADIA,
+  IDADE_CARRO, IDADE_PAIS_PENALIDADE, LAZER_FAMILIA_FATOR, MORTE, NASCIMENTO_FELICIDADE, FILHOS_ECONOMICA, SAUDE_BAIXA, SAUDE_LAZER, SAUDE_MAX, SAUDE_MIN, SEM_CARRO, SEM_LAZER, SEM_MORADIA,
 } from '../config/wellbeing';
 import { ASSINATURAS, EXTRA_CARRO, EXTRA_CASA_PROPRIA, LAZER } from '../config/lifestyle';
 import type { Cents } from './money';
+import { childrenAtHome } from './state';
 import type { Rng } from './rng';
 import type { GameState, LeisureId, ScoreLine, SubscriptionId } from './types';
 
@@ -36,8 +37,12 @@ export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNe
 
   if (s.leisureThisYear.length === 0) lines.push({ label: 'Sem lazer no ano', delta: SEM_LAZER });
   else {
+    const emFamilia = s.family.partner?.stage === 'casado' || childrenAtHome(s).length > 0;
     for (const id of LEISURE_IDS) {
-      if (s.leisureThisYear.includes(id)) lines.push({ label: LAZER[id].nome, delta: extraBonus(LAZER[id].felicidade, streak(`leisure:${id}`)) });
+      if (s.leisureThisYear.includes(id)) {
+        const delta = extraBonus(LAZER[id].felicidade, streak(`leisure:${id}`));
+        lines.push({ label: LAZER[id].nome, delta: emFamilia ? delta * LAZER_FAMILIA_FATOR : delta });
+      }
     }
   }
 
@@ -59,6 +64,11 @@ export function happinessLines(s: GameState, annualDebtPayments: Cents, annualNe
   if (partner?.stage === 'casado') lines.push({ label: 'Casamento', delta: extraBonus(CASADO_FELICIDADE, streak('family:casado')) });
   if (s.family.marriedThisYear) lines.push({ label: 'Casou neste ano', delta: CASAMENTO_FELICIDADE });
   if (s.family.divorcedThisYear) lines.push({ label: 'Divórcio', delta: DIVORCIO_FELICIDADE });
+  if (s.family.bornThisYear > 0) lines.push({ label: 'Nascimento', delta: NASCIMENTO_FELICIDADE * s.family.bornThisYear });
+  const economica = (s.housing.kind === 'aluguel' || s.housing.kind === 'propria') && s.housing.tier === 'economica';
+  if (economica && childrenAtHome(s).length >= FILHOS_ECONOMICA.minimo) {
+    lines.push({ label: 'Família grande em casa econômica', delta: FILHOS_ECONOMICA.delta });
+  }
 
   const low = SAUDE_BAIXA.find((f) => s.health < f.abaixo);
   if (low) lines.push({ label: 'Saúde baixa', delta: low.delta });

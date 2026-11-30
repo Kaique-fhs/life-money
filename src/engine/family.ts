@@ -1,12 +1,12 @@
 import { MESES_RENDA_CLT } from '../config/economy';
 import {
-  CHANCE_CONHECER, CONJUGE_CUSTO_MENSAL, DIVORCIO, FESTA, FILHO_CUSTO_MENSAL, FILHO_FAIXAS, IDADE_CONHECER, NAMORO_CUSTO_MENSAL,
-  NAMORO_MIN_ANOS, NOMES, PENSAO_FRACAO, PROFISSOES_PARCEIRO, SEPARACAO_CONTRIBUICAO,
+  CHANCE_CONHECER, CHANCE_FILHO_SURPRESA, CHANCE_FILHO_TENTANDO, CONJUGE_CUSTO_MENSAL, DIVORCIO, FESTA, FILHO_CUSTO_MENSAL, FILHO_FAIXAS, IDADE_CONHECER, IDADE_MAX_FILHO,
+  NAMORO_CUSTO_MENSAL, NAMORO_MIN_ANOS, NOMES, PENSAO_FRACAO, PROFISSOES_PARCEIRO, SEPARACAO_CONTRIBUICAO, VELHICE,
 } from '../config/family';
 import { ESTRESSE_PARCELAS } from '../config/wellbeing';
 import { incomeOfYear, pay, type Result } from './bank';
 import { annualDebtPayments } from './loans';
-import type { Cents } from './money';
+import { formatBRL, type Cents } from './money';
 import type { Rng } from './rng';
 import { childrenAtHome, netWorth, price } from './state';
 import type { Child, GameState, LedgerLine, Regime } from './types';
@@ -117,9 +117,52 @@ export function divorceChance(s: GameState): number {
   return DIVORCIO.base + (stress ? DIVORCIO.estresse : 0) + (s.happiness < DIVORCIO.felicidadeAbaixo ? DIVORCIO.infeliz : 0);
 }
 
-// Filhos: reservado para a Task 3.
-function childStep(s: GameState, _rng: Rng): GameState {
-  return s;
+export function tryChild(s: GameState, on: boolean): Result {
+  if (s.family.partner?.stage !== 'casado') return fail('Você precisa estar casado.');
+  if (s.age > IDADE_MAX_FILHO) return fail(`Depois dos ${IDADE_MAX_FILHO} anos o jogo não sorteia mais filhos.`);
+  return { ok: true, state: { ...s, family: { ...s.family, tryingChild: on } } };
+}
+
+export function setSchool(s: GameState, index: number, school?: Child['school'], college?: Child['college']): Result {
+  const c = s.family.children[index];
+  if (!c) return fail('Filho não encontrado.');
+  const children = s.family.children.map((x, i) => (i === index ? { ...x, school: school ?? x.school, college: college ?? x.college } : x));
+  return { ok: true, state: { ...s, family: { ...s.family, children } } };
+}
+
+// Filhos: todos fazem um ano; depois, se casado e com idade, sorteia o nascimento.
+function childStep(s: GameState, rng: Rng): GameState {
+  let st = s;
+  const sairam: string[] = [];
+  const children = st.family.children.map((c) => {
+    const next = { ...c, age: c.age + 1 };
+    if (next.age === FILHO_FAIXAS.saiDeCasaAos && !c.withEx) sairam.push(c.name);
+    return next;
+  });
+  st = { ...st, family: { ...st.family, children } };
+  sairam.forEach((n) => { st = logEntry(st, `${n} saiu de casa.`); });
+  if (st.family.alimony && !children.some((c) => c.withEx && c.age < FILHO_FAIXAS.saiDeCasaAos)) {
+    st = { ...st, family: { ...st.family, alimony: false } };
+  }
+  if (st.family.partner?.stage === 'casado' && st.age <= IDADE_MAX_FILHO
+    && rng.chance(st.family.tryingChild ? CHANCE_FILHO_TENTANDO : CHANCE_FILHO_SURPRESA)) {
+    const name = NOMES[rng.int(0, NOMES.length - 1)];
+    const baby: Child = { name, age: 0, school: 'publica', college: 'publica', withEx: false };
+    st = logEntry({ ...st, family: { ...st.family, children: [...st.family.children, baby], bornThisYear: st.family.bornThisYear + 1 } }, `Nasceu ${name}!`);
+  }
+  return st;
+}
+
+// Velhice: um filho adulto ajuda quem tem pouco ou pede ajuda a quem tem muito.
+function oldAgeStep(s: GameState, rng: Rng): { state: GameState; lines: LedgerLine[] } {
+  if (s.age < VELHICE.idade || !s.family.children.some((c) => c.age >= FILHO_FAIXAS.saiDeCasaAos) || !rng.chance(VELHICE.chance)) {
+    return { state: s, lines: [] };
+  }
+  const poor = s.cash < price(VELHICE.pobreAbaixo, s);
+  if (!poor && !(netWorth(s) > price(VELHICE.ricoAcima, s))) return { state: s, lines: [] };
+  const value = price(Math.round(rng.uniform(VELHICE.ajuda[0], VELHICE.ajuda[1])), s);
+  const line: LedgerLine = poor ? { label: 'Ajuda de um filho', amount: value } : { label: 'Ajuda a um filho', amount: -value };
+  return { state: logEntry({ ...s, cash: s.cash + line.amount }, `${line.label}: ${line.amount > 0 ? '+' : '-'}${formatBRL(value)}.`), lines: [line] };
 }
 
 // Sorteios de família no fechamento do ano, depois de todos os outros do rng principal.
@@ -151,6 +194,9 @@ export function familyEvents(s: GameState, rng: Rng): { state: GameState; notes:
     notes.push(d.note);
   }
 
-  // 4. Velhice: Task 3.
+  // 4. Velhice
+  const old = oldAgeStep(st, rng);
+  st = old.state;
+  lines.push(...old.lines);
   return { state: st, notes, lines };
 }

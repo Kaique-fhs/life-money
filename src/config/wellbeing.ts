@@ -36,3 +36,8 @@ export const NAMORO_FELICIDADE = 4;
 export const CASAMENTO_FELICIDADE = 10;
 export const DIVORCIO_FELICIDADE = -25;
 export const CASADO_FELICIDADE = 3;
+
+// Filhos (valores iniciais).
+export const NASCIMENTO_FELICIDADE = 15;
+export const FILHOS_ECONOMICA = { minimo: 2, delta: -5 };
+export const LAZER_FAMILIA_FATOR = 2;
