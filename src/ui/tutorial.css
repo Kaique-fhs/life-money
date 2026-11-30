@@ -1,0 +1,7 @@
+.tutorial { margin: 0 0 12px; }
+.tutorial-cartao { min-height: 190px; padding: 12px 0; }
+.tutorial-cartao h3 { margin: 0 0 8px; }
+.tutorial-cartao p { margin: 0 0 8px; line-height: 1.45; }
+.tutorial-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.tutorial-nav .btn { min-height: 44px; min-width: 44px; }
+.tutorial-indicador { font-variant-numeric: tabular-nums; }
