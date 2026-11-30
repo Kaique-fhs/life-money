@@ -89,7 +89,7 @@ export function Painel({ onMenu }: { onMenu?: () => void }) {
           {`Despesas ${formatBRL(r.monthlyExpenses)}/mês`}
         </button>
         <button type="button" className="chip" onClick={() => setTempoAberto(true)}>
-          {`⏳ Livre ${horasTexto(timeBudget(s).livre)}/sem`}
+          {`⏳ Livre ${horasTexto(Math.max(0, timeBudget(s).livre))}/sem`}
         </button>
         <span className="chip chip-sobra">
           <span>Sobra do ano:</span> <Money value={r.surplusYear} />

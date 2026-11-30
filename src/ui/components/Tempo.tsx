@@ -15,8 +15,9 @@ const ORDEM: Fatia[] = ['trabalho', 'estudo', 'familia', 'lazer', 'livre'];
 export function BarraTempo() {
   const { state } = useGame();
   if (!state) return null;
-  const { estoque, itens, usado, livre } = timeBudget(state);
-  const horas: Record<Fatia, number> = { trabalho: 0, estudo: 0, familia: 0, lazer: 0, livre: Math.max(livre, 0) };
+  const { estoque, itens, usado, livre: bruto } = timeBudget(state);
+  const livre = Math.max(0, bruto);
+  const horas: Record<Fatia, number> = { trabalho: 0, estudo: 0, familia: 0, lazer: 0, livre };
   for (const i of itens) horas[i.fatia] += i.horas;
   const fatias = ORDEM.filter((f) => horas[f] > 0);
   // Se usado passar do estoque, a base é a soma, para a barra não estourar.
@@ -48,11 +49,11 @@ export function BarraTempo() {
 export function TempoDetalhe({ onClose }: { onClose(): void }) {
   const { state } = useGame();
   if (!state) return null;
-  const { livre } = timeBudget(state);
+  const livre = Math.max(0, timeBudget(state).livre);
   return (
     <Modal title="Seu tempo" onClose={onClose}>
-      {livre < 0 && <p role="status" className="alerta">{`Sem tempo livre (${horasTexto(livre)} por semana).`}</p>}
-      {livre >= 0 && livre < POUCO_TEMPO_LIVRE && <p role="status" className="alerta">Pouco tempo livre.</p>}
+      {livre === 0 && <p role="status" className="alerta">Sem tempo livre.</p>}
+      {livre > 0 && livre < POUCO_TEMPO_LIVRE && <p role="status" className="alerta">Pouco tempo livre.</p>}
       <BarraTempo />
     </Modal>
   );

@@ -28,10 +28,13 @@ describe('chip de tempo no Painel', () => {
     expect(within(dlg).getAllByText(/25 h/).length).toBeGreaterThan(0);
   });
 
-  it('livre negativo usa o sinal de menos e alerta', async () => {
+  it('livre negativo nunca aparece com sinal de menos: mostra 0 h e alerta', async () => {
     renderWithGame(<Painel />, sobrecarregado());
-    await userEvent.click(screen.getByRole('button', { name: '⏳ Livre −14 h/sem' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sem tempo livre (−14 h por semana).');
+    await userEvent.click(screen.getByRole('button', { name: '⏳ Livre 0 h/sem' }));
+    const dlg = screen.getByRole('dialog');
+    expect(dlg).toHaveTextContent('Sem tempo livre.');
+    expect(dlg).not.toHaveTextContent('−');
+    expect(dlg).toHaveTextContent('Sobram 0 h por semana');
   });
 
   it('livre entre 0 e 9 avisa que é pouco', async () => {
@@ -52,6 +55,7 @@ describe('BarraTempo', () => {
     expect(barra).toHaveTextContent('Família 30 h');
     expect(barra).toHaveTextContent('Lazer 4 h');
     expect(barra).not.toHaveTextContent(/Livre/);
+    expect(barra).not.toHaveTextContent('−');
   });
 
   it('jogo novo mostra Livre 59 h', () => {
