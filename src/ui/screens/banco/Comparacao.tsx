@@ -15,6 +15,7 @@ export function Comparacao() {
   ].sort((a, b) => b.taxa - a.taxa);
   return (
     <Secao
+      icone="⚖️"
       titulo="Comparação de juros (ao ano)"
       resumo="Do mais caro para o mais barato."
       regra="Juros mensais viram anuais por capitalização composta. Dívida cara no rotativo e no cheque especial cresce muito mais rápido que as parceladas."

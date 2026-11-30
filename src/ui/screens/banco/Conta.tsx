@@ -11,6 +11,7 @@ export function Conta() {
   const taxa = state.bank.overdraftRate;
   return (
     <Secao
+      icone="🏦"
       titulo="Conta e cheque especial"
       resumo="Se a conta ficar negativa, o cheque especial cobre a diferença, com juros altos."
       regra={`Se a conta fechar o ano negativa, o banco cobra ${formatPct(taxa)} ao mês (${formatPct(compound(taxa, 12))} ao ano) sobre o saldo negativo. Pagar antes do "Fim do ano" (voltando o saldo para o positivo) evita os juros. Passar do limite leva à venda forçada de bens e, se não bastar, à falência.`}

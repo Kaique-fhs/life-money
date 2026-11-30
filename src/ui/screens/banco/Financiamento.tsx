@@ -6,6 +6,11 @@ import { firstSacPayment, mortgageRate } from '../../../engine/loans';
 import { brl, formatBRL, formatPct } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { Tier4 } from '../../../engine/types';
+import { Botao } from '../../components/Botao';
+import { Campo } from '../../components/Campo';
+import { CampoDinheiro } from '../../components/CampoDinheiro';
+import { SeletorPrazo } from '../../components/SeletorPrazo';
+import { Simulacao } from '../../components/Simulacao';
 import { useGame } from '../../GameContext';
 import { Secao } from '../vida/Secao';
 import { NOME_TIER, TIERS } from '../vida/textos';
@@ -26,31 +31,35 @@ export function Financiamento() {
   const teto = Math.round(FINANCIAMENTO.fracaoRendaMax * incomeOfYear(state));
   return (
     <Secao
+      icone="🏠"
       titulo="Financiamento imobiliário"
       resumo={`Juros de ${formatPct(mortgageRate(state))} ao ano, entrada mínima de ${formatPct(FINANCIAMENTO.entradaMin)}.`}
       regra={`Sistema SAC: a amortização é constante e a parcela cai a cada ano. A primeira parcela não pode passar de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda líquida do ano (${formatBRL(teto)}). Prazo de até ${FINANCIAMENTO.anosMax} anos. Se o banco vender a casa (venda forçada), o saldo é quitado com o valor.`}
     >
-      <label>
-        Tipo de casa
-        <select value={tier} onChange={(e) => { setTier(e.target.value as Tier4); setEntrada(null); }}>
-          {TIERS.map((t) => <option key={t} value={t}>{`${NOME_TIER[t]} · ${formatBRL(price(CASA_PRECO[t], state))}`}</option>)}
-        </select>
-      </label>
-      <label>
-        Entrada (R$)
-        <input
-          type="number" min={0} step="any" inputMode="decimal"
-          value={entrada ?? String(padrao / 100)} onChange={(e) => setEntrada(e.target.value)}
-        />
-      </label>
-      <label>
-        Prazo do financiamento (anos)
-        <select value={anos} onChange={(e) => setAnos(Number(e.target.value))}>
-          {PRAZOS.map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-      </label>
-      <p>{`Primeira parcela: ${parcela === null ? '—' : formatBRL(parcela)} · teto (${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda): ${formatBRL(teto)}`}</p>
-      <button type="button" className="btn" onClick={() => dispatch({ type: 'FINANCE_HOUSE', tier, downPayment: entradaCents, years: anos })}>Financiar</button>
+      <div className="form-colunas">
+        <div>
+          <Campo rotulo="Tipo de casa">
+            {(id) => (
+              <select id={id} value={tier} onChange={(e) => { setTier(e.target.value as Tier4); setEntrada(null); }}>
+                {TIERS.map((t) => <option key={t} value={t}>{`${NOME_TIER[t]} · ${formatBRL(price(CASA_PRECO[t], state))}`}</option>)}
+              </select>
+            )}
+          </Campo>
+          <CampoDinheiro rotulo="Entrada (R$)" valor={entrada ?? String(padrao / 100)} onChange={setEntrada} />
+          <SeletorPrazo rotulo="Prazo do financiamento (anos)" opcoes={PRAZOS} valor={anos} onChange={setAnos} />
+        </div>
+        <div>
+          <Simulacao
+            linhas={[
+              { rotulo: 'Valor da casa', valor },
+              { rotulo: 'Valor financiado', valor: financiado },
+              { rotulo: 'Primeira parcela', valor: parcela, destaque: true },
+              { rotulo: `Teto da parcela (${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda)`, valor: teto },
+            ]}
+          />
+          <Botao onClick={() => dispatch({ type: 'FINANCE_HOUSE', tier, downPayment: entradaCents, years: anos })}>Financiar</Botao>
+        </div>
+      </div>
     </Secao>
   );
 }
