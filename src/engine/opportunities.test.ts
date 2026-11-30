@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OPORTUNIDADES } from '../config/opportunities';
 import { applyAction } from './actions';
 import { brl } from './money';
 import { acceptOpportunity, declineOpportunity } from './opportunities';
@@ -63,17 +64,18 @@ describe('sorteio das oportunidades', () => {
 });
 
 describe('aceitar oportunidades', () => {
+  const taxa = OPORTUNIDADES.hackathon.custo!;
   it('hackathon com fixedRng que acerta o 1º lugar paga R$ 20.000 menos a taxa', () => {
     const r = aceita(comCartao(comRenda(brl(1000)), 'hackathon'), fixedRng([0.01]));
-    expect(r.cash).toBe(brl(1000) - brl(500) + brl(20000));
+    expect(r.cash).toBe(brl(1000) - taxa + brl(20000));
     expect(r.events.cards[0].resolved).toBe(true);
   });
 
   it('hackathon: sem prêmio, 2º e 3º lugar nas faixas acumuladas', () => {
     const base = comCartao(comRenda(brl(1000)), 'hackathon');
-    expect(aceita(base, fixedRng([0.5])).cash).toBe(brl(1000) - brl(500));
-    expect(aceita(base, fixedRng([0.07])).cash).toBe(brl(1000) - brl(500) + brl(10000));
-    expect(aceita(base, fixedRng([0.15])).cash).toBe(brl(1000) - brl(500) + brl(5000));
+    expect(aceita(base, fixedRng([0.5])).cash).toBe(brl(1000) - taxa);
+    expect(aceita(base, fixedRng([0.07])).cash).toBe(brl(1000) - taxa + brl(10000));
+    expect(aceita(base, fixedRng([0.15])).cash).toBe(brl(1000) - taxa + brl(5000));
   });
 
   it('freela dá o ganho e tira 2 de felicidade no fechamento', () => {

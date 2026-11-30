@@ -38,7 +38,7 @@ export const IDADE_CONHECER: [number, number] = [18, 60];
 export const NAMORO_MIN_ANOS = 1;
 export const FESTA = { nenhuma: 0, simples: 500000, grande: 6000000 };
 // Chance anual de divórcio: base, mais estresse financeiro, mais infelicidade (valores iniciais).
-export const DIVORCIO = { base: 0.02, estresse: 0.05, infeliz: 0.05, felicidadeAbaixo: 70 };
+export const DIVORCIO = { base: 0.01, estresse: 0.05, infeliz: 0.05, felicidadeAbaixo: 70 };
 
 // Filhos (valores iniciais).
 export const CHANCE_FILHO_TENTANDO = 0.6;

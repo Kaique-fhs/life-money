@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ALUGUEL_MENSAL, CARRO_PRECO, CUSTO_VIDA_SOZINHO_MENSAL } from '../config/lifestyle';
 import { brl } from './money';
 import { courseName } from './careers';
 import { newGame } from './state';
@@ -15,9 +16,10 @@ describe('estilo de vida', () => {
   });
   it('compra carro e registra no ano', () => {
     const r = buyCar(rich(), 'popular'); if (!r.ok) throw 0;
-    expect(r.state.cash).toBe(brl(1000000) - 7500000);
-    expect(r.state.car).toEqual({ tier: 'popular', value: 7500000 });
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: carro popular', amount: -7500000 });
+    const preco = CARRO_PRECO.popular;
+    expect(r.state.cash).toBe(brl(1000000) - preco);
+    expect(r.state.car).toEqual({ tier: 'popular', value: preco });
+    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: carro popular', amount: -preco });
   });
   it('troca de carro abate o atual', () => {
     const s = { ...rich(), cash: 10000000, car: { tier: 'popular', value: 5000000 } } as GameState;
@@ -83,8 +85,8 @@ describe('estilo de vida', () => {
   it('custos de quem aluga, tem carro e academia', () => {
     const s = { ...rich(), housing: { kind: 'aluguel', tier: 'economica' }, car: { tier: 'popular', value: 7500000 }, subscriptions: { academia: true, streaming: false, delivery: false, clube: false } } as GameState;
     expect(annualCostLines(s, brl(50000))).toEqual([
-      { label: 'Custo de vida', amount: -1800000 },
-      { label: 'Aluguel', amount: -1440000 },
+      { label: 'Custo de vida', amount: -CUSTO_VIDA_SOZINHO_MENSAL * 12 },
+      { label: 'Aluguel', amount: -ALUGUEL_MENSAL.economica * 12 },
       { label: 'Custos do carro', amount: -750000 },
       { label: 'Assinatura: Academia', amount: -120000 },
     ]);
@@ -92,13 +94,13 @@ describe('estilo de vida', () => {
   it('inflação encarece aluguel mas não infla o custo do carro duas vezes', () => {
     const s = { ...rich(), priceIndex: 1.045, housing: { kind: 'aluguel', tier: 'economica' }, car: { tier: 'popular', value: 7500000 } } as GameState;
     const lines = annualCostLines(s, brl(50000));
-    expect(lines).toContainEqual({ label: 'Aluguel', amount: -1504800 });
+    expect(lines).toContainEqual({ label: 'Aluguel', amount: -Math.round(ALUGUEL_MENSAL.economica * 12 * 1.045) });
     expect(lines).toContainEqual({ label: 'Custos do carro', amount: -750000 });
   });
   it('casa própria: condomínio, transporte público; sem carro', () => {
     const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000, cost: 20000000 } } as GameState;
     expect(annualCostLines(s, 0)).toEqual([
-      { label: 'Custo de vida', amount: -1800000 },
+      { label: 'Custo de vida', amount: -CUSTO_VIDA_SOZINHO_MENSAL * 12 },
       { label: 'Condomínio e IPTU', amount: -160000 },
       { label: 'Transporte público', amount: -300000 },
     ]);
