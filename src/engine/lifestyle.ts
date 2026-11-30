@@ -6,6 +6,7 @@ import { CORRETAGEM_IMOVEL } from '../config/investments';
 import { courseName, tuitionThisYear } from './careers';
 import { pay, type Result } from './bank';
 import { applyRate, type Cents } from './money';
+import { familyCostLines } from './family';
 import { saleBreakdown } from './sale';
 import { price } from './state';
 import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, SubscriptionId, Tier4 } from './types';
@@ -75,7 +76,7 @@ export function toggleSubscription(s: GameState, id: SubscriptionId, method: Pay
   return pay(s, `Assinatura: ${ASSINATURAS[id].nome}`, cost, method, { subscriptions: { ...s.subscriptions, [id]: true } });
 }
 
-export function annualCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
+export function baseCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
   const lines: LedgerLine[] = [];
   const h = s.housing;
   const withParents = h.kind === 'pais';
@@ -96,6 +97,11 @@ export function annualCostLines(s: GameState, netIncome: Cents, retired: boolean
   const st = s.career.study;
   if (st && st.mode === 'particular' && !st.fies) lines.push({ label: `Mensalidade: ${courseName(st.courseId)}`, amount: -tuitionThisYear(s) });
   return lines.filter((l) => l.amount !== 0);
+}
+
+export function annualCostLines(s: GameState, netIncome: Cents, retired: boolean = s.retired): LedgerLine[] {
+  const base = baseCostLines(s, netIncome, retired);
+  return [...base, ...familyCostLines(s, base, netIncome)];
 }
 
 // Custo mensal total de sair da casa dos pais para um aluguel: aluguel + custo de vida sozinho

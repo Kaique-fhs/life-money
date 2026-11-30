@@ -23,9 +23,9 @@ describe('state', () => {
     const s = { ...newGame('A', 'x', 1), priceIndex: 1.045 };
     expect(price(100000, s)).toBe(104500);
   });
-  it('novo jogo tem banco zerado, versão 3 e defaults do Plano 3', () => {
+  it('novo jogo tem banco zerado, versão 4 e defaults do Plano 3', () => {
     const s = newGame('A', 'x', 1);
-    expect(s.version).toBe(3);
+    expect(s.version).toBe(4);
     expect(s.economy.current).toEqual({ year: 1, ipca: 0.045, selic: 0.12, phase: 'normal' });
     expect(s.economy.history).toEqual([]);
     expect(s.investments).toEqual({});

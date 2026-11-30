@@ -46,6 +46,8 @@ export function FimDeJogo({ onShowRankings }: { onShowRankings?: () => void }) {
         <li><span>Anos vividos</span><span className="num">{over.age - START_AGE}</span></li>
         <li><span>Patrimônio máximo</span><span className="num">{formatBRL(pico)}</span></li>
         <li><span>Carreira</span><span>{careerName(state.career.current ?? 'sem_formacao')}</span></li>
+        <li><span>Família</span><span>{state.family.partner?.stage === 'casado' ? `Casado com ${state.family.partner.name}` : 'Solteiro(a)'}</span></li>
+        <li><span>Filhos</span><span className="num">{`${state.family.children.length} filho(s)`}</span></li>
         <li><span>Independência financeira</span><span className="num">{state.fiAge === null ? 'Não atingida' : `${state.fiAge} anos`}</span></li>
       </ul>
       <h3>Patrimônio ao longo da vida</h3>

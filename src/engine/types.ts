@@ -29,12 +29,21 @@ export const ASSET_IDS = [
 export type AssetId = typeof ASSET_IDS[number];
 export interface Holding { value: Cents; cost: Cents; pledged: boolean }
 export interface Rental { id: string; tier: Tier4; value: Cents; cost: Cents }
+export type Regime = 'comunhao' | 'separacao';
+export interface Partner {
+  name: string; job: string; monthlyNet: Cents; stage: 'namoro' | 'casado'; yearsTogether: number; regime: Regime | null; netWorthAtMarriage: Cents;
+}
+export interface Child { name: string; age: number; school: 'publica' | 'particular'; college: 'publica' | 'particular'; withEx: boolean }
+export interface FamilyState {
+  partner: Partner | null; offer: { name: string; job: string; monthlyNet: Cents } | null; children: Child[];
+  tryingChild: boolean; alimony: boolean; marriedThisYear: boolean; bornThisYear: number; divorcedThisYear: boolean;
+}
 export interface ScoreLine { label: string; delta: number }
 export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
 export interface LogEntry { age: number; text: string }
 export type GameOverReason = 'morte' | 'esgotamento' | 'falencia';
 export interface GameState {
-  version: 3;
+  version: 4;
   rngState: number;
   player: { name: string; avatar: string };
   age: number;
@@ -74,6 +83,7 @@ export interface GameState {
   retired: boolean;
   inss: { years: number; sumRealGross: Cents };
   netWorthHistory: { age: number; value: Cents }[];
+  family: FamilyState;
   currentYear: LedgerLine[];         // lançamentos de dinheiro do ano corrente
   log: LogEntry[];
   lastReport: YearReport | null;

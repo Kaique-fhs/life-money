@@ -13,13 +13,19 @@ export type Result = { ok: true; state: GameState } | { ok: false; error: string
 export const insufficientFunds = 'Saldo insuficiente.';
 export const cardLimitError = 'Limite do cartão insuficiente.';
 
-// Renda líquida de trabalho lançada na abertura do ano (0 se não houver).
+// Renda líquida de trabalho (mais o salário do cônjuge em comunhão) lançada na abertura do ano (0 se não houver).
 // Não recalcula annualNetIncome: isso consumiria o rng do influenciador de novo.
 export function incomeOfYear(s: GameState): Cents {
-  const line = s.currentYear.find(
-    (l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')),
-  );
-  return line ? line.amount : 0;
+  return s.currentYear
+    .filter((l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida') || l.label.startsWith('Salário do cônjuge')))
+    .reduce((sum, l) => sum + l.amount, 0);
+}
+
+// Renda líquida de trabalho só do jogador (sem o salário do cônjuge): base da pensão e das despesas de referência.
+export function playerWorkIncome(s: GameState): Cents {
+  return s.currentYear
+    .filter((l) => l.amount > 0 && (l.label.startsWith('Salário líquido') || l.label.startsWith('Receita líquida')))
+    .reduce((sum, l) => sum + l.amount, 0);
 }
 
 // Soma do valor dos ativos em garantia.

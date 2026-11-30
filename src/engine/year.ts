@@ -1,6 +1,7 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
 import { advanceEconomy } from './economy';
+import { familyEvents, familyIncomeLines } from './family';
 import { marketClose } from './invest';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
@@ -45,6 +46,7 @@ export function openYear(s: GameState): GameState {
     // O rótulo não começa com 'Salário líquido'/'Receita líquida': incomeOfYear depende desse prefixo para não contar o INSS como renda de trabalho.
     if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
   }
+  lines.push(...familyIncomeLines(st));
   lines.push(...annualCostLines(st, income.amount));
 
   // Parcelas: o juros do ano sai da parcela, o restante abate o principal.
@@ -133,6 +135,8 @@ export function endYear(s: GameState): GameState {
   const renda = incomeOfYear(s);
   const happiness = happinessLines(st, annualDebtPayments(st), renda);
   st.happiness = clampHappiness(st.happiness + sumDelta(happiness));
+  // Os flags do ano já foram lidos pela felicidade.
+  st.family = { ...st.family, marriedThisYear: false, bornThisYear: 0, divorcedThisYear: false };
 
   // 5. Fim por saúde
   if (!over && st.health <= 0) over = 'morte';
@@ -185,6 +189,11 @@ export function endYear(s: GameState): GameState {
       const ev = bankEvents(st, rng);
       st = ev.state;
       ev.notes.forEach(addLog);
+      // 10b. Família (depois de todos os sorteios que já existiam)
+      const fam = familyEvents(st, rng);
+      st = fam.state;
+      closing.push(...fam.lines);
+      fam.notes.forEach(addLog);
       // 11. Economia do próximo ano (fluxo de rng próprio)
       const eco = advanceEconomy(st);
       st = eco.state;

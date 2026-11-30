@@ -1,6 +1,6 @@
 import { ANOS_INSS_CHEIO, META_INDEPENDENCIA, RETIRADA_SEGURA } from '../config/retirement';
 import { INSS_FAIXAS } from '../config/taxes';
-import { incomeOfYear, type Result } from './bank';
+import { playerWorkIncome, type Result } from './bank';
 import { annualCostLines } from './lifestyle';
 import { annualDebtPayments } from './loans';
 import type { Cents } from './money';
@@ -10,7 +10,7 @@ import type { GameState } from './types';
 // Despesas do ano: custos de vida (linhas negativas) mais parcelas das dívidas.
 export function annualExpenses(s: GameState): Cents {
   // Quem mora com os pais é medido como aposentado: meta e despesa pós-aposentadoria são a mesma grandeza.
-  const custos = annualCostLines(s, incomeOfYear(s), s.retired || s.housing.kind === 'pais').reduce((acc, l) => acc + l.amount, 0);
+  const custos = annualCostLines(s, playerWorkIncome(s), s.retired || s.housing.kind === 'pais').reduce((acc, l) => acc + l.amount, 0);
   return -custos + annualDebtPayments(s);
 }
 
