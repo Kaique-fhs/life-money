@@ -98,6 +98,11 @@ describe('estilos: contraste AA e alvos de toque', () => {
     expect(css).toMatch(/\.chip\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.curso label\s*\{[^}]*min-height:\s*44px/);
   });
+  it('tópico da virada do ano tem alvo de toque de 44px e selos legíveis', () => {
+    expect(css).toMatch(/\.topico-cab\s*\{[^}]*min-height:\s*4[48]px/);
+    expect(css).toMatch(/\.selo\.selo-bom\s*\{[^}]*var\(--verde\)[^}]*var\(--texto-sobre-amarelo\)/);
+    expect(css).toMatch(/\.selo\.selo-ruim\s*\{[^}]*var\(--aviso-fundo\)[^}]*var\(--aviso-texto\)/);
+  });
   it('radio do seletor com 44px', () => {
     expect(css).toMatch(/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/);
   });
