@@ -2,9 +2,11 @@ import {
   ALUGUEL_MENSAL, ASSINATURAS, CARRO_CUSTO_ANUAL_FRACAO, CARRO_DEPRECIACAO, CARRO_PRECO, CASA_CUSTO_ANUAL_FRACAO,
   CASA_PRECO, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
 } from '../config/lifestyle';
+import { CORRETAGEM_IMOVEL } from '../config/investments';
 import { courseName, tuitionThisYear } from './careers';
 import { pay, type Result } from './bank';
 import { applyRate, type Cents } from './money';
+import { saleBreakdown } from './sale';
 import { price } from './state';
 import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, SubscriptionId, Tier4 } from './types';
 
@@ -33,6 +35,17 @@ export function buyHouse(s: GameState, tier: Tier4): Result {
   if (s.housing.kind === 'propria') return fail('Você já tem casa própria.');
   const cost = price(CASA_PRECO[tier], s);
   return pay(s, `Compra: casa ${NOME_CASA[tier]}`, cost, 'conta', { housing: { kind: 'propria', tier, value: cost, cost } });
+}
+
+export function sellHouse(s: GameState): Result {
+  const h = s.housing;
+  if (h.kind !== 'propria') return fail('Você não tem casa própria.');
+  const { fee, ir } = saleBreakdown(h.value, h.cost, h.value, CORRETAGEM_IMOVEL);
+  const lines: LedgerLine[] = [{ label: 'Venda: casa', amount: h.value }, { label: 'Corretagem', amount: -fee }];
+  if (ir > 0) lines.push({ label: 'IR sobre lucro: casa', amount: -ir });
+  const mortgage = s.debts.find((d) => d.kind === 'imobiliario');
+  if (mortgage) lines.push({ label: 'Quitação do financiamento', amount: -mortgage.principal });
+  return post(s, lines, { housing: { kind: 'pais' }, debts: s.debts.filter((d) => d !== mortgage) });
 }
 
 export function buyCar(s: GameState, tier: CarTier, method: PayMethod = 'conta'): Result {

@@ -193,3 +193,16 @@ describe('applyAction: empréstimos', () => {
     expect(vendido.cash).toBe(brl(10000));
   });
 });
+
+describe('applyAction: imóveis', () => {
+  it('BUY_RENTAL, SELL_RENTAL e SELL_HOUSE', () => {
+    const comprado = ok(comRenda(brl(2000000)), { type: 'BUY_RENTAL', tier: 'economica' });
+    expect(comprado.rentals).toHaveLength(1);
+    const vendido = ok(comprado, { type: 'SELL_RENTAL', id: comprado.rentals[0].id });
+    expect(vendido.rentals).toEqual([]);
+    const casa = { ...comRenda(0), housing: { kind: 'propria' as const, tier: 'padrao' as const, value: brl(500000), cost: brl(450000) } };
+    const s = ok(casa, { type: 'SELL_HOUSE' });
+    expect(s.cash).toBe(brl(467000));
+    expect(s.housing).toEqual({ kind: 'pais' });
+  });
+});

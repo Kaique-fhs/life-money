@@ -4,7 +4,7 @@ import { courseName } from './careers';
 import { newGame } from './state';
 import { comRenda } from './testFixtures';
 import type { GameState } from './types';
-import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
+import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
 
 const rich = () => ({ ...newGame('A', 'x', 1), cash: brl(1000000) });
 
@@ -115,5 +115,26 @@ describe('estilo de vida', () => {
   it('compra na conta usa o cheque especial quando há renda', () => {
     const r = doLeisure(comRenda(0), 'restaurantes'); if (!r.ok) throw 0;
     expect(r.state.cash).toBe(-brl(2400));
+  });
+});
+
+describe('venda da casa', () => {
+  const casa = { kind: 'propria' as const, tier: 'padrao' as const, value: brl(500000), cost: brl(450000) };
+  it('recebe valor menos corretagem e IR sobre o lucro; volta para os pais', () => {
+    const r = sellHouse({ ...comRenda(0), housing: casa });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(467000));
+    expect(r.state.housing).toEqual({ kind: 'pais' });
+  });
+  it('quita o financiamento imobiliário com a venda', () => {
+    const divida = { id: 'd1', kind: 'imobiliario' as const, label: 'Financiamento', principal: brl(100000), annualRate: 0.15, yearsLeft: 20, annualPayment: 0, carencia: false, system: 'sac' as const };
+    const r = sellHouse({ ...comRenda(0), housing: casa, debts: [divida] });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(367000));
+    expect(r.state.debts).toEqual([]);
+    expect(r.state.currentYear).toContainEqual({ label: 'Quitação do financiamento', amount: -brl(100000) });
+  });
+  it('sem casa própria é recusada', () => {
+    expect(sellHouse(comRenda(0))).toEqual({ ok: false, error: 'Você não tem casa própria.' });
   });
 });

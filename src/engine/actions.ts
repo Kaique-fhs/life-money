@@ -1,8 +1,8 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
-import { buyCar, buyHouse, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
-import { buyAsset, sellAsset } from './invest';
+import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
+import { buyAsset, buyRental, sellAsset, sellRental } from './invest';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
 import type { Cents } from './money';
 import { rngFrom } from './rng';
@@ -31,7 +31,10 @@ export type Action =
   | { type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }
   | { type: 'PAY_OFF_DEBT'; id: string }
   | { type: 'BUY_ASSET'; id: AssetId; amount: Cents }
-  | { type: 'SELL_ASSET'; id: AssetId; amount: Cents };
+  | { type: 'SELL_ASSET'; id: AssetId; amount: Cents }
+  | { type: 'BUY_RENTAL'; tier: Tier4 }
+  | { type: 'SELL_RENTAL'; id: string }
+  | { type: 'SELL_HOUSE' };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
@@ -145,5 +148,8 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'PAY_OFF_DEBT': return payOffDebt(s, a.id);
     case 'BUY_ASSET': return buyAsset(s, a.id, a.amount);
     case 'SELL_ASSET': return sellAsset(s, a.id, a.amount);
+    case 'BUY_RENTAL': return buyRental(s, a.tier);
+    case 'SELL_RENTAL': return sellRental(s, a.id);
+    case 'SELL_HOUSE': return sellHouse(s);
   }
 }

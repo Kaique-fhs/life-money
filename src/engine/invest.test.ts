@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buyAsset, sellAsset } from './invest';
+import { assetReturn, buyAsset, buyRental, marketClose, propertyReturn, sellAsset, sellRental } from './invest';
+import { fixedRng } from './rng';
+import type { EconomyYear } from './types';
 import { brl } from './money';
 import { saleBreakdown } from './sale';
 import { netWorth } from './state';
@@ -43,5 +45,91 @@ describe('investimentos', () => {
   });
   it('saleBreakdown com corretagem', () => {
     expect(saleBreakdown(brl(500000), brl(450000), brl(500000), 0.06)).toEqual({ fee: brl(30000), costPart: brl(450000), ir: brl(3000), net: brl(467000) });
+  });
+});
+
+const normal: EconomyYear = { year: 1, ipca: 0.045, selic: 0.12, phase: 'normal' };
+const crise: EconomyYear = { ...normal, phase: 'crise' };
+const pos = (value: number) => ({ value, cost: value, pledged: false });
+
+describe('retorno e fechamento do mercado', () => {
+  it('assetReturn por classe com economia normal', () => {
+    const r = fixedRng([0.5]);
+    expect(assetReturn('tesouro_selic', normal, r)).toBeCloseTo(0.12, 10);
+    expect(assetReturn('cdb', normal, r)).toBeCloseTo(0.126, 10);
+    expect(assetReturn('tesouro_ipca', normal, r)).toBeCloseTo(0.1, 10);
+    expect(assetReturn('vitalis', normal, r)).toBeCloseTo(0.095, 10);
+    expect(assetReturn('bitnova', normal, fixedRng([0.01]))).toBe(9);
+    expect(assetReturn('bitnova', normal, fixedRng([0.5, 0.01]))).toBe(-0.95);
+  });
+  it('propertyReturn soma IPCA, valorização e fase', () => {
+    expect(propertyReturn('economica', crise)).toBeCloseTo(-0.115, 10); // 0,045 - 0,01 - 0,15 (o brief dizia -0,125)
+    expect(propertyReturn('padrao', normal)).toBeCloseTo(0.045, 10);
+    expect(propertyReturn('premium', { ...normal, phase: 'euforia' })).toBeCloseTo(0.045 + 0.015 + 0.05, 10);
+  });
+  it('marketClose paga dividendos e rendimentos, valoriza e grava o índice', () => {
+    const s = { ...comRenda(0), investments: { aurora: pos(brl(10000)), fii_logos: pos(brl(10000)) } };
+    const r = marketClose(s, fixedRng([0.5]));
+    expect(r.lines).toContainEqual({ label: 'Dividendos de ações', amount: brl(600) });
+    expect(r.lines).toContainEqual({ label: 'Rendimentos de FIIs', amount: brl(900) });
+    expect(r.state.cash).toBe(brl(1500));
+    expect(r.state.investments.aurora!.value).toBe(brl(10750));
+    expect(r.state.investments.fii_logos!.value).toBe(brl(10050));
+    expect(r.state.market.index.aurora).toEqual([100, 107.5]);
+    expect(r.state.market.lastReturn.aurora).toBeCloseTo(0.075, 10);
+    expect(r.state.rngState).toBe(s.rngState);
+  });
+  it('marketClose sorteia todos os ativos todo ano e grava o estado do fluxo da economia', () => {
+    const s = comRenda(0);
+    const r = marketClose(s);
+    expect(r.state.economy.rngState).not.toBe(s.economy.rngState);
+    expect(r.state.market.index.cdb).toHaveLength(2);
+    expect(r.state.market.index.ouro).toHaveLength(2);
+  });
+  it('marketClose é determinístico', () => {
+    const s = { ...comRenda(0), investments: { nuvra: pos(brl(1000)), bitnova: pos(brl(1000)) } };
+    expect(marketClose(s)).toEqual(marketClose(s));
+  });
+  it('imóvel econômico alugado de R$ 200.000 rende R$ 14.000 menos 15% de IR', () => {
+    const s = { ...comRenda(0), rentals: [{ id: 'r1', tier: 'economica' as const, value: brl(200000), cost: brl(200000) }] };
+    const r = marketClose(s, fixedRng([0.5]));
+    expect(r.lines).toContainEqual({ label: 'Aluguéis recebidos (líquido de IR)', amount: brl(11900) });
+    expect(r.state.rentals[0].value).toBe(Math.round(brl(200000) * (1 + 0.045 - 0.01)));
+  });
+  it('a casa onde mora valoriza com o IPCA', () => {
+    const s = { ...comRenda(0), housing: { kind: 'propria' as const, tier: 'padrao' as const, value: brl(450000), cost: brl(450000) } };
+    const r = marketClose(s, fixedRng([0.5]));
+    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'padrao', value: brl(470250), cost: brl(450000) });
+  });
+});
+
+describe('imóveis para alugar', () => {
+  it('buyRental cobra o preço e cria r<n> com o contador único', () => {
+    const s = comRenda(brl(2000000));
+    const n = s.bank.nextDebtId;
+    const r = buyRental(s, 'economica');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.rentals).toHaveLength(1);
+    expect(r.state.rentals[0].id).toBe(`r${n}`);
+    expect(r.state.rentals[0].cost).toBe(r.state.rentals[0].value);
+    expect(r.state.bank.nextDebtId).toBe(n + 1);
+    expect(r.state.cash).toBe(s.cash - r.state.rentals[0].value);
+    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: imóvel para alugar economica', amount: -r.state.rentals[0].value });
+  });
+  it('buyRental sem saldo é recusado', () => {
+    expect(buyRental(comRenda(0, 0), 'luxo').ok).toBe(false);
+  });
+  it('sellRental usa corretagem e IR; id inexistente é recusado', () => {
+    const s = { ...comRenda(0), rentals: [{ id: 'r1', tier: 'padrao' as const, value: brl(500000), cost: brl(450000) }] };
+    const r = sellRental(s, 'r1');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(467000));
+    expect(r.state.rentals).toEqual([]);
+    expect(r.state.currentYear).toEqual(expect.arrayContaining([
+      { label: 'Venda: imóvel padrao', amount: brl(500000) },
+      { label: 'Corretagem', amount: -brl(30000) },
+      { label: 'IR sobre lucro: imóvel', amount: -brl(3000) },
+    ]));
+    expect(sellRental(s, 'zz')).toEqual({ ok: false, error: 'Imóvel não encontrado.' });
   });
 });

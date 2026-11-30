@@ -84,9 +84,15 @@ describe('ciclo do ano', () => {
     const base = startGame('Ana', '👩', 99);
     const valor = brl(300000);
     const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor, cost: valor } });
-    expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(valor * 0.8) });
+    expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(Math.round(valor * (1 + 0.045 - 0.01)) * 0.8) }); // a casa valoriza no marketClose, que roda antes
     expect(s.housing).toEqual({ kind: 'aluguel', tier: 'economica' });
     expect(s.gameOver).toBeNull();
+  });
+  it('com investimento, o extrato tem dividendos e o rng principal não muda', () => {
+    const base = startGame('Ana', '👩', 99);
+    const com = endYear({ ...base, investments: { aurora: { value: brl(10000), cost: brl(10000), pledged: false } } });
+    expect(com.lastReport!.money.some((l) => l.label === 'Dividendos de ações' && l.amount > 0)).toBe(true);
+    expect(com.rngState).toBe(endYear(base).rngState);
   });
   it('peakNetWorth sobe com o patrimônio e nunca desce', () => {
     const base = startGame('Ana', '👩', 99);

@@ -1,6 +1,7 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
 import { advanceEconomy } from './economy';
+import { marketClose } from './invest';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -93,6 +94,12 @@ export function endYear(s: GameState): GameState {
   const health = healthLines(st, rng);
   if (health.medicalCost > 0) post('Gastos médicos', -health.medicalCost);
   st.health = clampHealth(st.health + sumDelta(health.lines));
+
+  // 1b. Mercado do ano que acaba (fluxo de rng da economia; não consome o rng principal)
+  const market = marketClose(st);
+  st = market.state;
+  closing.push(...market.lines);
+  market.notes.forEach(addLog);
 
   // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
   const closeBank = bankClose(st);
