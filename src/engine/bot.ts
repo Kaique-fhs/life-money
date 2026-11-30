@@ -1,3 +1,4 @@
+import { CURSINHO_CUSTO, ENEM_PREPARO_MAX } from '../config/careers';
 import { CARRO_PRECO, ASSINATURAS, LAZER } from '../config/lifestyle';
 import { applyAction, type Action } from './actions';
 import { insuranceAnnualCost } from './insurance';
@@ -15,9 +16,6 @@ const FRACAO_INVESTIDA = 0.2;
 const RESERVA: Cents = 1500000;
 // Prazo do financiamento da casa econômica.
 const PRAZO_CASA = 30;
-
-// Idade até a qual o bot tenta entrar na faculdade (ENEM e SiSU).
-const IDADE_DESISTENCIA = 21;
 
 // Estratégia de estudo: meio período (padrão da UI) ou tempo integral (variante do balanceamento).
 export interface Estrategia { meioPeriodo: boolean }
@@ -49,15 +47,13 @@ function career(s: GameState, e: Estrategia): GameState {
     return st;
   }
   if (c.study || c.pendingStudy) return st;
-  // Primeiro o SiSU com a nota que já tem; depois o ENEM do ano. O bot desiste de entrar na faculdade depois dos 21
-  // anos e não faz cursinho (o corte é o que mantém a independência na faixa de balanceamento).
-  if (st.age <= IDADE_DESISTENCIA) {
-    if (c.enem.ultimaNota !== null && !c.enem.sisuNoAno) {
-      st = tryAction(st, { type: 'APPLY_SISU', primeira: 'licenciatura', segunda: null, partTime: e.meioPeriodo });
-    }
-    if (!st.career.study && !st.career.pendingStudy && !st.career.enem.inscrito) {
-      st = tryAction(st, { type: 'TAKE_ENEM', cursinho: false });
-    }
+  // Primeiro o SiSU com a nota que já tem; depois o ENEM do ano, com cursinho enquanto o preparo for menor que 3 e houver dinheiro.
+  if (c.enem.ultimaNota !== null && !c.enem.sisuNoAno) {
+    st = tryAction(st, { type: 'APPLY_SISU', primeira: 'licenciatura', segunda: null, partTime: e.meioPeriodo });
+  }
+  if (!st.career.study && !st.career.pendingStudy && !st.career.enem.inscrito) {
+    const cursinho = st.career.enem.preparo < ENEM_PREPARO_MAX && st.cash >= price(CURSINHO_CUSTO, st);
+    st = tryAction(st, { type: 'TAKE_ENEM', cursinho });
   }
   if (st.career.job === 'none') st = tryAction(st, { type: 'TAKE_JOB', career: 'sem_formacao' });
   return st;
