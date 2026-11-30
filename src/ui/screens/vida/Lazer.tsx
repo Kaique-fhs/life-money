@@ -2,6 +2,7 @@ import { LAZER } from '../../../config/lifestyle';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { LeisureId } from '../../../engine/types';
+import { Botao } from '../../components/Botao';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
 import { useFormaPagamento } from './pagamento';
@@ -14,6 +15,7 @@ export function Lazer() {
   if (!state) return null;
   return (
     <Secao
+      icone="🎉"
       titulo="Lazer do ano"
       resumo="Qualquer lazer no ano evita a perda de felicidade por ficar sem lazer. Cada um pode ser feito uma vez por ano."
       regra="Lazer dá felicidade e um pouco de saúde. Os extras rendem menos a cada ano seguido. Passar o ano sem nenhum lazer tira felicidade."
@@ -23,16 +25,14 @@ export function Lazer() {
           const feito = state.leisureThisYear.includes(id);
           const l = LAZER[id];
           return (
-            <button
+            <Botao
               key={id}
-              type="button"
-              className="btn"
               aria-pressed={feito}
               onClick={() => dispatch({ type: 'DO_LEISURE', id, pay: forma })}
             >
               <span className="botao-nome">{l.nome}</span>
               <span className="botao-fatos">{`${formatBRL(price(l.custo, state))} · +${l.felicidade} 😊${feito ? ' · feito ✓' : ''}`}</span>
-            </button>
+            </Botao>
           );
         })}
       </div>

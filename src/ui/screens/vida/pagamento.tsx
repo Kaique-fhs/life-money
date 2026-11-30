@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formatBRL } from '../../../engine/money';
 import { cardAvailable } from '../../../engine/bank';
 import type { PayMethod } from '../../../engine/types';
+import { Botao } from '../../components/Botao';
 import { useGame } from '../../GameContext';
 
 type Ctx = { forma: PayMethod; setForma: (f: PayMethod) => void };
@@ -24,8 +25,8 @@ export function EscolhaPagamento() {
   return (
     <div className="escolha-pagamento">
       <div>
-        <button type="button" className="btn" aria-pressed={forma === 'conta'} onClick={() => setForma('conta')}>Pagar com conta</button>
-        <button type="button" className="btn" aria-pressed={forma === 'cartao'} onClick={() => setForma('cartao')}>Pagar com cartão</button>
+        <Botao aria-pressed={forma === 'conta'} onClick={() => setForma('conta')}>Pagar com conta</Botao>
+        <Botao aria-pressed={forma === 'cartao'} onClick={() => setForma('cartao')}>Pagar com cartão</Botao>
       </div>
       <p>{`Cartão disponível: ${formatBRL(cardAvailable(state))}`}</p>
     </div>
