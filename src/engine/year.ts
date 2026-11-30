@@ -236,6 +236,7 @@ export function endYear(s: GameState): GameState {
       { quando: (x) => x.subscriptions.academia, aplica: (x) => ({ ...x, subscriptions: { ...x.subscriptions, academia: false } }), texto: 'Sem tempo: a academia foi cancelada.' },
       { quando: (x) => x.family.tryingChild, aplica: (x) => ({ ...x, family: { ...x.family, tryingChild: false } }), texto: 'Sem tempo: você parou de tentar ter filho.' },
       { quando: (x) => x.career.job === 'full', aplica: (x) => ({ ...x, career: { ...x.career, job: 'part' } }), texto: 'Sem tempo: o emprego passou a meio período.' },
+      { quando: (x) => x.career.job !== 'none', aplica: (x) => ({ ...x, career: { ...x.career, job: 'none' } }), texto: 'Sem tempo: você deixou o emprego.' },
     ];
     for (const c of cortes) {
       if (timeBudget(proximoAno(st)).livre >= 0) break;

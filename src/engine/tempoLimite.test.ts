@@ -29,18 +29,32 @@ describe('guarda de tempo em applyAction', () => {
 
   it('ENROLL_PRIVATE recusada quando o curso futuro não cabe', () => {
     const b = base();
-    const s = com(b, { career: { ...b.career, job: 'full', current: 'sem_formacao' }, family: { ...b.family, children: filhos(3) }, subscriptions: { ...b.subscriptions, academia: true } });
-    // 44 + 30 + 4 = 78 => livre 6; graduação integral (40 h) não cabe
+    const s = com(b, { family: { ...b.family, partner: parceiro, children: filhos(4) }, subscriptions: { ...b.subscriptions, academia: true, clube: true } });
+    // 5 + 40 + 4 + 3 = 52 => livre 32; graduação integral (40 h) não cabe
     const r = applyAction(s, { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toMatch(/^Sem tempo: isso ocupa 40 h\/sem e você tem 6 h livres\./);
+    if (!r.ok) expect(r.error).toMatch(/^Sem tempo: isso ocupa 40 h\/sem e você tem 32 h livres\./);
+  });
+
+  it('emprego integral + parceiro + 2 filhos aceita matrícula integral (o emprego sai ao abrir o ano)', () => {
+    const b = base();
+    const s = com(b, { career: { ...b.career, job: 'full', current: 'sem_formacao' }, family: { ...b.family, partner: parceiro, children: filhos(2) } });
+    // hoje: 44+5+20 = 69; projetado: 40+5+20 = 65
+    expect(applyAction(s, { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: false, partTime: false }).ok).toBe(true);
   });
 
   it('projectedFree conta a matrícula pendente como graduação', () => {
     const b = base();
     const s = com(b, { career: { ...b.career, pendingStudy: estudoMeio } });
     expect(timeBudget(s).livre).toBe(84);
-    expect(projectedFree(s)).toBe(64);
+    expect(projectedFree(s)).toBe(44); // estudo 20 + emprego meio período 20 que o openYear cria
+  });
+
+  it('projectedFree: pendência integral tira o emprego; meio período conta o emprego como meio período', () => {
+    const b = base();
+    const emprego = { ...b.career, job: 'full' as const, current: 'sem_formacao' as const };
+    expect(projectedFree(com(b, { career: { ...emprego, pendingStudy: { ...estudoMeio, partTime: false } } }))).toBe(84 - 40);
+    expect(projectedFree(com(b, { career: { ...emprego, pendingStudy: estudoMeio } }))).toBe(84 - 20 - 20);
   });
 
   it('DO_LEISURE e TOGGLE_SUBSCRIPTION ligando recusados sem tempo; desligar sempre permitido', () => {
@@ -98,8 +112,19 @@ describe('ajuste no fim do ano', () => {
       'Sem tempo: você parou de tentar ter filho.',
       'Sem tempo: o emprego passou a meio período.',
     ]);
-    expect(r.career.job).toBe('part');
+    expect(texts[4]).toBe('Sem tempo: você deixou o emprego.');
+    expect(r.career.job).toBe('none');
     expect(r.family.tryingChild).toBe(false);
+  });
+
+  it('se ainda estourar depois do meio período, deixa o emprego', () => {
+    const b = sobrecarregado();
+    const s = com(b, { family: { ...b.family, children: filhos(9), tryingChild: false }, subscriptions: { ...b.subscriptions, academia: false, clube: false } });
+    // 5 + 90 = 95 + emprego 44 => -55; meio período 20 => -31; ainda negativo
+    const r = endYear(s);
+    const texts = r.log.map((l) => l.text).filter((x) => x.startsWith('Sem tempo'));
+    expect(texts).toEqual(['Sem tempo: o emprego passou a meio período.', 'Sem tempo: você deixou o emprego.']);
+    expect(r.career.job).toBe('none');
   });
 
   it('aos 18 sem tempo mantém meio período e registra', () => {

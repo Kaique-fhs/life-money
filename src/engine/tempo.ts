@@ -35,9 +35,11 @@ export function timeBudget(s: GameState): { estoque: number; itens: ItemTempo[];
   return { estoque, itens, usado, livre: estoque - usado };
 }
 
-// Livre projetado: conta também a matrícula aprovada (pendingStudy) como graduação, pois ela começa no ano seguinte.
+// Livre projetado: conta a matrícula aprovada (pendingStudy) como graduação, pois ela começa no ano seguinte,
+// e o emprego como o openYear o deixará (curso integral: sem emprego; meio período: meio período).
 export function projectedFree(s: GameState): number {
   const { study, pendingStudy } = s.career;
   if (study || !pendingStudy) return timeBudget(s).livre;
-  return timeBudget({ ...s, career: { ...s.career, study: pendingStudy } }).livre;
+  const job = pendingStudy.partTime ? 'part' : 'none';
+  return timeBudget({ ...s, career: { ...s.career, study: pendingStudy, job } }).livre;
 }
