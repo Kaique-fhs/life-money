@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bankClose, bankEvents, cardLimit, closingProjection, creditLimit, forcedSale, pay } from './bank';
+import { saleBreakdown } from './sale';
+import type { Holding } from './types';
 import { brl, compound } from './money';
 import { fixedRng } from './rng';
 import { comRenda } from './testFixtures';
@@ -76,6 +78,88 @@ describe('bank', () => {
     expect(p.cashAfter).toBe(-brl(2000) - Math.round(brl(2000) * compound(0.08, 12)));
     expect(p.forcedSale).toBe(true);
     expect(p.bankrupt).toBe(true);
+  });
+  it('garantia aumenta o limite em 70% do valor', () => {
+    const s = { ...comRenda(0), investments: { cdb: { value: brl(10000), cost: brl(10000), pledged: true } } };
+    expect(creditLimit(s)).toBe(brl(2500) + brl(7000));
+  });
+  it('ativo fora da garantia não conta no limite', () => {
+    const s = { ...comRenda(0), investments: { cdb: { value: brl(10000), cost: brl(10000), pledged: false } } };
+    expect(creditLimit(s)).toBe(brl(2500));
+  });
+  it('venda forçada vende primeiro a garantia, depois renda fixa, só o necessário', () => {
+    const h = (value: number, pledged: boolean): Holding => ({ value, cost: value, pledged });
+    const s = {
+      ...comRenda(-brl(5000)),
+      investments: { nuvra: h(brl(3000), true), cdb: h(brl(10000), false) },
+      car: { tier: 'popular' as const, value: 7500000 },
+    };
+    const r = forcedSale(s, 0);
+    expect(r.state.investments.nuvra).toBeUndefined();
+    expect(r.state.investments.cdb?.value).toBe(brl(8000));
+    expect(r.state.cash).toBe(0);
+    expect(r.state.car).not.toBeNull();
+    expect(r.bankrupt).toBe(false);
+    expect(r.lines).toEqual([
+      { label: 'Venda forçada: Nuvra Tecnologia', amount: brl(3000) },
+      { label: 'Venda forçada: CDB Banco Aurora (FGC)', amount: brl(2000) },
+    ]);
+  });
+  it('venda forçada segue a ordem renda fixa, ouro, FII, ação, cripto', () => {
+    const h = (value: number): Holding => ({ value, cost: value, pledged: false });
+    const s = {
+      ...comRenda(-brl(100)),
+      investments: { bitnova: h(brl(1000)), nuvra: h(brl(1000)), fii_logos: h(brl(1000)), ouro: h(brl(1000)), cdb: h(brl(1000)) },
+    };
+    expect(forcedSale(s, 0).lines.map((l) => l.label)).toEqual(['Venda forçada: CDB Banco Aurora (FGC)']);
+    const r2 = forcedSale({ ...s, cash: -brl(3500) }, 0);
+    expect(r2.lines.map((l) => l.label)).toEqual([
+      'Venda forçada: CDB Banco Aurora (FGC)', 'Venda forçada: Ouro', 'Venda forçada: Logos Logística', 'Venda forçada: Nuvra Tecnologia',
+    ]);
+    expect(r2.state.investments.nuvra?.value).toBe(brl(500));
+  });
+  it('venda forçada não deixa faltar 1 centavo', () => {
+    const casos: [number, number, number][] = [[333, 100, 101], [10001, 3, 7777], [999, 1, 800], [5000, 1234, 4000], [12345, 6789, 3001]];
+    for (const [value, cost, need] of casos) {
+      const s = { ...comRenda(-need), investments: { ouro: { value, cost, pledged: false } } };
+      const r = forcedSale(s, 0);
+      expect(r.state.cash).toBeGreaterThanOrEqual(0);
+      expect(r.bankrupt).toBe(false);
+    }
+  });
+  it('venda forçada parcial com lucro desconta o IR', () => {
+    const s = { ...comRenda(-brl(1000)), investments: { ouro: { value: brl(2000), cost: brl(1000), pledged: false } } };
+    const r = forcedSale(s, 0);
+    const bruto = Math.ceil(100000 / (1 - 0.15 * 0.5));
+    expect(bruto).toBe(108109);
+    expect(r.state.investments.ouro?.value).toBe(brl(2000) - bruto);
+    expect(r.state.cash).toBeGreaterThanOrEqual(0);
+    expect(r.state.cash).toBeLessThan(brl(1));
+    expect(r.lines.map((l) => l.label)).toEqual(['Venda forçada: Ouro', 'IR sobre lucro: Ouro']);
+    expect(saleBreakdown(brl(2000), brl(1000), bruto, 0).net).toBeGreaterThanOrEqual(100000);
+  });
+  it('imóvel alugado entra antes do carro', () => {
+    const s = {
+      ...comRenda(-brl(100000)),
+      rentals: [{ id: 'r1', tier: 'economica' as const, value: brl(300000), cost: brl(300000) }],
+      car: { tier: 'popular' as const, value: 7500000 },
+    };
+    const r = forcedSale(s, 0);
+    expect(r.state.rentals).toEqual([]);
+    expect(r.state.car).not.toBeNull();
+    expect(r.lines).toEqual([{ label: 'Venda forçada: imóvel econômica', amount: Math.round(brl(300000) * 0.8) }]);
+    expect(r.bankrupt).toBe(false);
+  });
+  it('imóvel alugado com lucro paga IR e vem antes do carro', () => {
+    const s = {
+      ...comRenda(-brl(300000)),
+      rentals: [{ id: 'r1', tier: 'economica' as const, value: brl(300000), cost: brl(200000) }],
+      car: { tier: 'popular' as const, value: 7500000 },
+    };
+    const r = forcedSale(s, 0);
+    const venda = Math.round(brl(300000) * 0.8);
+    expect(r.lines.map((l) => l.label)).toEqual(['Venda forçada: imóvel econômica', 'IR sobre lucro: imóvel', 'Venda forçada: carro']);
+    expect(r.lines[1].amount).toBe(-Math.round((venda - brl(200000)) * 0.15));
   });
   it('eventos do banco com sorte total aumentam limites e mudam juros', () => {
     const r = bankEvents(comRenda(0), fixedRng([0, 0, 0, 0.25]));

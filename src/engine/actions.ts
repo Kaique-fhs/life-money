@@ -2,7 +2,7 @@ import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFIC
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
 import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
-import { buyAsset, buyRental, sellAsset, sellRental } from './invest';
+import { buyAsset, buyRental, pledgeAsset, releaseAsset, sellAsset, sellRental } from './invest';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
 import type { Cents } from './money';
 import { rngFrom } from './rng';
@@ -32,6 +32,8 @@ export type Action =
   | { type: 'PAY_OFF_DEBT'; id: string }
   | { type: 'BUY_ASSET'; id: AssetId; amount: Cents }
   | { type: 'SELL_ASSET'; id: AssetId; amount: Cents }
+  | { type: 'PLEDGE_ASSET'; id: AssetId }
+  | { type: 'RELEASE_ASSET'; id: AssetId }
   | { type: 'BUY_RENTAL'; tier: Tier4 }
   | { type: 'SELL_RENTAL'; id: string }
   | { type: 'SELL_HOUSE' };
@@ -148,6 +150,8 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'PAY_OFF_DEBT': return payOffDebt(s, a.id);
     case 'BUY_ASSET': return buyAsset(s, a.id, a.amount);
     case 'SELL_ASSET': return sellAsset(s, a.id, a.amount);
+    case 'PLEDGE_ASSET': return pledgeAsset(s, a.id);
+    case 'RELEASE_ASSET': return releaseAsset(s, a.id);
     case 'BUY_RENTAL': return buyRental(s, a.tier);
     case 'SELL_RENTAL': return sellRental(s, a.id);
     case 'SELL_HOUSE': return sellHouse(s);

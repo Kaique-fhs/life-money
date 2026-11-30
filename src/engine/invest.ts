@@ -44,6 +44,21 @@ export function sellAsset(s: GameState, id: AssetId, amount: Cents): Result {
   };
 }
 
+export function pledgeAsset(s: GameState, id: AssetId): Result {
+  const h = s.investments[id];
+  if (!h) return fail('Você não tem esse investimento.');
+  if (h.pledged) return fail('Já está em garantia.');
+  return { ok: true, state: { ...s, investments: { ...s.investments, [id]: { ...h, pledged: true } } } };
+}
+
+export function releaseAsset(s: GameState, id: AssetId): Result {
+  const h = s.investments[id];
+  if (!h) return fail('Você não tem esse investimento.');
+  if (!h.pledged) return fail('Não está em garantia.');
+  if (s.cash < 0) return fail('Só dá para liberar a garantia com a conta positiva.');
+  return { ok: true, state: { ...s, investments: { ...s.investments, [id]: { ...h, pledged: false } } } };
+}
+
 const arredonda4 = (x: number): number => Math.round(x * 10000) / 10000;
 
 // Sorteios por ativo: ação sorteia mercado e depois volatilidade; cripto sorteia dez vezes, zera e faixa.

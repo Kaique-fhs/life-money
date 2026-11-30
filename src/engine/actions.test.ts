@@ -194,6 +194,28 @@ describe('applyAction: empréstimos', () => {
   });
 });
 
+describe('applyAction: garantias', () => {
+  const comCdb = (cash: number) => ok(comRenda(cash), { type: 'BUY_ASSET', id: 'cdb', amount: brl(1000) });
+  it('PLEDGE_ASSET e RELEASE_ASSET passam pelo motor', () => {
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(penhorado.investments.cdb?.pledged).toBe(true);
+    const liberado = ok(penhorado, { type: 'RELEASE_ASSET', id: 'cdb' });
+    expect(liberado.investments.cdb?.pledged).toBe(false);
+  });
+  it('recusa garantia sem posição, repetida, liberar sem garantia e liberar com conta negativa', () => {
+    expect(applyAction(comRenda(0), { type: 'PLEDGE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Você não tem esse investimento.' });
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(applyAction(penhorado, { type: 'PLEDGE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Já está em garantia.' });
+    expect(applyAction(comCdb(brl(2000)), { type: 'RELEASE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Não está em garantia.' });
+    expect(applyAction({ ...penhorado, cash: -1 }, { type: 'RELEASE_ASSET', id: 'cdb' }))
+      .toEqual({ ok: false, error: 'Só dá para liberar a garantia com a conta positiva.' });
+  });
+  it('vender ativo em garantia é recusado', () => {
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(applyAction(penhorado, { type: 'SELL_ASSET', id: 'cdb', amount: brl(500) }).ok).toBe(false);
+  });
+});
+
 describe('applyAction: imóveis', () => {
   it('BUY_RENTAL, SELL_RENTAL e SELL_HOUSE', () => {
     const comprado = ok(comRenda(brl(2000000)), { type: 'BUY_RENTAL', tier: 'economica' });

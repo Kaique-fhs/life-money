@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
 import { newGame } from './state';
+import { comRenda } from './testFixtures';
 import type { GameState } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
 
@@ -38,6 +39,18 @@ describe('ciclo do ano', () => {
     const s = endYear({ ...base, cash: -brl(10000), car: { tier: 'popular', value: 7500000 } });
     expect(s.gameOver).toBeNull(); expect(s.car).toBeNull();
     expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: carro', amount: 7500000 });
+  });
+  it('endYear com garantia: o limite inclui 70% da garantia e nada é vendido', () => {
+    // Conta -R$ 3.000: com os juros do cheque (8% ao mês, ano composto) fica perto de -R$ 7.600, acima do limite
+    // de R$ 2.500 e abaixo de R$ 9.500 (2.500 + 70% da garantia). Sem a garantia, venderia.
+    const s = endYear({
+      ...comRenda(-brl(3000)),
+      investments: { cdb: { value: brl(10000), cost: brl(10000), pledged: true } },
+      car: { tier: 'popular', value: 7500000 },
+    });
+    expect(s.gameOver).toBeNull();
+    expect(s.car).not.toBeNull();
+    expect(s.lastReport!.money.some((l) => l.label.startsWith('Venda forçada'))).toBe(false);
   });
   it('dois anos seguidos de esgotamento encerram o jogo', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
