@@ -16,7 +16,7 @@ export function Dividas() {
         <ul className="lista" aria-label="Dívidas">
           {state.debts.map((d) => (
             <li key={d.id}>
-              <span>{`${d.label} · saldo ${formatBRL(d.principal)} · parcela deste ano ${formatBRL(paymentDue(d))} · ${d.yearsLeft} ${d.yearsLeft === 1 ? 'ano restante' : 'anos restantes'} · ${formatPct(d.annualRate)} ao ano`}</span>
+              <span>{`${d.label} · saldo ${formatBRL(d.principal)} · próxima parcela ${formatBRL(paymentDue(d))} · ${d.yearsLeft} ${d.yearsLeft === 1 ? 'ano restante' : 'anos restantes'} · ${formatPct(d.annualRate)} ao ano`}</span>
               <button type="button" className="btn" onClick={() => dispatch({ type: 'PAY_OFF_DEBT', id: d.id })}>{`Quitar ${d.label}`}</button>
             </li>
           ))}

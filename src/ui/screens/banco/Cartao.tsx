@@ -12,7 +12,7 @@ export function Cartao() {
     <Secao
       titulo="Cartão de crédito"
       resumo={`Limite: ${formatBRL(cardLimit(state))} · disponível: ${formatBRL(cardAvailable(state))}.`}
-      regra={`A fatura fecha no fim do ano. O que a conta não cobrir vira rotativo, com juros de ${formatPct(ROTATIVO_JUROS_MES)} ao mês. Você pode pagar a fatura antes com o botão abaixo.`}
+      regra={`A fatura fecha no fim do ano. O que a conta não cobrir vira rotativo, com juros de ${formatPct(ROTATIVO_JUROS_MES)} ao mês. O rotativo só paga juros a partir do fechamento seguinte e, se passar do limite do cartão, o excedente é cobrado na conta. Você pode pagar a fatura antes com o botão abaixo.`}
     >
       <p>{`Fatura do ano: ${formatBRL(b.cardInvoice)} · rotativo: ${formatBRL(b.revolving)}`}</p>
       {b.cardLines.length > 0 && (

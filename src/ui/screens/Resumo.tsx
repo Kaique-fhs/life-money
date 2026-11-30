@@ -18,7 +18,7 @@ export function Resumo() {
   if (!state) return null;
 
   const p = closingProjection(state);
-  const previa = previewHappiness(p.state, annualDebtPayments(state), incomeOfYear(state));
+  const previa = previewHappiness(p.state, annualDebtPayments(p.state), incomeOfYear(state));
   const limite = creditLimit(state);
   const diario = state.log.slice(-DIARIO_MAX).reverse();
 
@@ -46,7 +46,7 @@ export function Resumo() {
         {!p.bankrupt && p.forcedSale && (
           <p role="status" className="neg">{`Venda forçada: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}. O banco vai vender seu carro ou sua casa.`}</p>
         )}
-        {!p.bankrupt && !p.forcedSale && state.cash < 0 && (
+        {!p.bankrupt && !p.forcedSale && p.cashAfter < 0 && (
           <p role="status" className="neg">{`Conta negativa: você pagará juros do cheque especial (${formatPct(compound(state.bank.overdraftRate, 12))} ao ano).`}</p>
         )}
         {(state.bank.revolving > 0 || state.bank.cardInvoice > Math.max(0, state.cash)) && (

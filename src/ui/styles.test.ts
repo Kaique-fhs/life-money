@@ -43,6 +43,10 @@ describe('estilos: contraste AA e alvos de toque', () => {
   it('aba inativa não usa opacidade para esmaecer o texto', () => {
     expect(css).not.toMatch(/aria-selected='false'\][^}]*opacity/);
   });
+  it('forma de pagamento não escolhida tem aparência própria e alvo de 44px', () => {
+    expect(css).toMatch(/\.escolha-pagamento \.btn\[aria-pressed='false'\]\s*\{[^}]*var\(--texto-suave\)/);
+    expect(css).toMatch(/\.escolha-pagamento \.btn\s*\{[^}]*min-height:\s*44px/);
+  });
   it('labels de checkbox têm alvo de toque de 44px e inputs de cartão usam esquema claro', () => {
     expect(css).toMatch(/\.card label\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.card input[^{]*\{[^}]*color-scheme:\s*light/);

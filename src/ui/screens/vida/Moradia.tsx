@@ -19,7 +19,7 @@ export function Moradia() {
     <Secao
       titulo="Moradia"
       resumo="Onde você mora muda o custo de vida e a felicidade todo ano."
-      regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria é paga à vista e rende felicidade.`}
+      regra={`Com os pais não custa aluguel e não tira felicidade até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois tira ${Math.abs(SEM_MORADIA)} por ano. Aluguel tira ${Math.abs(ALUGUEL)} por ano. Casa própria rende felicidade e pode ser comprada à vista aqui ou financiada na aba Banco.`}
     >
       <p><strong>{atual}</strong></p>
       <p>{`Limite do cheque especial neste ano: ${formatBRL(creditLimit(state))}. Se, depois dos juros, a conta passar disso no fim do ano, o banco vende seus bens; se não bastar, é falência.`}</p>
