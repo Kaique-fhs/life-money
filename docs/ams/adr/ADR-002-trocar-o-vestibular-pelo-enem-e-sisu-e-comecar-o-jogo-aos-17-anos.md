@@ -1,5 +1,6 @@
 # ADR-002 - Trocar o vestibular pelo ENEM e SiSU e começar o jogo aos 17 anos
 
+**Emendada por:** ADR-004
 **Status:** Aceito
 **Data:** 30/11/2026
 
