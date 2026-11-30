@@ -18,6 +18,8 @@ import { MESES_RENDA_CLT } from '../config/economy';
 import { inssBenefitMonthly, reachedFi, recordContribution } from './retirement';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
+import { timeBudget } from './tempo';
+import { TEMPO } from '../config/tempo';
 import type { Debt, GameOverReason, GameState, LedgerLine, LogEntry } from './types';
 import {
   clampHappiness, clampHealth, happinessLines, healthLines, naturalDeathChance, nextStreaks,
@@ -213,9 +215,34 @@ export function endYear(s: GameState): GameState {
     }
   }
 
+  // Visão do ano que começa: um ano mais velho (ensino médio sai aos 18) e sem o lazer já feito.
+  const proximoAno = (x: GameState): GameState => ({ ...x, age: s.age + 1, leisureThisYear: [] });
+
   // Promoção aos 18: antes do relatório, para o aviso entrar no extrato do ano (registro com a idade nova).
+  // ADR-004: só passa a integral se couber nas horas.
   if (!over && s.age + 1 === IDADE_MAIORIDADE && st.career.job === 'part' && !st.career.study?.partTime) {
-    st = { ...st, career: { ...st.career, job: 'full' }, log: [...st.log, { age: IDADE_MAIORIDADE, text: 'Você fez 18 anos: seu emprego passou a tempo integral.' }] };
+    if (timeBudget(proximoAno(st)).livre - (TEMPO.empregoIntegral - TEMPO.empregoMeio) >= 0) {
+      st = { ...st, career: { ...st.career, job: 'full' }, log: [...st.log, { age: IDADE_MAIORIDADE, text: 'Você fez 18 anos: seu emprego passou a tempo integral.' }] };
+    } else {
+      st = { ...st, log: [...st.log, { age: IDADE_MAIORIDADE, text: 'Você fez 18 anos, mas não tem tempo para o emprego em tempo integral.' }] };
+    }
+  }
+
+  // ADR-004: ajuste automático do tempo (filho que nasceu, etc.). As assinaturas já foram cobradas no passo 1d,
+  // então desligar aqui só vale para o ano seguinte, sem devolução.
+  if (!over) {
+    const cortes: { quando: (x: GameState) => boolean; aplica: (x: GameState) => GameState; texto: string }[] = [
+      { quando: (x) => x.subscriptions.clube, aplica: (x) => ({ ...x, subscriptions: { ...x.subscriptions, clube: false } }), texto: 'Sem tempo: o clube foi cancelado.' },
+      { quando: (x) => x.subscriptions.academia, aplica: (x) => ({ ...x, subscriptions: { ...x.subscriptions, academia: false } }), texto: 'Sem tempo: a academia foi cancelada.' },
+      { quando: (x) => x.family.tryingChild, aplica: (x) => ({ ...x, family: { ...x.family, tryingChild: false } }), texto: 'Sem tempo: você parou de tentar ter filho.' },
+      { quando: (x) => x.career.job === 'full', aplica: (x) => ({ ...x, career: { ...x.career, job: 'part' } }), texto: 'Sem tempo: o emprego passou a meio período.' },
+    ];
+    for (const c of cortes) {
+      if (timeBudget(proximoAno(st)).livre >= 0) break;
+      if (!c.quando(st)) continue;
+      st = c.aplica(st);
+      addLog(c.texto);
+    }
   }
 
   // 11. Relatório

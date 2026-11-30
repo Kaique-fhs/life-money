@@ -34,3 +34,10 @@ export function timeBudget(s: GameState): { estoque: number; itens: ItemTempo[];
   const usado = itens.reduce((a, i) => a + i.horas, 0);
   return { estoque, itens, usado, livre: estoque - usado };
 }
+
+// Livre projetado: conta também a matrícula aprovada (pendingStudy) como graduação, pois ela começa no ano seguinte.
+export function projectedFree(s: GameState): number {
+  const { study, pendingStudy } = s.career;
+  if (study || !pendingStudy) return timeBudget(s).livre;
+  return timeBudget({ ...s, career: { ...s.career, study: pendingStudy } }).livre;
+}

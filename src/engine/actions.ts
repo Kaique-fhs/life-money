@@ -13,6 +13,8 @@ import type { Cents } from './money';
 import { retire } from './retirement';
 import { rngFrom } from './rng';
 import { price } from './state';
+import { projectedFree } from './tempo';
+import { TEMPO } from '../config/tempo';
 import type {
   AssetId, CarTier, CareerId, CourseId, CursoSisu, GameState, LeisureId, PayMethod, QualificationId, Regime, SubscriptionId, Tier4,
 } from './types';
@@ -142,8 +144,23 @@ function dismissCard(s: GameState, id: string): Result {
   return { ok: true, state: { ...s, events: { ...s.events, cards: s.events.cards.map((c) => (c.id === id ? { ...c, resolved: true } : c)) } } };
 }
 
+// ADR-004: ação do jogador que estoura o tempo semanal (e piora o livre) é recusada.
 export function applyAction(s: GameState, a: Action): Result {
   if (s.gameOver) return fail('O jogo terminou.');
+  const r = dispatch(s, a);
+  if (!r.ok || a.type === 'END_YEAR') return r;
+  const antes = projectedFree(s);
+  if (a.type === 'TRY_CHILD' && a.on && antes < TEMPO.filho) {
+    return fail(`Sem tempo para um filho: ele ocupa ${TEMPO.filho} h/sem e você tem ${Math.max(0, antes)} h livres.`);
+  }
+  const depois = projectedFree(r.state);
+  if (depois < 0 && depois < antes) {
+    return fail(`Sem tempo: isso ocupa ${antes - depois} h/sem e você tem ${Math.max(0, antes)} h livres. Libere tempo antes (lazer, assinaturas, emprego ou estudo).`);
+  }
+  return r;
+}
+
+function dispatch(s: GameState, a: Action): Result {
   switch (a.type) {
     case 'END_YEAR': return { ok: true, state: endYear(s) };
     case 'TAKE_JOB': return takeJob(s, a.career);
