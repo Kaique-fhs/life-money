@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALUGUEL, ENVELHECIMENTO, GASTO_MEDICO, SEM_CARRO, SEM_MORADIA } from '../config/wellbeing';
+import { LAZER } from '../config/lifestyle';
 import { brl } from './money';
 import { fixedRng } from './rng';
 import { newGame } from './state';
@@ -28,7 +29,7 @@ describe('wellbeing', () => {
     const lines = happinessLines(s, 40000, 100000);
     expect(lines).toContainEqual({ label: 'Parcelas acima de 30% da renda', delta: -3 });
     expect(lines).toContainEqual({ label: 'Conta no negativo', delta: -5 });
-    expect(lines).toContainEqual({ label: 'Restaurantes e saídas', delta: 2 });
+    expect(lines).toContainEqual({ label: 'Restaurantes e saídas', delta: LAZER.restaurantes.felicidade });
   });
   it('parcelas exatamente em 30% não estressam', () => {
     expect(happinessLines(newGame('A', 'x', 1), 30000, 100000).map((l) => l.label)).not.toContain('Parcelas acima de 30% da renda');
@@ -44,7 +45,7 @@ describe('wellbeing', () => {
       streaks: { 'car:medio': 1, 'house:premium': 4, 'sub:academia': 10, 'leisure:viagem_nacional': 2 },
     } as GameState;
     expect(happinessLines(s, 0, 0)).toEqual([
-      { label: 'Viagem nacional', delta: 3 },
+      { label: 'Viagem nacional', delta: LAZER.viagem_nacional.felicidade - 2 },
       { label: 'Carro médio', delta: 2 },
       { label: 'Casa própria premium', delta: 2 },
       { label: 'Academia', delta: 1 },

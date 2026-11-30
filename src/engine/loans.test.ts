@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { financeHouse, loanRate, maxLoan, payOffDebt, paymentDue, takeLoan, annualDebtPayments } from './loans';
-import { annuityPayment, brl } from './money';
+import { FINANCIAMENTO } from '../config/bank';
+import { CASA_PRECO } from '../config/lifestyle';
+import { annuityPayment, brl, formatBRL } from './money';
 import { comRenda } from './testFixtures';
 import { openYear, startGame } from './year';
 import type { Debt } from './types';
@@ -46,22 +48,24 @@ describe('empréstimos e financiamento', () => {
     expect(r).toEqual({ ok: false, error: expect.stringMatching(/^Valor acima do disponível: R\$ /) });
   });
   it('financiamento: entrada mínima, limite de 30% e casa própria', () => {
+    const casa = CASA_PRECO.economica;
+    const minimo = Math.ceil(casa * FINANCIAMENTO.entradaMin);
     const rico = { ...comRenda(brl(200000)), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
-    expect(financeHouse(rico, 'economica', brl(30000), 30)).toEqual({ ok: false, error: 'Entrada mínima de 20%: R$ 40.000,00.' });
-    expect(financeHouse(rico, 'economica', brl(40000), 31)).toEqual({ ok: false, error: 'Prazo de 1 a 30 anos.' });
-    const r = financeHouse(rico, 'economica', brl(40000), 30);
+    expect(financeHouse(rico, 'economica', minimo - brl(1), 30)).toEqual({ ok: false, error: `Entrada mínima de 20%: ${formatBRL(minimo)}.` });
+    expect(financeHouse(rico, 'economica', minimo, 31)).toEqual({ ok: false, error: 'Prazo de 1 a 30 anos.' });
+    const r = financeHouse(rico, 'economica', minimo, 30);
     if (!r.ok) throw new Error();
-    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'economica', value: brl(200000), cost: brl(200000) });
-    expect(r.state.debts[0]).toMatchObject({ kind: 'imobiliario', principal: brl(160000), system: 'sac', label: 'Financiamento imobiliário' });
-    expect(r.state.cash).toBe(brl(160000));
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Entrada: casa economica', amount: -brl(40000) });
+    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'economica', value: casa, cost: casa });
+    expect(r.state.debts[0]).toMatchObject({ kind: 'imobiliario', principal: casa - minimo, system: 'sac', label: 'Financiamento imobiliário' });
+    expect(r.state.cash).toBe(brl(200000) - minimo);
+    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Entrada: casa economica', amount: -minimo });
     expect(financeHouse(r.state, 'padrao', brl(90000), 30)).toEqual({ ok: false, error: 'Você já tem casa própria.' });
     expect(financeHouse(comRenda(brl(200000)), 'luxo', brl(600000), 30)).toEqual({ ok: false, error: 'Parcela acima de 30% da renda.' });
   });
   it('entrada sem saldo é recusada e entrada igual ao valor é compra à vista', () => {
     const pobre = { ...comRenda(0), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
     expect(financeHouse(pobre, 'economica', brl(40000), 30)).toEqual({ ok: false, error: 'Saldo insuficiente.' });
-    const r = financeHouse(comRenda(brl(300000)), 'economica', brl(200000), 30);
+    const r = financeHouse(comRenda(brl(300000)), 'economica', CASA_PRECO.economica, 30);
     if (!r.ok) throw new Error();
     expect(r.state.debts).toEqual([]);
     expect(r.state.housing).toMatchObject({ kind: 'propria' });

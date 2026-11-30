@@ -15,7 +15,7 @@ export function Independencia() {
     <Secao
       titulo="Independência financeira"
       resumo={`Investido ${formatBRL(investido)} de uma meta de ${formatBRL(meta)}.`}
-      regra={`Você é independente quando o investido cobre a meta (${META_INDEPENDENCIA}× as suas despesas anuais). A retirada segura é de ${formatPct(RETIRADA_SEGURA)} ao ano sobre o investido.`}
+      regra={`Você é independente quando o investido cobre a meta (${META_INDEPENDENCIA}× as despesas anuais que você terá aposentado). A retirada segura é de ${formatPct(RETIRADA_SEGURA)} ao ano sobre o investido.`}
     >
       <label htmlFor="progresso-fi">Progresso até a meta</label>
       <progress id="progresso-fi" max={max} value={Math.min(investido, max)} />

@@ -5,8 +5,9 @@ import { IPCA_INICIAL, MESES_RENDA_CLT, SALARIO_MINIMO, SELIC_INICIAL } from '..
 import { MAX_IMPREVISTOS_ANO, SEGURO_DESEMPREGO } from '../../config/events';
 import { CDB_PERCENTUAL_CDI, CRIPTO, IMOVEL_ALUGUEL, IR_INVESTIMENTO, OURO } from '../../config/investments';
 import { SEGUROS } from '../../config/insurance';
+import { CUSTO_VIDA_PAIS_FRACAO_RENDA } from '../../config/lifestyle';
 import { IDADE_INSS, META_INDEPENDENCIA, RETIRADA_SEGURA } from '../../config/retirement';
-import { ALUGUEL, CASAMENTO_FELICIDADE, FELICIDADE_MAX, FELICIDADE_MINIMA_ANO, IDADE_CARRO, IDADE_PAIS_PENALIDADE, NASCIMENTO_FELICIDADE, SAUDE_MAX, SEM_CARRO, SEM_LAZER, SEM_MORADIA } from '../../config/wellbeing';
+import { ALUGUEL, CASAMENTO_FELICIDADE, FELICIDADE_MAX, FELICIDADE_MIN, FELICIDADE_MINIMA_ANO, IDADE_CARRO, IDADE_INICIAL, IDADE_PAIS_PENALIDADE, NASCIMENTO_FELICIDADE, SAUDE_MAX, SEM_CARRO, SEM_LAZER, SEM_MORADIA } from '../../config/wellbeing';
 import { compound, formatBRL, formatPct } from '../../engine/money';
 import { Modal } from '../components/Modal';
 import '../tutorial.css';
@@ -17,13 +18,13 @@ const NOMES_SEGUROS = Object.values(SEGUROS).map((s) => s.nome.toLowerCase());
 
 const CARTOES: Cartao[] = [
   { titulo: 'Objetivo', frases: [
-    'Você começa aos 18 anos e vive o quanto aguentar, ano a ano.',
-    `A meta é a independência financeira: investir até ter ${META_INDEPENDENCIA} vezes as suas despesas anuais.`,
+    `Você começa aos ${IDADE_INICIAL} anos e vive o quanto aguentar, ano a ano.`,
+    `A meta é a independência financeira: investir até ter ${META_INDEPENDENCIA} vezes as despesas anuais que você terá aposentado.`,
     'Cada decisão de dinheiro mexe com a sua felicidade e com a sua saúde.',
   ] },
   { titulo: 'Felicidade', frases: [
-    `A felicidade vai de 0 a ${FELICIDADE_MAX}. Ao fechar o ano, ela precisa estar no mínimo de ${FELICIDADE_MINIMA_ANO}; anos seguidos abaixo disso encerram o jogo.`,
-    `Falta de carro (depois dos ${IDADE_CARRO} anos) custa ${SEM_CARRO} pontos, pagar aluguel custa ${ALUGUEL}, ficar sem moradia custa ${SEM_MORADIA} e ficar sem lazer custa ${SEM_LAZER}.`,
+    `A felicidade vai de ${FELICIDADE_MIN} a ${FELICIDADE_MAX}. Ao fechar o ano, ela precisa estar no mínimo de ${FELICIDADE_MINIMA_ANO}; anos seguidos abaixo disso encerram o jogo.`,
+    `Sem carro a partir dos ${IDADE_CARRO} anos, você perde ${Math.abs(SEM_CARRO)} pontos por ano; morando de aluguel, ${Math.abs(ALUGUEL)}; morando com os pais a partir dos ${IDADE_PAIS_PENALIDADE} anos, ${Math.abs(SEM_MORADIA)}; e sem lazer no ano, ${Math.abs(SEM_LAZER)}.`,
     'Lazer, assinaturas, casa própria e família ajudam a subir.',
   ] },
   { titulo: 'Saúde', frases: [
@@ -40,6 +41,7 @@ const CARTOES: Cartao[] = [
     `Há carreiras como ${NOMES_CARREIRA.professor}, ${NOMES_CARREIRA.medico} e ${NOMES_CARREIRA.programador}; cada uma pede um curso.`,
     `Cursos públicos dependem do vestibular, e um cursinho dá ${formatPct(CURSINHO_BONUS)} a mais de chance. Cursos particulares podem ser financiados pelo FIES, a ${formatPct(FIES_JUROS)} ao ano em ${FIES_ANOS} anos.`,
     `O bootcamp de programação custa ${formatBRL(BOOTCAMP_CUSTO)} à vista, e a residência médica dura ${RESIDENCIA_ANOS} anos.`,
+    'Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência. Estudar e trabalhar (meio período) é mais seguro.',
   ] },
   { titulo: 'Salário e educação', frases: [
     `O salário mínimo inicial é de ${formatBRL(SALARIO_MINIMO)} por mês, e quem tem carteira recebe ${MESES_RENDA_CLT} salários por ano, com o 13º.`,
@@ -99,7 +101,7 @@ const CARTOES: Cartao[] = [
   { titulo: 'Família', frases: [
     `Namoro, casamento e filhos dão felicidade: o casamento dá ${CASAMENTO_FELICIDADE} pontos e cada nascimento dá ${NASCIMENTO_FELICIDADE}.`,
     'Também aumentam as despesas, e filhos exigem lazer e moradia maior.',
-    `Morar com os pais é de graça até os ${IDADE_PAIS_PENALIDADE - 1} anos; depois disso vira perda de felicidade.`,
+    `Morar com os pais não tem aluguel: você contribui com ${formatPct(CUSTO_VIDA_PAIS_FRACAO_RENDA)} da renda. Até os ${IDADE_PAIS_PENALIDADE - 1} anos não tira felicidade; a partir dos ${IDADE_PAIS_PENALIDADE} anos, perde ${Math.abs(SEM_MORADIA)} pontos por ano.`,
   ] },
   { titulo: 'Imprevistos', frases: [
     'Doença, batida de carro, enchente, demissão e outros sustos custam dinheiro, saúde ou felicidade.',
@@ -107,7 +109,7 @@ const CARTOES: Cartao[] = [
     'A lista completa fica em Imprevistos possíveis, no menu.',
   ] },
   { titulo: 'Aposentadoria', frases: [
-    `Você alcança a independência quando os investimentos chegam a ${META_INDEPENDENCIA} vezes as despesas anuais, ou seja, uma retirada segura de ${formatPct(RETIRADA_SEGURA)} ao ano.`,
+    `Você alcança a independência quando os investimentos chegam a ${META_INDEPENDENCIA} vezes as despesas anuais que você terá aposentado, ou seja, uma retirada segura de ${formatPct(RETIRADA_SEGURA)} ao ano.`,
     `O INSS começa aos ${IDADE_INSS} anos, proporcional ao tempo de contribuição.`,
     'Quem se aposenta passa a viver dos investimentos.',
   ] },
@@ -116,6 +118,8 @@ const CARTOES: Cartao[] = [
 export function ComoJogar({ onClose }: { onClose(): void }) {
   const [i, setI] = useState(0);
   const cartao = CARTOES[i];
+  const primeiro = i === 0;
+  const ultimo = i === CARTOES.length - 1;
 
   return (
     <Modal title="Como jogar" onClose={onClose}>
@@ -127,8 +131,9 @@ export function ComoJogar({ onClose }: { onClose(): void }) {
         <p className="tutorial-indicador">{`${i + 1} de ${CARTOES.length}`}</p>
       </div>
       <div className="tutorial-nav">
-        <button type="button" className="btn" disabled={i === 0} onClick={() => setI(i - 1)}>Anterior</button>
-        <button type="button" className="btn" disabled={i === CARTOES.length - 1} onClick={() => setI(i + 1)}>Próximo</button>
+        {/* aria-disabled em vez de disabled: o botão focado na ponta não perde o foco. */}
+        <button type="button" className="btn" aria-disabled={primeiro} onClick={() => { if (!primeiro) setI(i - 1); }}>Anterior</button>
+        <button type="button" className="btn" aria-disabled={ultimo} onClick={() => { if (!ultimo) setI(i + 1); }}>Próximo</button>
       </div>
     </Modal>
   );

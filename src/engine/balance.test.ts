@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playYear } from './bot';
+import { playYear, type Estrategia } from './bot';
 import type { GameOverReason, GameState } from './types';
 import { startGame } from './year';
 
@@ -9,9 +9,9 @@ const IDADE_LIMITE = 130;
 
 interface Partida { seed: number; reason: GameOverReason | null; age: number; fiAge: number | null }
 
-function jogar(seed: number): Partida {
+function jogar(seed: number, e?: Estrategia): Partida {
   let s: GameState = startGame('Bot', 'x', seed);
-  while (!s.gameOver && s.age < IDADE_LIMITE) s = playYear(s);
+  while (!s.gameOver && s.age < IDADE_LIMITE) s = playYear(s, e);
   return { seed, reason: s.gameOver?.reason ?? null, age: s.gameOver?.age ?? s.age, fiAge: s.fiAge };
 }
 
@@ -58,5 +58,16 @@ describe('balanceamento por simulação', () => {
     expect(r.esgotamentoAntes41).toBeLessThan(0.15);
     expect(r.independencia).toBeGreaterThanOrEqual(0.1);
     expect(r.independencia).toBeLessThanOrEqual(0.6);
+  }, 120_000);
+});
+
+// Variante só para registro: o mesmo bot estudando em tempo integral (sem renda e sem cheque especial).
+// Não há meta aqui; a taxa fica visível no console para acompanhar o risco de falência do estudante.
+describe('balanceamento: estudo em tempo integral (registro, sem meta)', () => {
+  it(`${PARTIDAS} partidas em tempo integral registram a falência entre 18 e 25 anos`, () => {
+    const ps = Array.from({ length: PARTIDAS }, (_, i) => jogar(i + 1, { meioPeriodo: false }));
+    const r = resumo(ps);
+    console.info(`Tempo integral: falência entre 18 e 25 anos em ${Math.round(r.falencia18a25 * 100)}% das partidas.`);
+    console.table(r);
   }, 120_000);
 });

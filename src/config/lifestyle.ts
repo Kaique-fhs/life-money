@@ -3,12 +3,12 @@ import type { CarTier, LeisureId, SubscriptionId, Tier4 } from '../engine/types'
 
 // Todos os valores abaixo são valores iniciais de balanceamento (centavos quando dinheiro).
 export const ALUGUEL_MENSAL: Record<Tier4, Cents> = { economica: 100000, padrao: 250000, premium: 600000, luxo: 1500000 };
-export const CASA_PRECO: Record<Tier4, Cents> = { economica: 20000000, padrao: 45000000, premium: 120000000, luxo: 300000000 };
+export const CASA_PRECO: Record<Tier4, Cents> = { economica: 15000000, padrao: 45000000, premium: 120000000, luxo: 300000000 };
 export const NOME_CASA: Record<Tier4, string> = { economica: 'econômica', padrao: 'padrão', premium: 'premium', luxo: 'de luxo' };
 // Condomínio + IPTU sobre o valor da casa.
 export const CASA_CUSTO_ANUAL_FRACAO = 0.008;
 export const NOME_IMOVEL: Record<Tier4, string> = { economica: 'econômico', padrao: 'padrão', premium: 'premium', luxo: 'de luxo' };
-export const CUSTO_VIDA_SOZINHO_MENSAL: Cents = 120000;
+export const CUSTO_VIDA_SOZINHO_MENSAL: Cents = 170000;
 // Morando com os pais: contribuição sobre a renda líquida anual.
 export const CUSTO_VIDA_PAIS_FRACAO_RENDA = 0.1;
 // Aposentado que mora com os pais: custo de vida mensal fixo (valor inicial).
@@ -19,8 +19,8 @@ export const CARRO_PRECO: Record<CarTier, Cents> = { popular: 7500000, medio: 15
 export const CARRO_CUSTO_ANUAL_FRACAO = 0.1;
 export const CARRO_DEPRECIACAO = 0.1;
 export const LAZER: Record<LeisureId, { nome: string; custo: Cents; felicidade: number }> = {
-  restaurantes: { nome: 'Restaurantes e saídas', custo: 240000, felicidade: 2 },
-  viagem_nacional: { nome: 'Viagem nacional', custo: 600000, felicidade: 5 },
+  restaurantes: { nome: 'Restaurantes e saídas', custo: 240000, felicidade: 4 },
+  viagem_nacional: { nome: 'Viagem nacional', custo: 600000, felicidade: 8 },
   viagem_internacional: { nome: 'Viagem internacional', custo: 2500000, felicidade: 10 },
 };
 export const ASSINATURAS: Record<SubscriptionId, { nome: string; custoAnual: Cents; felicidade: number; saude: number }> = {

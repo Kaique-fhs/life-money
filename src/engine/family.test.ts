@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIVORCIO } from '../config/family';
-import { ALUGUEL_MENSAL, CUSTO_VIDA_SOZINHO_MENSAL } from '../config/lifestyle';
+import { ALUGUEL_MENSAL, CUSTO_VIDA_SOZINHO_MENSAL, LAZER } from '../config/lifestyle';
 import { cardLimit, creditLimit, incomeOfYear, playerWorkIncome } from './bank';
 import { acceptDate, childMonthlyCost, divorce, divorceChance, divorceSettlement, endRelationship, familyCostLines, familyEvents, familyIncomeLines, partnerAnnualNet, propose } from './family';
 import { applyAction } from './actions';
@@ -403,13 +403,14 @@ describe('família: felicidade dos filhos', () => {
   });
   it('lazer em família vale o dobro (o extra decrescente vem antes de multiplicar)', () => {
     const solo = { ...comRenda(0), leisureThisYear: ['viagem_nacional' as const], streaks: { 'leisure:viagem_nacional': 2 } };
-    expect(happinessLines(solo, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+    const viagem = LAZER.viagem_nacional.felicidade - 2;
+    expect(happinessLines(solo, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(viagem);
     const comFilho = { ...solo, family: { ...solo.family, children: [filho(5)] } };
-    expect(happinessLines(comFilho, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    expect(happinessLines(comFilho, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(2 * viagem);
     const casal = { ...solo, family: { ...solo.family, partner: parceiro() } };
-    expect(happinessLines(casal, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(6);
+    expect(happinessLines(casal, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(2 * viagem);
     const namoro = { ...solo, family: { ...solo.family, partner: parceiro({ stage: 'namoro' as const }) } };
-    expect(happinessLines(namoro, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(3);
+    expect(happinessLines(namoro, 0, renda).find((l) => l.label === 'Viagem nacional')?.delta).toBe(viagem);
   });
 });
 

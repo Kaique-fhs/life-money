@@ -12,8 +12,14 @@ import type { GameState } from './types';
 const FOLGA_MUDANCA = 1.2;
 // Fração da sobra positiva do ano investida em Tesouro Selic.
 const FRACAO_INVESTIDA = 0.2;
-// Compra o carro popular à vista quando o saldo passa deste múltiplo do preço.
-const MULTIPLO_CARRO = 2;
+// Reserva que o bot mantém na conta ao dar entrada na casa ou comprar o carro (valor de hoje).
+const RESERVA: Cents = 1500000;
+// Prazo do financiamento da casa econômica.
+const PRAZO_CASA = 30;
+
+// Estratégia de estudo: meio período (padrão da UI) ou tempo integral (variante do balanceamento).
+export interface Estrategia { meioPeriodo: boolean }
+const PADRAO: Estrategia = { meioPeriodo: true };
 
 // Ação que falha (saldo, regra) é ignorada: o bot segue com o estado anterior.
 function tryAction(s: GameState, a: Action): GameState {
@@ -33,7 +39,7 @@ function resolveCards(s: GameState): GameState {
   return st;
 }
 
-function career(s: GameState): GameState {
+function career(s: GameState, e: Estrategia): GameState {
   let st = s;
   const c = st.career;
   if (c.graduated.includes('licenciatura')) {
@@ -42,28 +48,46 @@ function career(s: GameState): GameState {
   }
   if (c.study || c.pendingStudy) return st;
   if (!c.pendingVestibular && st.cash >= price(CURSINHO_CUSTO, st)) {
-    st = tryAction(st, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: true });
+    st = tryAction(st, { type: 'TAKE_VESTIBULAR', course: 'licenciatura', cursinho: true, partTime: e.meioPeriodo });
   }
   if (st.career.job === 'none') st = tryAction(st, { type: 'TAKE_JOB', career: 'sem_formacao' });
   return st;
 }
 
+// Alterna o lazer: um extra que fica um ano de fora volta sem o retorno decrescente.
+function leisure(s: GameState): GameState {
+  const fezRestaurante = (s.streaks['leisure:restaurantes'] ?? 0) > 0;
+  if (fezRestaurante && s.career.job === 'full' && s.cash >= price(LAZER.viagem_nacional.custo + RESERVA, s)) {
+    return tryAction(s, { type: 'DO_LEISURE', id: 'viagem_nacional' });
+  }
+  if (s.cash >= price(LAZER.restaurantes.custo, s)) return tryAction(s, { type: 'DO_LEISURE', id: 'restaurantes' });
+  return s;
+}
+
+// Com emprego em tempo integral, financia a casa econômica com o saldo acima da reserva como entrada.
+function house(s: GameState): GameState {
+  if (s.housing.kind === 'propria' || s.career.job !== 'full') return s;
+  const entrada = s.cash - price(RESERVA, s);
+  if (entrada <= 0) return s;
+  return tryAction(s, { type: 'FINANCE_HOUSE', tier: 'economica', downPayment: entrada, years: PRAZO_CASA });
+}
+
 function lifestyle(s: GameState): GameState {
-  let st = s;
-  if (st.cash >= price(LAZER.restaurantes.custo, st)) st = tryAction(st, { type: 'DO_LEISURE', id: 'restaurantes' });
+  let st = house(leisure(s));
   if (st.housing.kind === 'pais' && sobra(st) >= FOLGA_MUDANCA * moveOutMonthlyCost(st, 'economica') * 12) {
     st = tryAction(st, { type: 'SET_HOUSING', housing: { kind: 'aluguel', tier: 'economica' } });
   }
-  // Sem renda de trabalho, com vestibular para tempo integral marcado ou com o ano no vermelho, corta academia
-  // e plano de saúde: os dois são cobrados na abertura do próximo ano, que pode não ter salário.
+  // Sem renda de trabalho, com vestibular marcado ou com o ano no vermelho, corta as assinaturas e o plano
+  // de saúde: são cobrados na abertura do próximo ano, que pode não ter salário.
   if (st.career.job === 'none' || st.career.pendingVestibular !== null || sobra(st) < 0) {
     if (st.subscriptions.academia) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'academia' });
+    if (st.subscriptions.streaming) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'streaming' });
     if (st.insurance.saude) st = tryAction(st, { type: 'TOGGLE_INSURANCE', id: 'saude' });
     return st;
   }
-  const academia = price(ASSINATURAS.academia.custoAnual, st);
-  if (!st.subscriptions.academia && sobra(st) >= academia && st.cash >= academia) {
-    st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id: 'academia' });
+  for (const id of ['academia', 'streaming'] as const) {
+    const custo = price(ASSINATURAS[id].custoAnual, st);
+    if (!st.subscriptions[id] && sobra(st) >= custo && st.cash >= custo) st = tryAction(st, { type: 'TOGGLE_SUBSCRIPTION', id });
   }
   if (!st.insurance.saude && sobra(st) >= insuranceAnnualCost(st, 'saude')) {
     st = tryAction(st, { type: 'TOGGLE_INSURANCE', id: 'saude' });
@@ -73,16 +97,16 @@ function lifestyle(s: GameState): GameState {
 
 function money(s: GameState): GameState {
   let st = s;
+  if (!st.car && st.housing.kind === 'propria' && st.cash >= price(CARRO_PRECO.popular + RESERVA, st)) st = tryAction(st, { type: 'BUY_CAR', tier: 'popular' });
   const investir = Math.min(Math.round(FRACAO_INVESTIDA * sobra(st)), st.cash);
-  if (investir > 0) st = tryAction(st, { type: 'BUY_ASSET', id: 'tesouro_selic', amount: investir });
-  if (!st.car && st.cash > MULTIPLO_CARRO * price(CARRO_PRECO.popular, st)) st = tryAction(st, { type: 'BUY_CAR', tier: 'popular' });
+  if (investir > 0 && st.housing.kind === 'propria') st = tryAction(st, { type: 'BUY_ASSET', id: 'tesouro_selic', amount: investir });
   if (st.bank.revolving + st.bank.cardInvoice > 0 && st.cash > 0) st = tryAction(st, { type: 'PAY_CARD' });
   return st;
 }
 
 // Joga as decisões do ano aberto e fecha o ano.
-export function playYear(s: GameState): GameState {
+export function playYear(s: GameState, e: Estrategia = PADRAO): GameState {
   if (s.gameOver) return s;
-  const st = money(lifestyle(career(resolveCards(s))));
+  const st = money(lifestyle(career(resolveCards(s), e)));
   return tryAction(st, { type: 'END_YEAR' });
 }
