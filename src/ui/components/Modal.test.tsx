@@ -76,4 +76,16 @@ describe('Modal', () => {
     await userEvent.tab({ shift: true });
     expect(fechar).toHaveFocus();
   });
+  it('com semFechar: o foco inicial vai ao primeiro focável e Esc ainda fecha', async () => {
+    const onClose = vi.fn();
+    render(
+      <Modal title="T" onClose={onClose} semFechar>
+        <button type="button">Primeiro</button>
+        <button type="button">Segundo</button>
+      </Modal>,
+    );
+    expect(screen.getByRole('button', { name: 'Primeiro' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

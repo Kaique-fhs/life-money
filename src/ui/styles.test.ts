@@ -139,3 +139,11 @@ describe('estilos: contraste AA e alvos de toque', () => {
     expect(css).toMatch(/clamp\(/);
   });
 });
+
+describe('classes do bloco Virada do ano', () => {
+  it('não existe regra .destaque solta: só .numero.destaque (outra tela usa essa classe)', () => {
+    const soltas = css.match(/(?<!\.numero)\.destaque(?![\w-])/g) ?? [];
+    expect(soltas).toEqual([]);
+    expect(css).toMatch(/\.numero\.destaque/);
+  });
+});

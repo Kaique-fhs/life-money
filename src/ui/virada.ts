@@ -21,7 +21,7 @@ export function destaques(r: YearReport): Destaque[] {
   const ganho = invest.filter((x) => x.delta > 0).sort((x, y) => y.delta - x.delta)[0];
   if (ganho) out.push({ texto: `${iconeAtivo(ganho.a.id)} ${ganho.a.nome} rendeu +${formatPct(ganho.a.retorno)} — deu certo!`, tom: 'bom' });
   const perda = invest.filter((x) => x.delta < 0).sort((x, y) => x.delta - y.delta)[0];
-  if (perda) out.push({ texto: `${perda.a.nome} caiu ${formatPct(Math.abs(perda.a.retorno))} — deu errado.`, tom: 'ruim' });
+  if (perda) out.push({ texto: `${iconeAtivo(perda.a.id)} ${perda.a.nome} caiu ${formatPct(Math.abs(perda.a.retorno))} — deu errado.`, tom: 'ruim' });
   for (const m of r.marcos ?? []) if (m.tom !== 'neutro') out.push({ texto: m.texto, tom: m.tom });
   if (r.inicio && r.fim) {
     const variacoes: [string, number][] = [
@@ -39,7 +39,7 @@ const MAX_LINHAS_ABERTURA = 5;
 
 export interface ProximoAno {
   economia: string; curso: string; parcelas: Cents; salarioMes: Cents; avisos: string[];
-  abertura: { total: Cents; linhas: LedgerLine[] }; contaAgora: Cents;
+  abertura: { total: Cents; linhas: LedgerLine[]; entradas: LedgerLine[] }; contaAgora: Cents;
 }
 
 // Resumo do ano que começa, calculado do estado já fechado.
@@ -60,6 +60,7 @@ export function proximoAno(s: GameState): ProximoAno {
     abertura: {
       total: s.currentYear.reduce((a, l) => a + l.amount, 0),
       linhas: s.currentYear.filter((l) => l.amount < 0).sort((a, b) => a.amount - b.amount).slice(0, MAX_LINHAS_ABERTURA),
+      entradas: s.currentYear.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, MAX_LINHAS_ABERTURA),
     },
     contaAgora: s.cash,
   };

@@ -26,7 +26,7 @@ it('destaques: maior ganho e maior perda em R$ vêm antes dos marcos', () => {
   };
   expect(destaques(r)).toEqual([
     { texto: '📈 Vitalis rendeu +10% — deu certo!', tom: 'bom' },
-    { texto: 'Bitnova caiu 20% — deu errado.', tom: 'ruim' },
+    { texto: '🪙 Bitnova caiu 20% — deu errado.', tom: 'ruim' },
     { texto: 'Você se casou!', tom: 'bom' },
   ]);
 });
@@ -37,7 +37,7 @@ it('destaques: ativo que virou pó aparece como perda; neutros ficam de fora', (
     investimentos: [ativo('lumacoin', 'Lumacoin', brl(50), 0, -1)],
     marcos: [marco('Nota do ENEM: 600.', 'neutro')],
   };
-  expect(destaques(r)).toEqual([{ texto: 'Lumacoin caiu 100% — deu errado.', tom: 'ruim' }]);
+  expect(destaques(r)).toEqual([{ texto: '🪙 Lumacoin caiu 100% — deu errado.', tom: 'ruim' }]);
 });
 
 it('destaques: felicidade e saúde só com variação de 5 ou mais', () => {
@@ -56,7 +56,7 @@ it('destaques: no máximo 4, na ordem de prioridade', () => {
   };
   const d = destaques(r);
   expect(d).toHaveLength(4);
-  expect(d.map((x) => x.texto)).toEqual(['📈 Nuvra rendeu +100% — deu certo!', 'CDB caiu 50% — deu errado.', 'A', 'B']);
+  expect(d.map((x) => x.texto)).toEqual(['📈 Nuvra rendeu +100% — deu certo!', '🏦 CDB caiu 50% — deu errado.', 'A', 'B']);
 });
 
 const jogo = (): GameState => startGame('Ana', '👩', 1);
@@ -101,5 +101,6 @@ it('proximoAno: abertura do ano novo soma currentYear, lista as maiores saídas 
   const p = proximoAno(s);
   expect(p.abertura.total).toBe(brl(36000) - brl(2100));
   expect(p.abertura.linhas.map((l) => l.label)).toEqual(['Custo 6', 'Custo 5', 'Custo 4', 'Custo 3', 'Custo 2']);
+  expect(p.abertura.entradas).toEqual([{ label: 'Salário líquido (CLT)', amount: brl(36000) }]);
   expect(p.contaAgora).toBe(brl(1546));
 });

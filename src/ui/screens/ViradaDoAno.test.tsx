@@ -111,7 +111,17 @@ it('próximo ano: já na abertura mostra o total, as saídas e a conta agora', a
   const b = screen.getByRole('button', { name: /Abertura do ano/ });
   expect(b).toHaveTextContent('+R$ 24.000,00');
   await userEvent.click(b);
+  expect(screen.getByText('Entrou')).toBeInTheDocument();
+  expect(screen.getByText('Saiu')).toBeInTheDocument();
+  expect(screen.getByText('Salário líquido (CLT)')).toBeInTheDocument();
   expect(screen.getByText('Aluguel anual')).toBeInTheDocument();
+});
+
+it('manchetes usam a classe manchete, sem colidir com numero destaque', () => {
+  render(<ViradaDoAno report={completo} state={estado} onClose={() => {}} />);
+  const dest = screen.getByRole('region', { name: 'Destaques do ano' });
+  expect(dest.querySelector('.manchete')).not.toBeNull();
+  expect(dest.querySelector('.destaque')).toBeNull();
 });
 
 it('não há botão Fechar duplicado; só Começar', () => {

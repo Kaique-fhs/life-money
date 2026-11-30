@@ -399,10 +399,10 @@ button.chip:hover { border-color: var(--amarelo); }
 }
 /* Virada do ano: destaques, tópicos recolhíveis e selos de resultado. */
 .destaques { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
-.destaque { background: var(--superficie); color: var(--texto); border: 2px solid var(--superficie-borda); border-left-width: 8px; border-radius: 14px; padding: 10px 12px; font-weight: 700; overflow-wrap: anywhere; }
-.destaque-bom { border-left-color: var(--verde); }
-.destaque-ruim { border-left-color: var(--vermelho); }
-.destaque-neutro { border-left-color: var(--amarelo); }
+.manchete { background: var(--superficie); color: var(--texto); border: 2px solid var(--superficie-borda); border-left-width: 8px; border-radius: 14px; padding: 10px 12px; font-weight: 700; overflow-wrap: anywhere; }
+.manchete-bom { border-left-color: var(--verde); }
+.manchete-ruim { border-left-color: var(--vermelho); }
+.manchete-neutro { border-left-color: var(--amarelo); }
 .virada-grupo { margin: 16px 0 8px; font-size: 1.1rem; }
 .topico { background: var(--superficie); border: 2px solid var(--superficie-borda); border-radius: 14px; margin: 8px 0; }
 .topico-cab { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; background: none; border: 0; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }

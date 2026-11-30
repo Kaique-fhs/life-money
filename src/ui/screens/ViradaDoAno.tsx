@@ -89,7 +89,7 @@ export function ViradaDoAno({ report, state, onClose }: { report: YearReport; st
       {manchetes.length > 0 && (
         <section aria-label="Destaques do ano">
           <ul className="destaques">
-            {manchetes.map((d, i) => <li key={i} className={`destaque destaque-${d.tom}`}>{d.texto}</li>)}
+            {manchetes.map((d, i) => <li key={i} className={`manchete manchete-${d.tom}`}>{d.texto}</li>)}
           </ul>
         </section>
       )}
@@ -131,7 +131,8 @@ export function ViradaDoAno({ report, state, onClose }: { report: YearReport; st
       </div>
       <h4 className="topico-sub">{`Já na abertura dos ${idade} anos`}</h4>
       <Topico icone="🧾" titulo="Abertura do ano" resumo={sinalBRL(prox.abertura.total)}>
-        <Linhas titulo="Maiores saídas" linhas={prox.abertura.linhas} />
+        <Linhas titulo="Entrou" linhas={prox.abertura.entradas} />
+        <Linhas titulo="Saiu" linhas={prox.abertura.linhas} />
       </Topico>
       <Numeros itens={[{ rotulo: 'Conta agora', valor: <Money value={prox.contaAgora} /> }]} />
       {prox.avisos.map((a) => <Alerta key={a}>{a}</Alerta>)}
