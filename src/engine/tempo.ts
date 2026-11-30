@@ -1,6 +1,7 @@
 import { ASSINATURAS, LAZER } from '../config/lifestyle';
 import { IDADE_MAIORIDADE } from '../config/wellbeing';
-import { NOME_CARREIRA, NOME_CURSO, TEMPO } from '../config/tempo';
+import { TEMPO } from '../config/tempo';
+import { careerName, courseName } from './careers';
 import type { GameState, SubscriptionId, LeisureId } from './types';
 
 export type FatiaTempo = 'trabalho' | 'estudo' | 'familia' | 'lazer';
@@ -12,11 +13,11 @@ export function timeBudget(s: GameState): { estoque: number; itens: ItemTempo[];
   const itens: ItemTempo[] = [];
   const { job, current, study, enem } = s.career;
   if (job !== 'none') {
-    const nome = current ? (NOME_CARREIRA[current] ?? current) : 'Trabalho';
+    const nome = current ? careerName(current) : 'Trabalho';
     itens.push({ fatia: 'trabalho', nome: `Emprego: ${nome}`, horas: job === 'full' ? TEMPO.empregoIntegral : TEMPO.empregoMeio });
   }
   if (study) {
-    itens.push({ fatia: 'estudo', nome: `Graduação: ${NOME_CURSO[study.courseId] ?? study.courseId}`, horas: study.partTime ? TEMPO.estudoMeio : TEMPO.estudoIntegral });
+    itens.push({ fatia: 'estudo', nome: `Graduação: ${courseName(study.courseId)}`, horas: study.partTime ? TEMPO.estudoMeio : TEMPO.estudoIntegral });
   }
   if (s.age < IDADE_MAIORIDADE) itens.push({ fatia: 'estudo', nome: 'Ensino médio', horas: TEMPO.ensinoMedio });
   if (enem.inscrito?.cursinho) itens.push({ fatia: 'estudo', nome: 'Cursinho', horas: TEMPO.cursinho });
