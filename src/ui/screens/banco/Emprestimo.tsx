@@ -36,8 +36,8 @@ export function Emprestimo() {
         <div>
           <CampoDinheiro rotulo="Valor (R$)" valor={valor} onChange={setValor} />
           <div className="atalhos">
-            <Botao variante="secundario" onClick={() => setValor(String(atual + 500))}>+500</Botao>
-            <Botao variante="secundario" onClick={() => setValor(String(atual + 1000))}>+1.000</Botao>
+            <Botao variante="secundario" onClick={() => setValor(String((brl(atual) + brl(500)) / 100))}>+500</Botao>
+            <Botao variante="secundario" onClick={() => setValor(String((brl(atual) + brl(1000)) / 100))}>+1.000</Botao>
             {state.cash < 0 && <Botao variante="secundario" onClick={() => setValor(String(-state.cash / 100))}>Cobrir a conta</Botao>}
             <Botao variante="secundario" onClick={() => setValor(String(disponivel / 100))}>Máximo</Botao>
           </div>

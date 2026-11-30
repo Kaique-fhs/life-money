@@ -1,6 +1,7 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 
 export function SeletorPrazo({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: number[]; valor: number; onChange: (anos: number) => void }) {
+  const rotuloId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function aoTeclar(e: KeyboardEvent, i: number) {
@@ -15,7 +16,9 @@ export function SeletorPrazo({ rotulo, opcoes, valor, onChange }: { rotulo: stri
   }
 
   return (
-    <div className="seletor" role="radiogroup" aria-label={rotulo}>
+    <div className="campo">
+    <span className="campo-rotulo" id={rotuloId}>{rotulo}</span>
+    <div className="seletor" role="radiogroup" aria-labelledby={rotuloId}>
       {opcoes.map((anos, i) => (
         <button
           key={anos}
@@ -30,6 +33,7 @@ export function SeletorPrazo({ rotulo, opcoes, valor, onChange }: { rotulo: stri
           {anos === 1 ? '1 ano' : `${anos} anos`}
         </button>
       ))}
+    </div>
     </div>
   );
 }

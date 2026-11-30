@@ -22,7 +22,9 @@ export function Simulacao({ linhas, limite }: { linhas: Linha[]; limite?: { usad
           <div className="simulacao-barra" role="progressbar" aria-label="Uso do limite" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
             <span style={{ width: `${pct}%` }} />
           </div>
-          <p className="simulacao-limite">Usando {pct}% do limite · {formatBRL(limite.disponivel)} disponível</p>
+          <p className="simulacao-limite">
+            {limite.disponivel > 0 ? `Usando ${pct}% do limite · ${formatBRL(limite.disponivel)} disponível` : 'Sem limite disponível'}
+          </p>
         </>
       )}
     </div>

@@ -66,6 +66,7 @@ describe('SeletorPrazo', () => {
   it('radiogroup com opção marcada e clique', async () => {
     const onChange = montar();
     expect(screen.getByRole('radiogroup', { name: 'Prazo do empréstimo (anos)' })).toBeInTheDocument();
+    expect(screen.getByText('Prazo do empréstimo (anos)')).toBeVisible();
     expect(screen.getByRole('radio', { name: '1 ano' })).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(screen.getByRole('radio', { name: '3 anos' }));
     expect(onChange).toHaveBeenCalledWith(3);
@@ -99,6 +100,12 @@ describe('Simulacao', () => {
   ])('barra com usado %i e disponível %i marca %s', (usado, disponivel, esperado) => {
     render(<Simulacao linhas={[{ rotulo: 'A', valor: 100 }]} limite={{ usado, disponivel }} />);
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', esperado);
+  });
+  it('sem limite disponível não diz 0%', () => {
+    render(<Simulacao linhas={[]} limite={{ usado: 0, disponivel: 0 }} />);
+    expect(screen.getByText('Sem limite disponível')).toBeInTheDocument();
+    expect(screen.queryByText(/Usando/)).toBeNull();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
   it('mostra o texto do limite', () => {
     render(<Simulacao linhas={[]} limite={{ usado: 150000, disponivel: 388014 }} />);

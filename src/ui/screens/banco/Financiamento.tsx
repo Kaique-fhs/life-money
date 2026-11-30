@@ -52,7 +52,7 @@ export function Financiamento() {
           <Simulacao
             linhas={[
               { rotulo: 'Valor da casa', valor },
-              { rotulo: 'Valor financiado', valor: financiado },
+              { rotulo: 'Valor financiado', valor: financiado > 0 ? financiado : null },
               { rotulo: 'Primeira parcela', valor: parcela, destaque: true },
               { rotulo: `Teto da parcela (${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda)`, valor: teto },
             ]}

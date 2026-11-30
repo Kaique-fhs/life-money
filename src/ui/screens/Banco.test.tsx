@@ -73,6 +73,32 @@ it('atalhos do empréstimo preenchem o valor', async () => {
   expect(screen.getByLabelText('Valor (R$)')).toHaveValue(maxLoan(estado, 1) / 100);
 });
 
+it('atalho +1.000 soma ao valor digitado', async () => {
+  renderWithGame(<Banco />, comRenda(brl(1000)));
+  await aba(/^Empréstimo$/);
+  await userEvent.click(screen.getByRole('button', { name: '+1.000' }));
+  expect(screen.getByLabelText('Valor (R$)')).toHaveValue(1000);
+  await userEvent.click(screen.getByRole('button', { name: '+1.000' }));
+  expect(screen.getByLabelText('Valor (R$)')).toHaveValue(2000);
+});
+
+it('atalho soma em centavos, sem erro de ponto flutuante', async () => {
+  renderWithGame(<Banco />, comRenda(brl(1000)));
+  await aba(/^Empréstimo$/);
+  await userEvent.type(screen.getByLabelText('Valor (R$)'), '0.1');
+  await userEvent.click(screen.getByRole('button', { name: '+500' }));
+  expect(screen.getByLabelText('Valor (R$)')).toHaveValue(500.1);
+});
+
+it('financiamento mostra traço em Valor financiado quando a entrada cobre a casa', async () => {
+  renderWithGame(<Banco />, comRenda(brl(1000)));
+  await aba(/^Financiamento$/);
+  const campo = screen.getByLabelText('Entrada (R$)');
+  await userEvent.clear(campo);
+  await userEvent.type(campo, '99999999');
+  expect(screen.getByText('Valor financiado').parentElement).toHaveTextContent('—');
+});
+
 it('cobrir a conta só aparece com saldo negativo', async () => {
   const estado = comRenda(brl(1000));
   const { unmount } = renderWithGame(<Banco />, { ...estado, cash: brl(100) });

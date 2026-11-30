@@ -82,12 +82,18 @@ describe('estilos: contraste AA e alvos de toque', () => {
     expect(css).toMatch(/\.btn\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
     expect(css).toMatch(/\.selo\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
     expect(css).toMatch(/\.faixa\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
-    expect(css).toMatch(/\.secao-icone\s*\{[^}]*var\(--texto-sobre-amarelo\)/);
     // toda regra com fundo amarelo traz a cor de texto própria
     const regras = [...css.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]);
     for (const r of regras.filter((x) => /background:\s*var\(--amarelo\)/.test(x))) {
       expect(r).toMatch(/color:\s*var\(--texto-sobre-amarelo\)/);
     }
+  });
+  it('ícone da seção fica visível: fundo de superfície com borda amarela', () => {
+    expect(css).toMatch(/\.secao-icone\s*\{[^}]*background:\s*var\(--superficie\)[^}]*border:\s*2px solid var\(--amarelo\)/);
+  });
+  it('chip e label de curso com alvo de 44px', () => {
+    expect(css).toMatch(/\.chip\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.curso label\s*\{[^}]*min-height:\s*44px/);
   });
   it('radio do seletor com 44px', () => {
     expect(css).toMatch(/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/);
