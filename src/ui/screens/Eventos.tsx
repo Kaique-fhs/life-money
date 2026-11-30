@@ -11,14 +11,16 @@ export function Eventos({ onCatalogo }: { onCatalogo(): void }) {
   return (
     <>
       <Card title="Acontecimentos do ano">
-        {pendentes.length === 0 && <p>Nada para ver agora.</p>}
-        <ul className="lista">{pendentes.map((c) => <Cartao key={c.id} card={c} />)}</ul>
-        <p>Seguros ficam na aba Vida.</p>
-        <button type="button" className="btn" onClick={onCatalogo}>Ver imprevistos possíveis</button>
+        {pendentes.length === 0 && <p className="vazio">Nada para ver agora. 🎉</p>}
+        <ul className="cartoes">{pendentes.map((c) => <Cartao key={c.id} card={c} />)}</ul>
+        <div className="rodape-card">
+          <span className="nota">Seguros ficam na aba Vida.</span>
+          <button type="button" className="btn btn-sec" onClick={onCatalogo}>Ver imprevistos possíveis</button>
+        </div>
       </Card>
       {resolvidos.length > 0 && (
         <Card title="Já resolvidos">
-          <ul className="lista">{resolvidos.map((c) => <Cartao key={c.id} card={c} />)}</ul>
+          <ul className="cartoes">{resolvidos.map((c) => <Cartao key={c.id} card={c} />)}</ul>
         </Card>
       )}
     </>

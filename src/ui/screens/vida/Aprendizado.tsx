@@ -2,6 +2,7 @@ import { QUALIFICACOES } from '../../../config/careers';
 import { formatBRL } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { QualificationId } from '../../../engine/types';
+import { Opcao } from '../../components/Opcao';
 import { useGame } from '../../GameContext';
 import { Secao } from './Secao';
 import { useFormaPagamento } from './pagamento';
@@ -16,19 +17,18 @@ export function Aprendizado() {
   if (!state) return null;
   return (
     <Secao
-      titulo="Aprendizado"
+      titulo="Crescer com cursos extras"
       resumo="Qualificações aumentam o salário da sua carreira, só trabalhando em tempo integral."
       regra="Cada qualificação sorteia um aumento dentro da faixa e soma ao salário. O curso online vale na hora; pós-graduação e MBA valem depois de alguns anos."
     >
-      <ul className="lista">
+      <ul className="opcoes">
         {IDS.map((id) => {
           const q = QUALIFICACOES[id];
           const prazo = q.anos === 0 ? 'na hora' : `em ${q.anos} ${q.anos === 1 ? 'ano' : 'anos'}`;
           return (
-            <li key={id}>
-              <span>{`${NOME[id]} · ${formatBRL(price(q.custo, state))} · +${pct(q.bonus[0])}% a ${pct(q.bonus[1])}% no salário · ${prazo}`}</span>
+            <Opcao key={id} titulo={NOME[id]} fatos={[formatBRL(price(q.custo, state)), `+${pct(q.bonus[0])}% a ${pct(q.bonus[1])}% no salário`, `vale ${prazo}`]}>
               <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_QUALIFICATION', id, pay: forma })}>{`Fazer ${NOME[id]}`}</button>
-            </li>
+            </Opcao>
           );
         })}
       </ul>

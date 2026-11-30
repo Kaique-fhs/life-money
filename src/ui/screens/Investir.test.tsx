@@ -6,22 +6,27 @@ import App from '../App';
 import { renderWithGame } from '../testUtils';
 import { Investir } from './Investir';
 
+const aba = (nome: RegExp) => userEvent.click(screen.getByRole('tab', { name: nome }));
 const grupo = (nome: string) => screen.getByRole('group', { name: nome });
 
 it('investe no CDB e a posição aparece na carteira', async () => {
   renderWithGame(<Investir />, comRenda(brl(10000)));
+  await aba(/^Investir$/);
   const cdb = grupo('Ativo CDB Banco Aurora (FGC)');
   await userEvent.type(within(cdb).getByLabelText('Valor (R$)'), '1000');
   await userEvent.click(within(cdb).getByRole('button', { name: 'Investir em CDB Banco Aurora (FGC)' }));
+  await aba(/^Sua carteira$/);
   const posicao = grupo('Posição CDB Banco Aurora (FGC)');
   expect(posicao).toHaveTextContent('R$ 1.000,00');
   expect(screen.getByText('Total investido: R$ 1.000,00.')).toBeInTheDocument();
 });
 
-it('mostra o rendimento do último ano do ativo', () => {
+it('mostra o rendimento do último ano do ativo', async () => {
   const base = comRenda(brl(1000));
   const s = { ...base, market: { ...base.market, lastReturn: { nuvra: 0.25 } } };
   renderWithGame(<Investir />, s);
+  await aba(/^Investir$/);
+  await aba(/^Ações$/);
   expect(grupo('Ativo Nuvra Tecnologia')).toHaveTextContent('Último ano: 25%');
   expect(grupo('Ativo Vitalis Saúde')).toHaveTextContent('Último ano: —');
 });
@@ -45,12 +50,14 @@ it('dar em garantia mostra o selo e troca o botão', async () => {
   expect(within(posicao).queryByRole('button', { name: 'Dar em garantia' })).not.toBeInTheDocument();
 });
 
-it('botão Aposentar só aparece com independência', () => {
+it('botão Aposentar só aparece com independência', async () => {
   const base = comRenda(brl(1000));
   const { unmount } = renderWithGame(<Investir />, base);
+  await aba(/^Independência$/);
   expect(screen.queryByRole('button', { name: 'Aposentar' })).not.toBeInTheDocument();
   unmount();
   renderWithGame(<Investir />, { ...base, fiAge: 40 });
+  await aba(/^Independência$/);
   expect(screen.getByRole('button', { name: 'Aposentar' })).toBeInTheDocument();
 });
 
@@ -65,6 +72,7 @@ it('aba Investir abre pela barra', async () => {
 
 it('limpa o valor depois de investir com sucesso', async () => {
   renderWithGame(<Investir />, comRenda(brl(10000)));
+  await aba(/^Investir$/);
   const cdb = grupo('Ativo CDB Banco Aurora (FGC)');
   const campo = within(cdb).getByLabelText('Valor (R$)') as HTMLInputElement;
   await userEvent.type(campo, '1000');

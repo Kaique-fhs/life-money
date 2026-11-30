@@ -23,8 +23,8 @@ export function CartaoCurso({ course }: { course: CourseId }) {
   const partTime = meioPeriodo && c.anosMeioPeriodo !== null;
   const anos = partTime && c.anosMeioPeriodo !== null ? c.anosMeioPeriodo : c.anos;
   return (
-    <div>
-      <p>
+    <div className="curso">
+      <p className="curso-titulo">
         {bootcamp
           ? `${courseName(course)} · ${anos} ano · ${formatBRL(price(BOOTCAMP_CUSTO, state))} à vista`
           : `${courseName(course)} · ${anos} anos · particular ${formatBRL(price(c.mensalidade, state))}/mês · vestibular ${Math.round(vestibularChance(course, cursinho) * 100)}% de chance`}
@@ -33,7 +33,7 @@ export function CartaoCurso({ course }: { course: CourseId }) {
         <p>{`Mensalidade anual: ${formatBRL(mensalidadeAnual)} (sem FIES, sai da conta todo ano do curso).`}</p>
       )}
       {!bootcamp && !fies && mensalidadeAnual > renda && (
-        <p role="status" className="neg">
+        <p role="status" className="alerta">
           {`Atenção: a mensalidade anual de ${formatBRL(mensalidadeAnual)} é maior que a sua renda líquida anual (${formatBRL(renda)}). A conta pode ficar negativa e levar à falência.`}
         </p>
       )}
@@ -50,7 +50,7 @@ export function CartaoCurso({ course }: { course: CourseId }) {
         </label>
       )}
       {!partTime && (
-        <p role="status" className="neg">
+        <p role="status" className="alerta">
           Em tempo integral você fica sem renda e sem limite no cheque especial: qualquer imprevisto pode levar à falência.
         </p>
       )}
@@ -60,7 +60,7 @@ export function CartaoCurso({ course }: { course: CourseId }) {
           {' Usar FIES'}
         </label>
       )}
-      <div>
+      <div className="acoes">
         {!bootcamp && (
           <button
             type="button"

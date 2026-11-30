@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { brl } from '../../engine/money';
 import type { GameState } from '../../engine/types';
@@ -19,7 +19,7 @@ it('diário mostra só os 30 mais recentes, do mais novo para o mais antigo', ()
     log: Array.from({ length: 35 }, (_, i) => ({ age: 18 + i, text: `fato ${i}` })),
   };
   renderWithGame(<Resumo />, s);
-  const itens = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+  const itens = within(screen.getByRole('list', { name: 'Diário' })).getAllByRole('listitem').map((li) => li.textContent ?? '');
   expect(itens).toHaveLength(30);
   expect(itens[0]).toContain('fato 34');
   expect(itens[0]).toContain('52 anos');
@@ -61,7 +61,7 @@ it('prévia avisa só de juros quando a conta negativa cabe no limite mesmo com 
   expect(screen.getByText(AVISO_NEGATIVA)).toBeInTheDocument();
   expect(screen.queryByText(/Risco de falência/)).toBeNull();
   expect(screen.queryByText(/Venda forçada/)).toBeNull();
-  expect(screen.getByText(/Limite do cheque especial/)).toHaveTextContent('R$ 2.500,00');
+  expect(screen.getByText(/Limite do cheque especial/).closest('div')).toHaveTextContent('R$ 2.500,00');
   expect(screen.getByText(/Saldo depois dos juros/)).toBeInTheDocument();
 });
 

@@ -3,6 +3,7 @@ import { ATIVOS, IR_INVESTIMENTO, type AssetClass } from '../../../config/invest
 import { brl, formatBRL, formatPct } from '../../../engine/money';
 import { ASSET_IDS, type AssetId } from '../../../engine/types';
 import { Grafico } from '../../components/Grafico';
+import { SubAbas } from '../../components/Submenu';
 import { useGame } from '../../GameContext';
 import { Secao } from '../vida/Secao';
 
@@ -44,21 +45,18 @@ function Ativo({ id }: { id: AssetId }) {
 }
 
 export function ListaAtivos() {
+  const [classe, setClasse] = useState<AssetClass>('renda_fixa');
+  const c = CLASSES.find((x) => x.classe === classe) ?? CLASSES[0];
+  const ids = ASSET_IDS.filter((id) => ATIVOS[id].classe === c.classe);
   return (
-    <>
-      {CLASSES.map((c) => {
-        const ids = ASSET_IDS.filter((id) => ATIVOS[id].classe === c.classe);
-        return (
-          <Secao
-            key={c.classe}
-            titulo={c.titulo}
-            resumo={`${ids.length} ${ids.length === 1 ? 'opção' : 'opções'} para investir.`}
-            regra={`Ao vender com lucro, o IR é de ${formatPct(IR_INVESTIMENTO)} sobre o lucro.${c.isento ? ' Dividendos e rendimentos de FIIs são isentos.' : ''}`}
-          >
-            <ul className="lista lista-bloco">{ids.map((id) => <Ativo key={id} id={id} />)}</ul>
-          </Secao>
-        );
-      })}
-    </>
+    <SubAbas rotulo="Tipo de investimento" itens={CLASSES.map((x) => ({ id: x.classe, titulo: x.titulo }))} ativo={classe} onChange={setClasse}>
+      <Secao
+        titulo={c.titulo}
+        resumo={`${ids.length} ${ids.length === 1 ? 'opção' : 'opções'} para investir.`}
+        regra={`Ao vender com lucro, o IR é de ${formatPct(IR_INVESTIMENTO)} sobre o lucro.${c.isento ? ' Dividendos e rendimentos de FIIs são isentos.' : ''}`}
+      >
+        <ul className="lista lista-bloco">{ids.map((id) => <Ativo key={id} id={id} />)}</ul>
+      </Secao>
+    </SubAbas>
   );
 }

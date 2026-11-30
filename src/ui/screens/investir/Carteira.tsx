@@ -36,7 +36,7 @@ function Posicao({ id, h }: { id: AssetId; h: Holding }) {
   );
 }
 
-export function Carteira() {
+export function Carteira({ onInvestir }: { onInvestir?: () => void }) {
   const { state } = useGame();
   if (!state) return null;
   const posicoes = ASSET_IDS.flatMap((id) => { const h = state.investments[id]; return h ? [{ id, h }] : []; });
@@ -47,7 +47,12 @@ export function Carteira() {
       regra="Lucro ou prejuízo é o valor de hoje menos o que você pôs. Ativo em garantia só pode ser vendido com a conta negativa (o dinheiro abate o saldo). Com a conta positiva, libere a garantia antes de vender; com a conta negativa, não dá para liberar."
     >
       {posicoes.length === 0
-        ? <p>Você ainda não tem investimentos.</p>
+        ? (
+          <>
+            <p>Você ainda não tem investimentos.</p>
+            {onInvestir && <button type="button" className="btn" onClick={onInvestir}>Ver onde investir</button>}
+          </>
+        )
         : <ul className="lista lista-bloco">{posicoes.map((p) => <Posicao key={p.id} id={p.id} h={p.h} />)}</ul>}
     </Secao>
   );

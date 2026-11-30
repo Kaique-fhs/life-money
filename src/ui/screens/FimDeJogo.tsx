@@ -7,6 +7,8 @@ import type { GameOverReason } from '../../engine/types';
 import { addEntry, entryFromGame } from '../../storage/rankings';
 import { Card } from '../components/Card';
 import { Grafico } from '../components/Grafico';
+import { LinhaDoTempo } from '../components/LinhaDoTempo';
+import { Numeros } from '../components/Numeros';
 import { useGame } from '../GameContext';
 import { ExtratoAno } from './ExtratoAno';
 
@@ -40,36 +42,49 @@ export function FimDeJogo({ onShowRankings }: { onShowRankings?: () => void }) {
   if (!state || !over) return null;
   const pico = Math.max(state.peakNetWorth, netWorth(state));
 
+  const icone = over.reason === 'morte' ? '🕊️' : over.reason === 'falencia' ? '💸' : '😵';
   return (
-    <Card title="Fim de jogo">
-      <p>{MOTIVO[over.reason]} aos {over.age} anos.</p>
-      <ul className="lista">
-        <li><span>Anos vividos</span><span className="num">{over.age - START_AGE}</span></li>
-        <li><span>Patrimônio máximo</span><span className="num">{formatBRL(pico)}</span></li>
-        <li><span>Carreira</span><span>{careerName(state.career.current ?? 'sem_formacao')}</span></li>
-        <li><span>Família</span><span>{state.family.partner?.stage === 'casado' ? `Casado com ${state.family.partner.name}` : 'Solteiro(a)'}</span></li>
-        <li><span>Filhos</span><span className="num">{`${state.family.children.length} filho(s)`}</span></li>
-        <li><span>Independência financeira</span><span className="num">{state.fiAge === null ? 'Não atingida' : `${state.fiAge} anos`}</span></li>
-      </ul>
-      {over.reason === 'morte' && state.insurance.vida && (
-        <p>{`Legado deixado à família: ${formatBRL(price(SEGURO_VIDA_COBERTURA, state))}`}</p>
-      )}
-      <h3>Patrimônio ao longo da vida</h3>
-      <Grafico pontos={state.netWorthHistory.map((p) => p.value)} rotulo="Patrimônio ao longo da vida" />
-      <h3>Principais acontecimentos</h3>
-      <ul className="lista diario">
-        {state.log.slice(-ACONTECIMENTOS).reverse().map((e, i) => (
-          <li key={i}><span><strong>{e.age} anos</strong> — {e.text}</span></li>
-        ))}
-      </ul>
-      {state.lastReport && (
-        <>
-          <button type="button" className="btn" onClick={() => setExtrato(true)}>Ver extrato do último ano</button>{' '}
-        </>
-      )}
-      <button type="button" className="btn" onClick={() => onShowRankings?.()}>Ver rankings</button>{' '}
-      <button type="button" className="btn" onClick={abandon}>Novo jogo</button>
+    <>
+      <section className="card fim-topo">
+        <span className="fim-icone" aria-hidden="true">{icone}</span>
+        <div>
+          <h2>Fim de jogo</h2>
+          <p className="fim-motivo">{MOTIVO[over.reason]} aos {over.age} anos.</p>
+        </div>
+      </section>
+      <div className="colunas">
+        <div>
+          <Card title="Sua vida em números">
+            <Numeros
+              itens={[
+                { rotulo: 'Anos vividos', valor: <span className="num">{over.age - START_AGE}</span> },
+                { rotulo: 'Patrimônio máximo', valor: <span className="num">{formatBRL(pico)}</span> },
+                { rotulo: 'Independência financeira', valor: <span className="num">{state.fiAge === null ? 'Não atingida' : `${state.fiAge} anos`}</span> },
+                { rotulo: 'Carreira', valor: careerName(state.career.current ?? 'sem_formacao') },
+                { rotulo: 'Família', valor: state.family.partner?.stage === 'casado' ? `Casado com ${state.family.partner.name}` : 'Solteiro(a)' },
+                { rotulo: 'Filhos', valor: <span className="num">{`${state.family.children.length} filho(s)`}</span> },
+              ]}
+            />
+            {over.reason === 'morte' && state.insurance.vida && (
+              <p className="faixa-clara">{`Legado deixado à família: ${formatBRL(price(SEGURO_VIDA_COBERTURA, state))}`}</p>
+            )}
+          </Card>
+          <Card title="Patrimônio ao longo da vida">
+            <Grafico pontos={state.netWorthHistory.map((p) => p.value)} rotulo="Patrimônio ao longo da vida" />
+          </Card>
+          <div className="acoes-fim">
+            <button type="button" className="btn" onClick={abandon}>Novo jogo</button>
+            <button type="button" className="btn btn-sec" onClick={() => onShowRankings?.()}>Ver rankings</button>
+            {state.lastReport && (
+              <button type="button" className="btn btn-sec" onClick={() => setExtrato(true)}>Ver extrato do último ano</button>
+            )}
+          </div>
+        </div>
+        <Card title="Principais acontecimentos">
+          <LinhaDoTempo itens={state.log.slice(-ACONTECIMENTOS).reverse()} rotulo="Principais acontecimentos" />
+        </Card>
+      </div>
       {extrato && state.lastReport && <ExtratoAno report={state.lastReport} onClose={() => setExtrato(false)} />}
-    </Card>
+    </>
   );
 }

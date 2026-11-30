@@ -3,6 +3,7 @@ import { CASA_PRECO, NOME_IMOVEL } from '../../../config/lifestyle';
 import { formatBRL, formatPct } from '../../../engine/money';
 import { price } from '../../../engine/state';
 import type { Tier4 } from '../../../engine/types';
+import { Opcao } from '../../components/Opcao';
 import { useGame } from '../../GameContext';
 import { Secao } from '../vida/Secao';
 
@@ -17,12 +18,11 @@ export function Imoveis() {
       resumo={`${state.rentals.length} ${state.rentals.length === 1 ? 'imóvel alugado' : 'imóveis alugados'}.`}
       regra={`O aluguel bruto é uma porcentagem do valor do imóvel por ano, com IR de ${formatPct(IR_ALUGUEL)} sobre o aluguel. Ao vender, há corretagem de ${formatPct(CORRETAGEM_IMOVEL)} e IR sobre o lucro.`}
     >
-      <ul className="lista lista-bloco">
+      <ul className="opcoes">
         {TIERS.map((t) => (
-          <li key={t} className="posicao">
-            <span>{`Imóvel ${NOME_IMOVEL[t]}: ${formatBRL(price(CASA_PRECO[t], state))} · aluguel bruto de ${formatPct(IMOVEL_ALUGUEL[t])} ao ano`}</span>
+          <Opcao key={t} titulo={`Imóvel ${NOME_IMOVEL[t]}`} fatos={[formatBRL(price(CASA_PRECO[t], state)), `aluguel ${formatPct(IMOVEL_ALUGUEL[t])} ao ano`]}>
             <button type="button" className="btn" onClick={() => dispatch({ type: 'BUY_RENTAL', tier: t })}>{`Comprar imóvel ${NOME_IMOVEL[t]}`}</button>
-          </li>
+          </Opcao>
         ))}
       </ul>
       <h3>Seus imóveis</h3>

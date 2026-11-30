@@ -15,6 +15,8 @@ import { ImprevistosPossiveis } from './ImprevistosPossiveis';
 import { Resumo } from './Resumo';
 import { Vida } from './Vida';
 
+const abrir = (assunto: RegExp) => userEvent.click(screen.getByRole('button', { name: assunto }));
+
 const comCartoes = (cards: EventCard[], base: GameState = comRenda(brl(100000))): GameState =>
   ({ ...base, events: { ...base.events, cards } });
 
@@ -39,6 +41,7 @@ it('aceita oportunidade e o cartão some da lista de pendentes', async () => {
 
 it('liga o plano de saúde e o preço aparece', async () => {
   renderWithGame(<Vida />, comRenda(brl(100000)));
+  await abrir(/^Seguros/);
   const s = comRenda(brl(100000));
   const item = screen.getByRole('button', { name: /Plano de saúde/ });
   expect(item).toHaveAttribute('aria-pressed', 'false');
@@ -91,6 +94,7 @@ it('cartões de oportunidade mostram custo e ganho lidos da config', () => {
 it('seguro mostra o estado em texto, sem cobrar ao ligar', async () => {
   const s = comRenda(brl(100000));
   renderWithGame(<Vida />, s);
+  await abrir(/^Seguros/);
   expect(screen.getByRole('button', { name: 'Plano de saúde: Não contratado' })).toHaveAttribute('aria-pressed', 'false');
   await userEvent.click(screen.getByRole('button', { name: /Plano de saúde/ }));
   expect(screen.getByRole('button', { name: 'Plano de saúde: Contratado' })).toHaveAttribute('aria-pressed', 'true');
@@ -98,14 +102,16 @@ it('seguro mostra o estado em texto, sem cobrar ao ligar', async () => {
 
 it('regra dos seguros traz os números da config', async () => {
   renderWithGame(<Vida />, comRenda(brl(100000)));
+  await abrir(/^Seguros/);
   await userEvent.click(screen.getByRole('button', { name: 'Regra: Seguros' }));
   expect(screen.getByText(/Vale a partir do próximo ano/)).toHaveTextContent(/paga 50%.*pago só 10%|você paga só 10%/);
 });
 
-it('moradia mostra o aluguel reajustado', () => {
+it('moradia mostra o aluguel reajustado', async () => {
   const s = comRenda(brl(100000));
   const alugando = { ...s, housing: { kind: 'aluguel', tier: 'padrao' }, events: { ...s.events, rentFactor: 1.5 } } as GameState;
   renderWithGame(<Vida />, alugando);
+  await abrir(/^Moradia/);
   expect(screen.getByText(/Seu aluguel: .*\/mês \(reajustado\)/)).toBeInTheDocument();
 });
 

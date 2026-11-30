@@ -6,14 +6,14 @@ export function EstadoCarreira() {
   if (!state) return null;
   const { study, pendingStudy, pendingVestibular, current, job } = state.career;
   return (
-    <div>
-      {state.retired && <p><strong>Aposentado</strong></p>}
-      <p>{study ? `${study.yearsDone}/${study.yearsTotal} anos de ${courseName(study.courseId)}` : 'Sem curso em andamento'}</p>
-      {pendingStudy && <p>{`Matrícula em ${courseName(pendingStudy.courseId)} começa no próximo ano.`}</p>}
+    <div className="fatos estado">
+      {state.retired && <span className="fato"><strong>Aposentado</strong></span>}
+      <span className="fato">{job !== 'none' && current ? `💼 Trabalhando como ${careerName(current)}${job === 'part' ? ' (meio período)' : ''}` : '💼 Sem emprego'}</span>
+      <span className="fato">{study ? `🎓 ${study.yearsDone}/${study.yearsTotal} anos de ${courseName(study.courseId)}` : '🎓 Sem curso em andamento'}</span>
+      {pendingStudy && <span className="fato">{`Matrícula em ${courseName(pendingStudy.courseId)} começa no próximo ano.`}</span>}
       {pendingVestibular && (
-        <p>{`Vestibular de ${courseName(pendingVestibular.courseId)} neste ano${pendingVestibular.cursinho ? ' (com cursinho)' : ''}.`}</p>
+        <span className="fato">{`Vestibular de ${courseName(pendingVestibular.courseId)} neste ano${pendingVestibular.cursinho ? ' (com cursinho)' : ''}.`}</span>
       )}
-      <p>{job !== 'none' && current ? `Trabalhando como ${careerName(current)}${job === 'part' ? ' (meio período)' : ''}` : 'Sem emprego'}</p>
     </div>
   );
 }

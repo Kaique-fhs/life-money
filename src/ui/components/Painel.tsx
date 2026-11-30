@@ -54,6 +54,7 @@ export function Painel({ onMenu }: { onMenu?: () => void }) {
 
   return (
     <header className="painel">
+      <div className="painel-dentro">
       <div className="painel-topo">
         <div className="painel-ano">{`Ano ${s.year} · ${s.age} anos`}</div>
         <button type="button" className="menu-btn" aria-label="Menu" onClick={() => onMenu?.()}>☰</button>
@@ -77,16 +78,16 @@ export function Painel({ onMenu }: { onMenu?: () => void }) {
         </button>
       </div>
       <div className="painel-linha">
-        <button type="button" className="link" onClick={() => setAberto('renda')}>
+        <button type="button" className="chip" onClick={() => setAberto('renda')}>
           {`Renda ${formatBRL(r.monthlyNet)}/mês`}
         </button>
-        {' · '}
-        <button type="button" className="link" onClick={() => setAberto('despesas')}>
+        <button type="button" className="chip" onClick={() => setAberto('despesas')}>
           {`Despesas ${formatBRL(r.monthlyExpenses)}/mês`}
         </button>
+        <span className="chip chip-sobra">
+          <span>Sobra do ano:</span> <Money value={r.surplusYear} />
+        </span>
       </div>
-      <div className="painel-linha">
-        <span>Sobra do ano:</span> <Money value={r.surplusYear} />
       </div>
 
       {aberto && (
