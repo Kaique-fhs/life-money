@@ -41,3 +41,8 @@ A tela de profissões misturava emprego e estudo e não deixava claro como entra
 ## Referencias
 - docs/superpowers/specs/2026-11-30-enem-e-estudo-design.md
 - Convencao de nome: `ADR-NNN` — tres digitos, minusculas e tracos, sem prefixo; a serie `ADR-LOCAL-*` foi aposentada (ADR-009). Ver `docs/ams/adr/README_ADR.md`.
+
+---
+
+## Adendo - 30/11/2026
+A renda de trabalho do ano é lançada na abertura do ano, então trocar o emprego na aprovação do SiSU não tirava salário nenhum. Por decisão do usuário, ao entrar na graduação pelo SiSU o jogador devolve parte do salário daquele ano: 50% se o curso é em tempo integral e 25% se passa de emprego integral para meio período (`SISU_DEVOLUCAO_INTEGRAL` e `SISU_DEVOLUCAO_MEIO`). Começar aos 17 e entrar aos 18 dá um ano a mais de carreira, e a independência financeira do bot de referência subiu de 59% para 67%. Reduzir o ganho do cursinho não mudou isso. Por decisão do usuário, o teto dessa meta no teste de balanceamento passou de 60% para 70%.
