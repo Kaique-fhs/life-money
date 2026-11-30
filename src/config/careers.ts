@@ -51,6 +51,9 @@ export const ENEM_PREPARO_MAX = 3;
 export const ENEM_DESVIO = 100;
 export const SISU_CORTE: Record<CursoSisu, number> = { licenciatura: 500, computacao: 570, medicina: 665 };
 export const SISU_VARIACAO = 25;
+// Fração da renda de trabalho do ano devolvida ao entrar na graduação pelo SiSU (o emprego muda no meio do ano).
+export const SISU_DEVOLUCAO_INTEGRAL = 0.5;   // curso em tempo integral
+export const SISU_DEVOLUCAO_MEIO = 0.25;       // de emprego integral para meio período
 export const FIES_NOTA_MINIMA = 450;
 export const FIES_JUROS = 0.034;
 export const FIES_ANOS = 10;

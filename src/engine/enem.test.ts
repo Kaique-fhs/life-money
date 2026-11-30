@@ -146,6 +146,55 @@ describe('APPLY_SISU', () => {
   });
 });
 
+describe('SiSU: salário devolvido ao entrar na faculdade', () => {
+  const LABEL = 'Salário devolvido (entrou na faculdade)';
+  const comRenda = (job: 'none' | 'part' | 'full', nota = 1000): GameState => {
+    const s = comEnem(base(), { ultimaNota: nota, melhorNota: nota });
+    return {
+      ...s,
+      career: { ...s.career, job },
+      currentYear: [...s.currentYear, { label: 'Salário líquido (Sem formação)', amount: brl(10000) }],
+    };
+  };
+  const sisu = (primeira: 'licenciatura' | 'computacao' | 'medicina', partTime = false): Action =>
+    ({ type: 'APPLY_SISU', primeira, segunda: null, partTime });
+  const linha = (s: GameState) => s.currentYear.find((l) => l.label === LABEL);
+
+  it('tempo integral (Medicina) devolve 50% da renda do ano', () => {
+    const s = comRenda('full');
+    const n = ok(s, sisu('medicina'));
+    expect(n.cash).toBe(s.cash - brl(5000));
+    expect(linha(n)?.amount).toBe(-brl(5000));
+    expect(n.log[n.log.length - 1].text).toMatch(/Você deixa o emprego no meio do ano e devolve R\$\s?5\.000,00 do salário\.$/);
+  });
+  it('meio período vindo de integral devolve 25%', () => {
+    const s = comRenda('full');
+    const n = ok(s, sisu('licenciatura', true));
+    expect(n.career.job).toBe('part');
+    expect(n.cash).toBe(s.cash - brl(2500));
+    expect(linha(n)?.amount).toBe(-brl(2500));
+  });
+  it('já em meio período e continua em meio período: não devolve', () => {
+    const s = comRenda('part');
+    const n = ok(s, sisu('licenciatura', true));
+    expect(n.cash).toBe(s.cash);
+    expect(linha(n)).toBeUndefined();
+  });
+  it('sem emprego: não devolve', () => {
+    const s = comRenda('none');
+    const n = ok(s, sisu('licenciatura'));
+    expect(n.cash).toBe(s.cash);
+    expect(linha(n)).toBeUndefined();
+  });
+  it('reprovado: não devolve', () => {
+    const s = comRenda('full', 0);
+    const n = ok(s, sisu('licenciatura'));
+    expect(n.career.study).toBeNull();
+    expect(n.cash).toBe(s.cash);
+    expect(linha(n)).toBeUndefined();
+  });
+});
+
 describe('FIES e nota', () => {
   const fies: Action = { type: 'ENROLL_PRIVATE', course: 'licenciatura', fies: true, partTime: false };
   it('exige 450', () => {

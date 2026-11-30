@@ -1,8 +1,10 @@
 import {
-  CURSINHO_CUSTO, CURSOS, ENEM_DESVIO, ENEM_GANHO_PREPARO, ENEM_MEDIA, ENEM_PREPARO_MAX, SISU_CORTE, SISU_VARIACAO,
+  CURSINHO_CUSTO, CURSOS, ENEM_DESVIO, ENEM_GANHO_PREPARO, ENEM_MEDIA, ENEM_PREPARO_MAX, SISU_CORTE,
+  SISU_DEVOLUCAO_INTEGRAL, SISU_DEVOLUCAO_MEIO, SISU_VARIACAO,
 } from '../config/careers';
-import { pay, type Result } from './bank';
+import { pay, playerWorkIncome, type Result } from './bank';
 import { courseName } from './careers';
+import { formatBRL } from './money';
 import { rngFrom, type Rng } from './rng';
 import { price } from './state';
 import type { CursoSisu, GameState, PayMethod } from './types';
@@ -67,11 +69,18 @@ export function applySisu(s: GameState, primeira: CursoSisu, segunda: CursoSisu 
     courseId: curso, mode: 'publica' as const, fies: false, partTime: meio, yearsDone: 0, yearsTotal: meio ? config.anosMeioPeriodo! : config.anos,
   };
   const job = s.career.job === 'none' ? 'none' as const : meio ? 'part' as const : 'none' as const;
+  // O salário do ano já foi recebido inteiro: ao deixar o emprego no meio do ano, devolve parte dele.
+  const fracao = s.career.job === 'none' ? 0 : job === 'none' ? SISU_DEVOLUCAO_INTEGRAL : s.career.job === 'full' ? SISU_DEVOLUCAO_MEIO : 0;
+  const devolvido = Math.round(playerWorkIncome(s) * fracao);
+  const texto = `SiSU: aprovado em ${courseName(curso)} (nota ${nota}, corte ${Math.round(cortes[i])}).`
+    + (devolvido > 0 ? ` Você deixa o emprego no meio do ano e devolve ${formatBRL(devolvido)} do salário.` : '');
   return {
     ok: true,
     state: {
       ...s, rngState: rng.state(), career: { ...s.career, enem, study, job },
-      log: [...s.log, { age: s.age, text: `SiSU: aprovado em ${courseName(curso)} (nota ${nota}, corte ${Math.round(cortes[i])}).` }],
+      cash: s.cash - devolvido,
+      currentYear: devolvido > 0 ? [...s.currentYear, { label: 'Salário devolvido (entrou na faculdade)', amount: -devolvido }] : s.currentYear,
+      log: [...s.log, { age: s.age, text: texto }],
     },
   };
 }
