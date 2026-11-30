@@ -108,6 +108,9 @@ it('main importa só o subset latin das duas fontes', () => {
   - "inputs de cartão usam esquema claro" vira "usam esquema escuro": `/\.card (input|select)[^{]*\{[^}]*color-scheme:\s*dark/`.
   - Teste novo "campos têm 48px e borda de superfície": `/\.card input[^{]*\{[^}]*min-height:\s*48px/` e `/var\(--superficie-borda\)/`.
   - Teste novo "botão principal afunda ao apertar": `/\.btn:active\s*\{[^}]*translateY\(/` e `/\.btn\s*\{[^}]*box-shadow:[^;]*var\(--amarelo-sombra\)/`.
+  - Teste novo "texto sobre amarelo": toda regra com `background: var(--amarelo)` usa `color: var(--texto-sobre-amarelo)` (ex.: `/\.abas \[role='tab'\]\[aria-selected='true'\]\s*\{[^}]*var\(--texto-sobre-amarelo\)/`, idem `.btn`, `.selo`, `.faixa`).
+  - Teste novo "radio do seletor com 44px": `/\.seletor \[role='radio'\]\s*\{[^}]*min-height:\s*44px/`.
+  - O teste de campos acima deve casar a borda NA MESMA regra: `/\.card input[^{]*\{[^}]*border:[^;}]*var\(--superficie-borda\)/`.
   - Teste novo "sem superfície branca": `expect(css).not.toMatch(/background:\s*#fff(fff)?\b/i)`.
   - Teste novo "sem cor de texto fixa escura": `expect(css).not.toMatch(/#1E2430/i)`.
   - Teste novo "fontes": `/body\s*\{[^}]*font-family:\s*'Nunito'/` e `/\.btn\s*\{[^}]*'Baloo 2'/`.
@@ -127,7 +130,7 @@ it('main importa só o subset latin das duas fontes', () => {
   - `body` em Nunito e `h1`–`h3`, `.btn`, abas e `.painel .money` em Baloo 2;
   - as classes novas listadas em Produces;
   - `.form-colunas`: uma coluna; a partir de `@container (min-width: 640px)`, duas colunas `minmax(0,1fr) minmax(0,1fr)` com gap de 16px.
-  Apague os tokens `-sobre-claro`/`-sobre-escuro` e troque cada uso.
+  Toda regra com fundo `--amarelo` (abas ativas, `.btn`, `.selo`, `.faixa`, `.secao-icone`) usa `--texto-sobre-amarelo` como cor de texto. `.idade` vira fundo `--superficie` com texto `--amarelo`. Apague os tokens `-sobre-claro`/`-sobre-escuro` e troque cada uso.
 - [ ] **Step 4: Rodar tudo**: `npx vitest run`. Esperado: os 523 testes anteriores mais os novos, todos PASS. Se algum teste de tela quebrar por causa de classe CSS, o problema está no CSS e não no teste.
 - [ ] **Step 5: Commit** com `src/ui/styles.css`, `src/ui/styles.test.ts` e os arquivos tocados na varredura: `feat(ui): base visual de jogo escura (direção B)`.
 
@@ -143,10 +146,10 @@ it('main importa só o subset latin das duas fontes', () => {
 **Interfaces:**
 - Consumes: classes CSS da Task 2; `formatBRL` de `src/engine/money`; `useGame` (só o `AvisoConta`).
 - Produces:
-  - `CampoDinheiro({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (v: string) => void })` renderiza `<label className="campo">{rotulo}<span className="campo-moldura"><span className="campo-prefixo" aria-hidden="true">R$</span><input type="number" min={0} step="any" inputMode="decimal" .../></span></label>`. O nome acessível é exatamente `rotulo`.
+  - `CampoDinheiro({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (v: string) => void })` renderiza `<div className="campo"><label htmlFor={id}>{rotulo}</label><span className="campo-moldura"><span className="campo-prefixo" aria-hidden="true">R$</span><input id={id} type="number" min={0} step="any" inputMode="decimal" .../></span></div>` com `id` de `useId()`. O prefixo fica FORA do `<label>`, para o nome acessível ser exatamente `rotulo` (Testing Library soma texto de filhos mesmo com aria-hidden).
   - `SeletorPrazo({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: number[]; valor: number; onChange: (anos: number) => void })` renderiza um `role="radiogroup"` com `aria-label={rotulo}` e um `role="radio"` por opção, com nome `"1 ano"` ou `"N anos"`, `aria-checked` e roving tabindex (só o escolhido tem `tabIndex=0`). As setas ←/↑ e →/↓ trocam a opção, dando a volta nas pontas, e movem o foco.
-  - `Simulacao({ linhas, limite }: { linhas: { rotulo: string; valor: number | null; destaque?: boolean }[]; limite?: { usado: number; disponivel: number } })`: valores em centavos; `null` mostra "—". Com `limite`, mostra a barra (`role="progressbar"`, `aria-valuenow` = porcentagem inteira de `usado/disponivel` limitada a 0–100, e 0 quando `disponivel <= 0`) e o texto `Usando N% do limite · R$ X disponível`.
-  - `AvisoConta()`: com `state.cash < 0`, renderiza `<p className="alerta">Conta no vermelho: {formatBRL(state.cash)}</p>`. Caso contrário, `null`.
+  - `Simulacao({ linhas, limite }: { linhas: { rotulo: string; valor: number | null; destaque?: boolean }[]; limite?: { usado: number; disponivel: number } })`: valores em centavos; `null` mostra "—". Com `limite`, mostra a barra (`role="progressbar"`, `aria-valuenow` = `Math.round(100 * usado / disponivel)` limitado a 0–100, e 0 quando `disponivel <= 0` ou `usado` não for número finito ≥ 0) e o texto `Usando N% do limite · R$ X disponível`.
+  - `AvisoConta()`: com `state.cash < 0`, renderiza `<p className="alerta" role="status">Conta no vermelho: {formatBRL(state.cash)}</p>`. Caso contrário, `null`.
   - `Secao` ganha `icone?: string`. Com ícone, o título vai dentro de `<div className="secao-topo"><span className="secao-icone" aria-hidden="true">{icone}</span><h2>…</h2></div>`. Sem ícone, o markup fica igual ao de hoje. Para isso o `Card` precisa aceitar ser renderizado sem `title` e com o cabeçalho passado como filho; a `Secao` monta esse cabeçalho.
 
 - [ ] **Step 1: Escrever os testes que falham** em `Pecas.test.tsx`:
@@ -209,12 +212,13 @@ Mudanças:
 - **Conta** (`🏦`): sem mudança de conteúdo além do ícone.
 - **Cartão** (`💳`): `AvisoConta` no topo.
 - **Dívidas** (`📉`): `AvisoConta` no topo.
-- **Comparar juros** (`⚖️`): a lista vira `Numeros`, com o rótulo "Comparação de juros" no `aria-label` do `dl`. Antes de trocar a lista, ajuste o teste "comparação lista rotativo como o mais caro" para ler o primeiro item do `dl` em vez de `getByRole('list', ...)`.
+- **Comparar juros** (`⚖️`): só o ícone; a lista continua lista (já não é texto corrido).
+- O teste "mostra limite e juros anuais do cheque especial" (`Banco.test.tsx:13`) usa `heading.closest('section, div, article')`; com o ícone o heading fica dentro de `.secao-topo` (div). Troque para `closest('section')`.
 
 - [ ] **Step 1: Escrever e ajustar os testes**:
   - novo "financiamento usa seletor de prazo": a aba Financiamento tem um `radiogroup` "Prazo do financiamento (anos)" com radios "5 anos" a "30 anos" (os que `PRAZOS` gerar) e mostra "Primeira parcela";
   - novo "aviso de conta aparece em Cartão e Dívidas com saldo negativo";
-  - teste de Comparar juros adaptado.
+  - teste do cheque especial com `closest('section')`.
 - [ ] **Step 2: Rodar e ver falhar**: `npx vitest run src/ui/screens/Banco.test.tsx`. Esperado: FAIL nos novos.
 - [ ] **Step 3: Implementar** as mudanças acima.
 - [ ] **Step 4: Rodar tudo**: `npx vitest run` e `npm run build`. Esperado: PASS, e o build sem erros de tipo.
@@ -231,4 +235,4 @@ Mudanças:
 - [ ] **Step 2: Capturar em 360×800 e 1280×800**, com a skill `gstack` ou o navegador: as 6 abas do Banco (Empréstimo com valor digitado e com conta negativa), mais Resumo, Vida (uma seção com checkbox e uma com select), Investir, Eventos e Fim de jogo, se alcançável.
 - [ ] **Step 3: Conferir em cada captura**: nada estoura em 360px; campos e rótulos alinhados; nenhum texto escuro sobre escuro nem branco sobre branco; fontes Baloo 2 e Nunito carregadas; botão principal afunda ao clicar.
 - [ ] **Step 4: Corrigir o que aparecer** e rodar `npx vitest run` e `npm run build`. Esperado: PASS.
-- [ ] **Step 5: Commit** das correções: `fix(ui): ajustes da verificação visual`. Salve as capturas finais fora do repositório e cite o caminho no relatório.
+- [ ] **Step 5: Commit** das correções, se houver diff: `fix(ui): ajustes da verificação visual`. Salve as capturas finais fora do repositório e cite o caminho no relatório.
