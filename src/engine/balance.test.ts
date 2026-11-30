@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { playYear } from './bot';
+import type { GameOverReason, GameState } from './types';
+import { startGame } from './year';
+
+const PARTIDAS = 100;
+// Trava de segurança: a morte natural encerra bem antes disso.
+const IDADE_LIMITE = 130;
+
+interface Partida { seed: number; reason: GameOverReason | null; age: number; fiAge: number | null }
+
+function jogar(seed: number): Partida {
+  let s: GameState = startGame('Bot', 'x', seed);
+  while (!s.gameOver && s.age < IDADE_LIMITE) s = playYear(s);
+  return { seed, reason: s.gameOver?.reason ?? null, age: s.gameOver?.age ?? s.age, fiAge: s.fiAge };
+}
+
+const mediana = (xs: number[]): number => {
+  const o = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+};
+
+function resumo(ps: Partida[]) {
+  const frac = (f: (p: Partida) => boolean): number => ps.filter(f).length / ps.length;
+  return {
+    medianaIdadeFinal: mediana(ps.map((p) => p.age)),
+    falencia18a25: frac((p) => p.reason === 'falencia' && p.age <= 25),
+    esgotamentoAntes41: frac((p) => p.reason === 'esgotamento' && p.age < 41),
+    independencia: frac((p) => p.fiAge !== null),
+    morte: frac((p) => p.reason === 'morte'),
+    falencia: frac((p) => p.reason === 'falencia'),
+    esgotamento: frac((p) => p.reason === 'esgotamento'),
+    medianaIdadeFi: mediana(ps.filter((p) => p.fiAge !== null).map((p) => p.fiAge!)),
+  };
+}
+
+describe('bot (jogador razoável)', () => {
+  it('é determinístico: a mesma semente dá a mesma partida', () => {
+    expect(jogar(7)).toEqual(jogar(7));
+  });
+  it('joga um ano por chamada e não mexe em jogo encerrado', () => {
+    const s = startGame('Bot', 'x', 3);
+    const next = playYear(s);
+    expect(next.age).toBe(19);
+    const over = { ...next, gameOver: { reason: 'morte' as const, age: 19 } };
+    expect(playYear(over)).toBe(over);
+  });
+});
+
+describe('balanceamento por simulação', () => {
+  it(`${PARTIDAS} partidas até o fim batem as metas`, () => {
+    const ps = Array.from({ length: PARTIDAS }, (_, i) => jogar(i + 1));
+    const r = resumo(ps);
+    console.table(r);
+    expect(r.medianaIdadeFinal).toBeGreaterThan(60);
+    expect(r.falencia18a25).toBeLessThan(0.05);
+    expect(r.esgotamentoAntes41).toBeLessThan(0.15);
+    expect(r.independencia).toBeGreaterThanOrEqual(0.1);
+    expect(r.independencia).toBeLessThanOrEqual(0.6);
+  }, 120_000);
+});
