@@ -44,7 +44,18 @@ export interface FamilyState {
   tryingChild: boolean; alimony: boolean; marriedThisYear: boolean; bornThisYear: number; divorcedThisYear: boolean;
 }
 export interface ScoreLine { label: string; delta: number }
-export interface YearReport { age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[] }
+// Foto de um momento do jogo para o antes/depois da virada do ano.
+export interface Retrato { cash: Cents; netWorth: Cents; happiness: number; health: number }
+// Resultado de um ativo no fechamento: valor antes e depois do retorno do ano (depois 0 = virou pó).
+export interface ResultadoAtivo { id: AssetId; nome: string; antes: Cents; depois: Cents; retorno: number }
+export type TomMarco = 'bom' | 'ruim' | 'neutro';
+export type GrupoMarco = 'carreira' | 'familia' | 'vida';
+export interface Marco { icone: string; texto: string; tom: TomMarco; grupo: GrupoMarco }
+// Campos opcionais: relatórios de saves antigos não os têm (a tela cai no modo simples).
+export interface YearReport {
+  age: number; money: LedgerLine[]; happiness: ScoreLine[]; health: ScoreLine[]; events: string[];
+  inicio?: Retrato; fim?: Retrato; investimentos?: ResultadoAtivo[]; marcos?: Marco[];
+}
 export type OpportunityId = 'hackathon' | 'colecionador' | 'freela' | 'viagem_promocao';
 export interface EventCard { id: string; kind: 'imprevisto' | 'oportunidade' | 'aviso'; title: string; text: string; opportunity?: OpportunityId; resolved: boolean }
 export interface Collectible { id: string; price: Cents; yearsLeft: number }
