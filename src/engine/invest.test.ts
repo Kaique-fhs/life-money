@@ -114,7 +114,7 @@ describe('imóveis para alugar', () => {
     expect(r.state.rentals[0].cost).toBe(r.state.rentals[0].value);
     expect(r.state.bank.nextDebtId).toBe(n + 1);
     expect(r.state.cash).toBe(s.cash - r.state.rentals[0].value);
-    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: imóvel para alugar economica', amount: -r.state.rentals[0].value });
+    expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: imóvel para alugar econômica', amount: -r.state.rentals[0].value });
   });
   it('buyRental sem saldo é recusado', () => {
     expect(buyRental(comRenda(0, 0), 'luxo').ok).toBe(false);
@@ -126,7 +126,7 @@ describe('imóveis para alugar', () => {
     expect(r.state.cash).toBe(brl(467000));
     expect(r.state.rentals).toEqual([]);
     expect(r.state.currentYear).toEqual(expect.arrayContaining([
-      { label: 'Venda: imóvel padrao', amount: brl(500000) },
+      { label: 'Venda: imóvel padrão', amount: brl(500000) },
       { label: 'Corretagem', amount: -brl(30000) },
       { label: 'IR sobre lucro: imóvel', amount: -brl(3000) },
     ]));

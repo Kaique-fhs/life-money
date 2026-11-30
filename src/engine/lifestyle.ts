@@ -1,6 +1,6 @@
 import {
   ALUGUEL_MENSAL, ASSINATURAS, CARRO_CUSTO_ANUAL_FRACAO, CARRO_DEPRECIACAO, CARRO_PRECO, CASA_CUSTO_ANUAL_FRACAO,
-  CASA_PRECO, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
+  CASA_PRECO, NOME_CASA, CUSTO_VIDA_PAIS_FRACAO_RENDA, CUSTO_VIDA_SOZINHO_MENSAL, LAZER, TRANSPORTE_PUBLICO_MENSAL,
 } from '../config/lifestyle';
 import { CORRETAGEM_IMOVEL } from '../config/investments';
 import { courseName, tuitionThisYear } from './careers';
@@ -13,7 +13,6 @@ import type { CarTier, GameState, LeisureId, LedgerLine, PayMethod, Subscription
 export { insufficientFunds, type Result } from './bank';
 
 const NOME_CARRO: Record<CarTier, string> = { popular: 'popular', medio: 'médio', luxo: 'de luxo' };
-const NOME_CASA: Record<Tier4, string> = { economica: 'econômica', padrao: 'padrão', premium: 'premium', luxo: 'de luxo' };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const post = (s: GameState, lines: LedgerLine[], patch: Partial<GameState>): Result => ({

@@ -2,7 +2,7 @@ import {
   ATIVOS, CDB_PERCENTUAL_CDI, CORRETAGEM_IMOVEL, CRIPTO, FII_PRECO, IMOVEL_ALUGUEL, IMOVEL_CRISE, IMOVEL_EUFORIA,
   IMOVEL_VALORIZACAO, IPCA_MAIS_JURO, IPCA_MAIS_MARCACAO, IR_ALUGUEL, MERCADO_ACOES, OURO,
 } from '../config/investments';
-import { CASA_PRECO } from '../config/lifestyle';
+import { CASA_PRECO, NOME_CASA } from '../config/lifestyle';
 import { pay, type Result } from './bank';
 import type { Cents } from './money';
 import { rngFrom, type Rng } from './rng';
@@ -128,7 +128,7 @@ export function marketClose(
 export function buyRental(s: GameState, tier: Tier4): Result {
   const cost = price(CASA_PRECO[tier], s);
   const id = `r${s.bank.nextDebtId}`;
-  return pay(s, `Compra: imóvel para alugar ${tier}`, cost, 'conta', {
+  return pay(s, `Compra: imóvel para alugar ${NOME_CASA[tier]}`, cost, 'conta', {
     rentals: [...s.rentals, { id, tier, value: cost, cost }],
     bank: { ...s.bank, nextDebtId: s.bank.nextDebtId + 1 },
   });
@@ -138,7 +138,7 @@ export function sellRental(s: GameState, id: string): Result {
   const r = s.rentals.find((x) => x.id === id);
   if (!r) return fail('Imóvel não encontrado.');
   const { fee, ir } = saleBreakdown(r.value, r.cost, r.value, CORRETAGEM_IMOVEL);
-  const lines: LedgerLine[] = [{ label: `Venda: imóvel ${r.tier}`, amount: r.value }, { label: 'Corretagem', amount: -fee }];
+  const lines: LedgerLine[] = [{ label: `Venda: imóvel ${NOME_CASA[r.tier]}`, amount: r.value }, { label: 'Corretagem', amount: -fee }];
   if (ir > 0) lines.push({ label: 'IR sobre lucro: imóvel', amount: -ir });
   return {
     ok: true,
