@@ -4,6 +4,7 @@ import { fiTarget, safeWithdrawal } from '../../../engine/retirement';
 import { investedWealth } from '../../../engine/state';
 import { Numeros } from '../../components/Numeros';
 import { useGame } from '../../GameContext';
+import { Botao } from '../../components/Botao';
 import { Secao } from '../vida/Secao';
 
 export function Independencia() {
@@ -15,6 +16,7 @@ export function Independencia() {
   return (
     <Secao
       titulo="Independência financeira"
+      icone="🎯"
       resumo="Quando o investido cobrir a meta, você pode parar de trabalhar."
       regra={`Você é independente quando o investido cobre a meta (${META_INDEPENDENCIA}× as despesas anuais que você terá aposentado). A retirada segura é de ${formatPct(RETIRADA_SEGURA)} ao ano sobre o investido.`}
     >
@@ -30,7 +32,7 @@ export function Independencia() {
       {state.fiAge !== null && !state.retired && (
         <>
           <p>{`Com a independência, você pode parar de trabalhar e viver da retirada de ${formatPct(RETIRADA_SEGURA)} ao ano.`}</p>
-          <button type="button" className="btn" onClick={() => dispatch({ type: 'RETIRE' })}>Aposentar</button>
+          <Botao onClick={() => dispatch({ type: 'RETIRE' })}>Aposentar</Botao>
         </>
       )}
       {state.retired && <p>Você está aposentado.</p>}
