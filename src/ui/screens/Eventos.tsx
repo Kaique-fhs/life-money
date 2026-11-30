@@ -1,3 +1,4 @@
+import { Botao } from '../components/Botao';
 import { Card } from '../components/Card';
 import { useGame } from '../GameContext';
 import { Cartao } from './eventos/Cartoes';
@@ -15,7 +16,7 @@ export function Eventos({ onCatalogo }: { onCatalogo(): void }) {
         <ul className="cartoes">{pendentes.map((c) => <Cartao key={c.id} card={c} />)}</ul>
         <div className="rodape-card">
           <span className="nota">Seguros ficam na aba Vida.</span>
-          <button type="button" className="btn btn-sec" onClick={onCatalogo}>Ver imprevistos possíveis</button>
+          <Botao variante="secundario" onClick={onCatalogo}>Ver imprevistos possíveis</Botao>
         </div>
       </Card>
       {resolvidos.length > 0 && (

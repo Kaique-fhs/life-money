@@ -1,4 +1,5 @@
 import type { EventCard } from '../../../engine/types';
+import { Botao } from '../../components/Botao';
 import { useGame } from '../../GameContext';
 import { resumoOportunidade } from './resumoOportunidade';
 
@@ -19,11 +20,11 @@ export function Cartao({ card }: { card: EventCard }) {
       {pendente && (card.kind === 'oportunidade'
         ? (
           <div className="acoes">
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'ACCEPT_OPPORTUNITY', id: card.id })}>Aceitar (+)</button>
-            <button type="button" className="btn btn-sec" onClick={() => dispatch({ type: 'DECLINE_OPPORTUNITY', id: card.id })}>Recusar (✕)</button>
+            <Botao onClick={() => dispatch({ type: 'ACCEPT_OPPORTUNITY', id: card.id })}>Aceitar (+)</Botao>
+            <Botao variante="secundario" onClick={() => dispatch({ type: 'DECLINE_OPPORTUNITY', id: card.id })}>Recusar (✕)</Botao>
           </div>
         )
-        : <button type="button" className="btn" onClick={() => dispatch({ type: 'DISMISS_CARD', id: card.id })}>Entendi</button>)}
+        : <Botao onClick={() => dispatch({ type: 'DISMISS_CARD', id: card.id })}>Entendi</Botao>)}
     </li>
   );
 }
