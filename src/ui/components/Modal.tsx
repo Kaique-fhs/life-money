@@ -2,7 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 const FOCAVEIS = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+export function Modal({ title, onClose, children, semFechar = false, larga = false }: {
+  title: string; onClose(): void; children: ReactNode; semFechar?: boolean; larga?: boolean;
+}) {
   const fechar = useRef<HTMLButtonElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   // onClose fica numa ref: o efeito roda só ao montar, então um rerender não refoca o botão Fechar.
@@ -13,7 +15,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose(): 
 
   useEffect(() => {
     const quemAbriu = document.activeElement as HTMLElement | null;
-    fechar.current?.focus();
+    (fechar.current ?? caixa.current?.querySelector<HTMLElement>(FOCAVEIS))?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onCloseRef.current();
@@ -45,10 +47,10 @@ export function Modal({ title, onClose, children }: { title: string; onClose(): 
 
   return (
     <div className="modal-fundo">
-      <div ref={caixa} className="modal card" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={caixa} className={`modal card${larga ? ' modal-largo' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {children}
-        <button ref={fechar} type="button" className="btn" onClick={onClose}>Fechar</button>
+        {!semFechar && <button ref={fechar} type="button" className="btn" onClick={onClose}>Fechar</button>}
       </div>
     </div>
   );

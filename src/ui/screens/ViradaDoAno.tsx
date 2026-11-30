@@ -6,7 +6,7 @@ import { Modal } from '../components/Modal';
 import { Money } from '../components/Money';
 import { Numeros } from '../components/Numeros';
 import { Topico } from '../components/Topico';
-import { destaques, proximoAno } from '../virada';
+import { destaques, iconeAtivo, proximoAno } from '../virada';
 
 const MENOS = '−';
 const sinalBRL = (c: Cents): string => `${c < 0 ? MENOS : '+'}${formatBRL(Math.abs(c))}`;
@@ -57,7 +57,7 @@ function Investimentos({ lista }: { lista: NonNullable<YearReport['investimentos
           {lista.map((a) => (
             <li key={a.id}>
               <span className="ativo-nome">
-                <strong>{a.nome}</strong>
+                <strong><span aria-hidden="true">{iconeAtivo(a.id)}</span> {a.nome}</strong>
                 <span className="rotulo">{`${formatBRL(a.antes)} → ${formatBRL(a.depois)}`}</span>
               </span>
               <span className={`selo ${a.retorno < 0 ? 'selo-ruim' : 'selo-bom'}`}>
@@ -78,14 +78,14 @@ export function ViradaDoAno({ report, state, onClose }: { report: YearReport; st
   const familia = marcosDe('familia');
   const entrou = report.money.filter((l) => l.amount > 0);
   const saiu = report.money.filter((l) => l.amount < 0);
-  const deltaConta = report.inicio && report.fim ? report.fim.cash - report.inicio.cash : report.money.reduce((a, l) => a + l.amount, 0);
+  const saldoAno = report.money.reduce((a, l) => a + l.amount, 0);
   const dFelic = report.inicio && report.fim ? report.fim.happiness - report.inicio.happiness : soma(report.happiness);
   const dSaude = report.inicio && report.fim ? report.fim.health - report.inicio.health : soma(report.health);
   const prox = proximoAno(state);
   const idade = report.age + 1;
 
   return (
-    <Modal title={`🎉 Você fez ${idade} anos`} onClose={onClose}>
+    <Modal title={`🎉 Você fez ${idade} anos`} onClose={onClose} semFechar larga>
       {manchetes.length > 0 && (
         <section aria-label="Destaques do ano">
           <ul className="destaques">
@@ -96,7 +96,8 @@ export function ViradaDoAno({ report, state, onClose }: { report: YearReport; st
 
       <h3 className="virada-grupo">{`📜 O que você fez nos ${report.age} anos`}</h3>
       {report.investimentos && <Investimentos lista={report.investimentos} />}
-      <Topico icone="💰" titulo="Dinheiro" resumo={`Conta ${sinalBRL(deltaConta)}`}>
+      <Topico icone="💰" titulo="Dinheiro" resumo={`Saldo do ano ${sinalBRL(saldoAno)}`}>
+        {report.fim && <p className="rotulo">{`Conta: ${formatBRL(report.fim.cash - saldoAno)} → ${formatBRL(report.fim.cash)}`}</p>}
         <Linhas titulo="Entrou" linhas={entrou} />
         <Linhas titulo="Saiu" linhas={saiu} />
       </Topico>
@@ -128,6 +129,11 @@ export function ViradaDoAno({ report, state, onClose }: { report: YearReport; st
           ]}
         />
       </div>
+      <h4 className="topico-sub">{`Já na abertura dos ${idade} anos`}</h4>
+      <Topico icone="🧾" titulo="Abertura do ano" resumo={sinalBRL(prox.abertura.total)}>
+        <Linhas titulo="Maiores saídas" linhas={prox.abertura.linhas} />
+      </Topico>
+      <Numeros itens={[{ rotulo: 'Conta agora', valor: <Money value={prox.contaAgora} /> }]} />
       {prox.avisos.map((a) => <Alerta key={a}>{a}</Alerta>)}
       <Botao className="btn-grande" onClick={onClose}>{`Começar os ${idade} anos`}</Botao>
     </Modal>

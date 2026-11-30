@@ -1,9 +1,13 @@
+import { ATIVOS } from '../config/investments';
 import { NOMES_CURSO } from '../config/careers';
 import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { formatPct, type Cents } from '../engine/money';
-import type { GameState, TomMarco, YearReport } from '../engine/types';
+import type { AssetId, GameState, LedgerLine, TomMarco, YearReport } from '../engine/types';
 import { annualDebtPayments, incomeOfYear } from '../engine/year';
 import { FASE } from './screens/investir/fases';
+
+const ICONE_CLASSE = { renda_fixa: '🏦', acao: '📈', fii: '🏢', cripto: '🪙', ouro: '🥇' } as const;
+export const iconeAtivo = (id: AssetId): string => ICONE_CLASSE[ATIVOS[id].classe];
 
 export type Destaque = { texto: string; tom: TomMarco };
 
@@ -15,7 +19,7 @@ export function destaques(r: YearReport): Destaque[] {
   const out: Destaque[] = [];
   const invest = (r.investimentos ?? []).map((a) => ({ a, delta: a.depois - a.antes }));
   const ganho = invest.filter((x) => x.delta > 0).sort((x, y) => y.delta - x.delta)[0];
-  if (ganho) out.push({ texto: `🏢 ${ganho.a.nome} rendeu +${formatPct(ganho.a.retorno)} — deu certo!`, tom: 'bom' });
+  if (ganho) out.push({ texto: `${iconeAtivo(ganho.a.id)} ${ganho.a.nome} rendeu +${formatPct(ganho.a.retorno)} — deu certo!`, tom: 'bom' });
   const perda = invest.filter((x) => x.delta < 0).sort((x, y) => x.delta - y.delta)[0];
   if (perda) out.push({ texto: `${perda.a.nome} caiu ${formatPct(Math.abs(perda.a.retorno))} — deu errado.`, tom: 'ruim' });
   for (const m of r.marcos ?? []) if (m.tom !== 'neutro') out.push({ texto: m.texto, tom: m.tom });
@@ -31,7 +35,12 @@ export function destaques(r: YearReport): Destaque[] {
   return out.slice(0, MAX_DESTAQUES);
 }
 
-export interface ProximoAno { economia: string; curso: string; parcelas: Cents; salarioMes: Cents; avisos: string[] }
+const MAX_LINHAS_ABERTURA = 5;
+
+export interface ProximoAno {
+  economia: string; curso: string; parcelas: Cents; salarioMes: Cents; avisos: string[];
+  abertura: { total: Cents; linhas: LedgerLine[] }; contaAgora: Cents;
+}
 
 // Resumo do ano que começa, calculado do estado já fechado.
 export function proximoAno(s: GameState): ProximoAno {
@@ -48,5 +57,10 @@ export function proximoAno(s: GameState): ProximoAno {
     parcelas,
     salarioMes: Math.round(incomeOfYear(s) / 12),
     avisos,
+    abertura: {
+      total: s.currentYear.reduce((a, l) => a + l.amount, 0),
+      linhas: s.currentYear.filter((l) => l.amount < 0).sort((a, b) => a.amount - b.amount).slice(0, MAX_LINHAS_ABERTURA),
+    },
+    contaAgora: s.cash,
   };
 }

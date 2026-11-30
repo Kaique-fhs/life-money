@@ -19,6 +19,15 @@ function Host() {
 }
 
 describe('Modal', () => {
+  it('por padrão mostra Fechar e largura normal; com semFechar e larga, não e sim', () => {
+    const { rerender } = render(<Modal title="T" onClose={() => {}}><p>x</p></Modal>);
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveClass('modal-largo');
+    rerender(<Modal title="T" onClose={() => {}} semFechar larga><p>x</p></Modal>);
+    expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull();
+    expect(screen.getByRole('dialog')).toHaveClass('modal-largo');
+  });
+
   it('Esc fecha', async () => {
     const onClose = vi.fn();
     render(<Modal title="T" onClose={onClose}><p>x</p></Modal>);

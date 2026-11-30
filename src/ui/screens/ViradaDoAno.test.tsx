@@ -56,7 +56,7 @@ it('mostra o título com a idade nova, os destaques e os tópicos', () => {
   render(<ViradaDoAno report={completo} state={estado} onClose={() => {}} />);
   expect(screen.getByRole('dialog', { name: '🎉 Você fez 18 anos' })).toBeInTheDocument();
   const dest = screen.getByRole('region', { name: 'Destaques do ano' });
-  expect(within(dest).getByText('🏢 Nuvra rendeu +12% — deu certo!')).toBeInTheDocument();
+  expect(within(dest).getByText('📈 Nuvra rendeu +12% — deu certo!')).toBeInTheDocument();
   expect(screen.getByText('📜 O que você fez nos 17 anos')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Investimentos/ })).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('button', { name: /Dinheiro/ })).toHaveAttribute('aria-expanded', 'false');
@@ -81,15 +81,48 @@ it('ano sem investimento mostra o aviso', () => {
   expect(screen.getByRole('button', { name: /Investimentos/ })).toHaveTextContent('Sem investimentos');
 });
 
-it('dinheiro: resumo pela conta e linhas entrou/saiu ao abrir', async () => {
+it('dinheiro: saldo do ano pela soma das linhas, conta A → B e linhas entrou/saiu', async () => {
   render(<ViradaDoAno report={completo} state={estado} onClose={() => {}} />);
   const b = screen.getByRole('button', { name: /Dinheiro/ });
-  expect(b).toHaveTextContent('Conta +R$ 600,00');
+  expect(b).toHaveTextContent('Saldo do ano +R$ 600,00');
   await userEvent.click(b);
+  expect(screen.getByText('Conta: R$ 100,00 → R$ 700,00')).toBeInTheDocument();
   expect(screen.getByText('Entrou')).toBeInTheDocument();
   expect(screen.getByText('Saiu')).toBeInTheDocument();
   expect(screen.getByText('Salário')).toBeInTheDocument();
   expect(screen.getByText('Aluguel')).toBeInTheDocument();
+});
+
+it('dinheiro: saldo negativo mesmo com a conta igual no retrato (abertura do ano nas linhas)', async () => {
+  const r: YearReport = { ...completo, money: [{ label: 'Custos', amount: -brl(1954) }], inicio: { ...completo.inicio!, cash: brl(1546) }, fim: { ...completo.fim!, cash: brl(1546) } };
+  render(<ViradaDoAno report={r} state={estado} onClose={() => {}} />);
+  const b = screen.getByRole('button', { name: /Dinheiro/ });
+  expect(b).toHaveTextContent('Saldo do ano −R$ 1.954,00');
+  await userEvent.click(b);
+  expect(screen.getByText('Conta: R$ 3.500,00 → R$ 1.546,00')).toBeInTheDocument();
+});
+
+it('próximo ano: já na abertura mostra o total, as saídas e a conta agora', async () => {
+  const s = { ...estado, cash: brl(1546), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(36000) }, { label: 'Aluguel anual', amount: -brl(12000) }] };
+  render(<ViradaDoAno report={completo} state={s} onClose={() => {}} />);
+  expect(screen.getByText('Já na abertura dos 18 anos')).toBeInTheDocument();
+  expect(screen.getByText('Conta agora')).toBeInTheDocument();
+  expect(screen.getByText('R$ 1.546,00')).toBeInTheDocument();
+  const b = screen.getByRole('button', { name: /Abertura do ano/ });
+  expect(b).toHaveTextContent('+R$ 24.000,00');
+  await userEvent.click(b);
+  expect(screen.getByText('Aluguel anual')).toBeInTheDocument();
+});
+
+it('não há botão Fechar duplicado; só Começar', () => {
+  render(<ViradaDoAno report={completo} state={estado} onClose={() => {}} />);
+  expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull();
+});
+
+it('ícone do ativo por tipo na lista', () => {
+  render(<ViradaDoAno report={{ ...completo, investimentos: [{ id: 'cdb', nome: 'CDB', antes: 1, depois: 2, retorno: 1 }, { id: 'bitnova', nome: 'Bitnova', antes: 1, depois: 2, retorno: 1 }] }} state={estado} onClose={() => {}} />);
+  expect(screen.getByText('🏦')).toBeInTheDocument();
+  expect(screen.getByText('🪙')).toBeInTheDocument();
 });
 
 it('carreira e família listam os marcos do grupo', async () => {

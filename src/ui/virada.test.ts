@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { brl } from '../engine/money';
 import { startGame } from '../engine/year';
 import type { GameState, Marco, ResultadoAtivo, YearReport } from '../engine/types';
-import { destaques, proximoAno } from './virada';
+import { destaques, iconeAtivo, proximoAno } from './virada';
 
 const base: YearReport = { age: 17, money: [], happiness: [], health: [], events: [] };
 const ativo = (id: ResultadoAtivo['id'], nome: string, antes: number, depois: number, retorno: number): ResultadoAtivo => ({ id, nome, antes, depois, retorno });
@@ -25,7 +25,7 @@ it('destaques: maior ganho e maior perda em R$ vêm antes dos marcos', () => {
     marcos: [marco('Você se casou!', 'bom')],
   };
   expect(destaques(r)).toEqual([
-    { texto: '🏢 Vitalis rendeu +10% — deu certo!', tom: 'bom' },
+    { texto: '📈 Vitalis rendeu +10% — deu certo!', tom: 'bom' },
     { texto: 'Bitnova caiu 20% — deu errado.', tom: 'ruim' },
     { texto: 'Você se casou!', tom: 'bom' },
   ]);
@@ -56,7 +56,7 @@ it('destaques: no máximo 4, na ordem de prioridade', () => {
   };
   const d = destaques(r);
   expect(d).toHaveLength(4);
-  expect(d.map((x) => x.texto)).toEqual(['🏢 Nuvra rendeu +100% — deu certo!', 'CDB caiu 50% — deu errado.', 'A', 'B']);
+  expect(d.map((x) => x.texto)).toEqual(['📈 Nuvra rendeu +100% — deu certo!', 'CDB caiu 50% — deu errado.', 'A', 'B']);
 });
 
 const jogo = (): GameState => startGame('Ana', '👩', 1);
@@ -85,4 +85,21 @@ it('proximoAno: curso em andamento, parcela, conta negativa e felicidade baixa g
     'Sua conta está negativa: haverá juros do cheque especial.',
     'Felicidade perto do esgotamento: faça lazer.',
   ]);
+});
+
+it('iconeAtivo: um ícone por classe do catálogo', () => {
+  expect(iconeAtivo('cdb')).toBe('🏦');
+  expect(iconeAtivo('nuvra')).toBe('📈');
+  expect(iconeAtivo('fii_logos')).toBe('🏢');
+  expect(iconeAtivo('bitnova')).toBe('🪙');
+  expect(iconeAtivo('ouro')).toBe('🥇');
+});
+
+it('proximoAno: abertura do ano novo soma currentYear, lista as maiores saídas (até 5) e traz a conta agora', () => {
+  const saidas = [1, 2, 3, 4, 5, 6].map((n) => ({ label: `Custo ${n}`, amount: -brl(n * 100) }));
+  const s = { ...jogo(), cash: brl(1546), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(36000) }, ...saidas] };
+  const p = proximoAno(s);
+  expect(p.abertura.total).toBe(brl(36000) - brl(2100));
+  expect(p.abertura.linhas.map((l) => l.label)).toEqual(['Custo 6', 'Custo 5', 'Custo 4', 'Custo 3', 'Custo 2']);
+  expect(p.contaAgora).toBe(brl(1546));
 });

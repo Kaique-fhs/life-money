@@ -44,7 +44,7 @@ it('clicar em fim do ano abre a virada do ano', async () => {
   expect(screen.getByText('🎉 Você fez 18 anos')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Felicidade e saúde/ }));
   expect(screen.getByText('Sem lazer no ano')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Começar os 18 anos' }));
   expect(screen.queryByText('🎉 Você fez 18 anos')).toBeNull();
 });
 
