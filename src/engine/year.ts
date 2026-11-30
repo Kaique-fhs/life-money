@@ -16,6 +16,7 @@ import { annuityPayment, type Cents } from './money';
 import { IDADE_INSS, META_INDEPENDENCIA } from '../config/retirement';
 import { MESES_RENDA_CLT } from '../config/economy';
 import { inssBenefitMonthly, reachedFi, recordContribution } from './retirement';
+import { retrato, marcosDoAno } from './report';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
 import { timeBudget } from './tempo';
@@ -107,6 +108,9 @@ export function endYear(s: GameState): GameState {
     st = { ...st, cash: st.cash + amount };
   };
   let over: GameOverReason | null = null;
+  const inicio = retrato(s);
+  let notaEnem: number | null = null;
+  let esgotamento = false;
 
   // 1. Saúde
   const health = healthLines(st, rng);
@@ -117,6 +121,7 @@ export function endYear(s: GameState): GameState {
   const market = marketClose(st);
   st = market.state;
   closing.push(...market.lines);
+  const investimentos = market.resultados;
   market.notes.forEach(addLog);
 
   // 1c. Colecionáveis que vencem (fluxo de rng dos eventos)
@@ -165,6 +170,7 @@ export function endYear(s: GameState): GameState {
       if (st.burnoutStreak >= 2) over = 'esgotamento';
       else {
         st.burnoutPenalty = true;
+        esgotamento = true;
         addLog('Esgotamento: afastado do trabalho, salário −30% no próximo ano.');
       }
     } else {
@@ -177,6 +183,7 @@ export function endYear(s: GameState): GameState {
     // 7. Carreira e estudo
     const enem = resolveEnem(st, rng);
     st = { ...enem.state, career: { ...enem.state.career, enem: { ...enem.state.career.enem, sisuNoAno: false } } };
+    notaEnem = enem.nota;
     if (enem.nota !== null) addLog(`Sua nota no ENEM: ${enem.nota}.`);
     const old = st.career.study;
     const graduatingWithFies = old !== null && old.mode === 'particular' && old.fies && old.yearsDone + 1 >= old.yearsTotal;
@@ -250,6 +257,8 @@ export function endYear(s: GameState): GameState {
   const money = [...s.currentYear, ...closing];
   st.lastReport = {
     age: s.age, money, happiness, health: health.lines, events: st.log.slice(logStart).map((l) => l.text),
+    inicio, fim: retrato(st), investimentos,
+    marcos: marcosDoAno(s, st, { notaEnem, esgotamento, independencia: s.fiAge === null && st.fiAge !== null }),
   };
   st.currentYear = money;
   st.peakNetWorth = Math.max(st.peakNetWorth, netWorth(st));

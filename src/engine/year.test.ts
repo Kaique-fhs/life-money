@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
-import { newGame } from './state';
+import { netWorth, newGame } from './state';
 import { comRenda } from './testFixtures';
 import type { GameState, Study } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
@@ -177,5 +177,33 @@ describe('ciclo do ano', () => {
     const a = endYear(s);
     expect(a.lastReport?.money).toContainEqual({ label: 'Fatura do cartão', amount: -brl(500) });
     expect(endYear(s)).toEqual(a);
+  });
+  it('endYear registra inicio, fim, investimentos e marcos no relatório', () => {
+    const base = startGame('Ana', '👩', 7);
+    const s = { ...base, cash: brl(10000), investments: { cdb: { value: brl(5000), cost: brl(5000), pledged: false } } };
+    const r = endYear(s).lastReport!;
+    expect(r.inicio).toEqual({ cash: s.cash, netWorth: netWorth(s), happiness: s.happiness, health: s.health });
+    expect(r.investimentos).toHaveLength(1);
+    expect(r.investimentos![0]).toMatchObject({ id: 'cdb', nome: 'CDB Banco Aurora (FGC)', antes: brl(5000) });
+    expect(r.fim).toBeDefined();
+    expect(r.marcos).toEqual([]);
+  });
+  it('fim do relatório espelha o estado após o fechamento (jogo encerrado, sem abertura do ano seguinte)', () => {
+    const f = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
+    expect(f.gameOver).not.toBeNull();
+    expect(f.lastReport!.fim).toEqual({ cash: f.cash, netWorth: netWorth(f), happiness: f.happiness, health: f.health });
+  });
+  it('esgotamento e fim de jogo ainda geram o relatório com fim', () => {
+    const e = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40 });
+    expect(e.lastReport!.marcos).toContainEqual({ icone: '😵', texto: 'Esgotamento: salário −30% no próximo ano.', tom: 'ruim', grupo: 'vida' });
+    const f = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
+    expect(f.gameOver).not.toBeNull();
+    expect(f.lastReport!.fim).toBeDefined();
+  });
+  it('formatura gera o marco', () => {
+    const study = { courseId: 'computacao', mode: 'publica', fies: false, partTime: false, yearsDone: 3, yearsTotal: 4 } as const;
+    const base = startGame('A', 'x', 1);
+    const r = endYear({ ...base, cash: brl(100000), career: { ...base.career, study } }).lastReport!;
+    expect(r.marcos!.map((m) => m.texto)).toContain('Você se formou em Computação!');
   });
 });
