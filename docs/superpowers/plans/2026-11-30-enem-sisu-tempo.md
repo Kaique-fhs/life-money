@@ -48,6 +48,12 @@
   - `resolveEnem(s: GameState, rng: Rng): { state: GameState; nota: number | null }` → se inscrito: preparo = min(preparo + (cursinho ? 1 : 0), 3), nota = `sortearNota(preparo novo)`, grava última e melhor nota, limpa `inscrito`.
 - Produces (actions): `{ type: 'TAKE_ENEM'; cursinho: boolean; pay?: PayMethod }` e `{ type: 'APPLY_SISU'; primeira: CursoSisu; segunda: CursoSisu | null; partTime: boolean }`.
 
+**Ajustes da varredura prévia:**
+- Também entram em Files os testes que fixam `version` 5: `src/storage/save.test.ts`, `src/engine/state.test.ts`, `src/engine/family.test.ts`, `src/engine/insurance.test.ts`; e `src/engine/actions.test.ts` (FIES sem nota). Atualize para 6 e dê `melhorNota` ≥ 450 onde o teste usa FIES.
+- `migrate` ganha o ramo `version === 6` e a cadeia v1..v5 termina em `v5ToV6`.
+- APPLY_SISU com `study` ou `pendingStudy` falha com `'Você já tem um curso em andamento.'` (teste novo; `rngState` intacto).
+- TAKE_ENEM com `pendingVestibular` falha com `'Você já vai prestar vestibular este ano.'` enquanto os dois convivem.
+
 - [ ] **Step 1: Testes que falham** em `enem.test.ts`:
   - `notaMediaEsperada(0) === 500`, `(1) === 540`, `(5) === 620`.
   - `sortearNota` com 2.000 sorteios de uma semente fixa: média entre 490 e 510; todos inteiros entre 0 e 1000.
@@ -75,6 +81,11 @@
 **Interfaces:**
 - Produces: `IDADE_MAIORIDADE` em `config/wellbeing.ts`.
 
+**Ajustes da varredura prévia:**
+- Também entram: `src/ui/screens/NovoJogo.tsx` (texto "18 anos" fixo → usar `IDADE_INICIAL` e o 3º ano do ensino médio) e os testes que assumem 18 no início (`state.test`, `year.test`, `balance.test`, `App.test`, `Resumo.test`, `retirement.test`).
+- `year.test.ts` `RNG_ESPERADO` muda porque o sorteio de encontro só roda dos 18 em diante: recapture o valor e diga o motivo no comentário do teste e no relatório.
+- O aviso da promoção aos 18 usa o mesmo `addLog` do `endYear`, para entrar no relatório do ano.
+
 - [ ] **Step 1: Testes que falham:**
   - `startGame(...)`: `age === 17` e primeiro registro `Você tem 17 anos e está no 3º ano do ensino médio.`.
   - TAKE_JOB aos 17: `job === 'part'`.
@@ -95,6 +106,8 @@
 - Produces (motor): `type FatiaTempo = 'trabalho' | 'estudo' | 'familia' | 'lazer'`; `interface ItemTempo { fatia: FatiaTempo; nome: string; horas: number }`; `timeBudget(s: GameState): { estoque: number; itens: ItemTempo[]; usado: number; livre: number }`, com estoque = semana − sono − necessidades.
 - Itens: emprego (se `job !== 'none'`: nome `Emprego: <carreira>`; integral 44, meio 20); graduação em andamento (`study`: `Graduação: <curso>`; 40 ou 20); ensino médio enquanto `age < IDADE_MAIORIDADE`; cursinho se `enem.inscrito?.cursinho`; parceiro se `family.partner`; cada filho; academia e clube se assinados; cada lazer de `leisureThisYear`.
 
+**Interfaces consumidas:** `career.enem` (Task 1) e `IDADE_MAIORIDADE` (Task 2). Filhos: conte todos de `family.children`, exceto os que moram com outra pessoa, se o tipo tiver esse campo.
+
 - [ ] **Step 1: Testes que falham:**
   - Jogo novo (17 anos, sem nada): `estoque === 84`, item `Ensino médio` 25 h, `livre === 59`.
   - Emprego integral + 2 filhos + parceiro + cursinho, aos 30: `usado === 44 + 20 + 5 + 12 = 81`, `livre === 3`.
@@ -114,6 +127,8 @@
 **Interfaces:**
 - Consumes: Task 1 (`TAKE_ENEM`, `APPLY_SISU`, `notaMediaEsperada`, `chanceSisu`, `SISU_CORTE`, `FIES_NOTA_MINIMA`, `career.enem`).
 - Produces: `Carreiras` com `SubAbas` de rótulo `Carreira`, abas `💼 Trabalho` e `🎓 Estudo`; `Trabalho({ onVerEstudo }: { onVerEstudo(): void })`; `Estudo()`.
+
+**Ajustes da varredura prévia:** a nota média esperada com o cursinho marcado é `notaMediaEsperada(min(preparo + 1, 3))`; sem ele, `notaMediaEsperada(preparo)`. O mockup da spec é só ilustrativo.
 
 - [ ] **Step 1: Testes que falham** (`Carreira.test.tsx`, com `renderWithGame`):
   - Abre em Trabalho. A seção "Disponíveis agora" tem os botões `Aceitar emprego: Sem formação` e `Aceitar emprego: Influenciador`. A seção "Precisam de graduação" lista Professor, Programador e Médico com o requisito e um botão `Ver em Estudo`, que troca para a aba Estudo.
@@ -137,6 +152,8 @@
 - Consumes: Task 3 (`timeBudget`, `ItemTempo`, `POUCO_TEMPO_LIVRE`).
 - Produces: `BarraTempo()` (barra dividida em Trabalho, Estudo, Família, Lazer e Livre, cada fatia com rótulo e horas escritos, e a lista de itens por fatia) e `TempoDetalhe({ onClose })` (modal "Seu tempo" com `BarraTempo`).
 
+**Ajustes da varredura prévia:** números negativos na tela usam o sinal de menos `−` (U+2212), nos componentes e nos testes.
+
 - [ ] **Step 1: Testes que falham:**
   - O Painel tem o botão `⏳ Livre 59 h/sem` num jogo novo. Ao clicar, abre o diálogo `Seu tempo`, com `Ensino médio` e `25 h`.
   - Com livre negativo (estado da Task 3, −14): o chip mostra `⏳ Livre −14 h/sem` e o detalhe, um alerta `Sem tempo livre (−14 h por semana).`. Com livre entre 0 e 9, aparece `Pouco tempo livre.`.
@@ -154,6 +171,11 @@
 
 **Interfaces:**
 - Removes: `TAKE_VESTIBULAR`, `career.pendingVestibular`, `resolveVestibular`, `vestibularChance`, `CURSINHO_BONUS`, `CURSOS[].chance`.
+
+**Ajustes da varredura prévia:**
+- O critério de busca vira: nenhuma referência de código a `TAKE_VESTIBULAR`, `pendingVestibular`, `resolveVestibular`, `vestibularChance` ou `CURSINHO_BONUS` fora da migração e dos testes dela.
+- Ordem do bot no ano: primeiro SiSU (se tiver nota e não houver SiSU no ano), depois ENEM (se não tiver estudo nem matrícula). Cursinho só com `preparo < 3`.
+- Em `lifestyle()`, a condição do vestibular sai sem substituta (o `job === 'none'` já cobre quem entra em curso integral).
 
 - [ ] **Step 1: Testes que falham:**
   - `migrate` de um save versão 5 com `pendingVestibular: { courseId: 'medicina', cursinho: true, partTime: false }` devolve versão 6 sem `pendingVestibular` e com `enem.inscrito` igual a `{ cursinho: true }`.
