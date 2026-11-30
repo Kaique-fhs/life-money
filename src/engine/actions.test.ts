@@ -16,6 +16,11 @@ const withJob = (s: GameState, extra: Partial<GameState['career']> = {}): GameSt
 });
 
 describe('applyAction', () => {
+  it('TAKE_JOB aos 17 vira jovem aprendiz (meio período)', () => {
+    const s = startGame('A', 'x', 1);
+    expect(s.age).toBe(17);
+    expect(ok(s, { type: 'TAKE_JOB', career: 'sem_formacao' }).career.job).toBe('part');
+  });
   it('rejeita qualquer ação após gameOver', () => {
     const s = { ...startGame('A', 'x', 1), gameOver: { reason: 'morte', age: 80 } } as GameState;
     expect(applyAction(s, { type: 'END_YEAR' })).toEqual({ ok: false, error: 'O jogo terminou.' });
@@ -60,7 +65,7 @@ describe('applyAction', () => {
     expect(s.career.current).toBe('professor');
   });
   it('TAKE_JOB zera a experiência ao trocar de carreira e mantém na mesma', () => {
-    const base = withJob(startGame('A', 'x', 1), { experience: 5, graduated: ['licenciatura'] });
+    const base = withJob({ ...startGame('A', 'x', 1), age: 18 }, { experience: 5, graduated: ['licenciatura'] });
     expect(ok(base, { type: 'TAKE_JOB', career: 'professor' }).career.experience).toBe(5);
     const t = ok(base, { type: 'TAKE_JOB', career: 'sem_formacao' });
     expect(t.career).toMatchObject({ current: 'sem_formacao', experience: 0, job: 'full' });

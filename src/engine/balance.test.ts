@@ -42,8 +42,8 @@ describe('bot (jogador razoável)', () => {
   it('joga um ano por chamada e não mexe em jogo encerrado', () => {
     const s = startGame('Bot', 'x', 3);
     const next = playYear(s);
-    expect(next.age).toBe(19);
-    const over = { ...next, gameOver: { reason: 'morte' as const, age: 19 } };
+    expect(next.age).toBe(18);
+    const over = { ...next, gameOver: { reason: 'morte' as const, age: 18 } };
     expect(playYear(over)).toBe(over);
   });
 });

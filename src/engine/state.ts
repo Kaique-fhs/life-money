@@ -83,7 +83,7 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
     insurance: defaultInsurance(),
     events: defaultEvents((rngFrom(seed).state() ^ 0x85ebca6b) >>> 0),
     currentYear: [],
-    log: [{ age: IDADE_INICIAL, text: `Você fez ${IDADE_INICIAL} anos. A vida financeira começa agora.` }],
+    log: [{ age: IDADE_INICIAL, text: `Você tem ${IDADE_INICIAL} anos e está no 3º ano do ensino médio.` }],
     lastReport: null,
     peakNetWorth: 0,
     fiAge: null,

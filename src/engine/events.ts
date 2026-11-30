@@ -129,7 +129,7 @@ export function applyImprevisto(s: GameState, id: ImprevistoId, rng: Rng): { sta
   return { state, card, lines };
 }
 
-// Chamado no fim da abertura do ano. O ano 1 não sorteia (o jogador começa aos 18 sem dinheiro nem limite).
+// Chamado no fim da abertura do ano. O ano 1 não sorteia (o jogador começa aos 17 sem dinheiro nem limite).
 export function openYearEvents(s: GameState): GameState {
   if (s.year <= 1) return s;
   const rng = rngFrom(s.events.rngState);

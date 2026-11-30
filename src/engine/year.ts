@@ -9,7 +9,7 @@ import { collectiblesClose } from './opportunities';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
-import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
+import { FELICIDADE_MINIMA_ANO, IDADE_MAIORIDADE } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
 import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
@@ -233,6 +233,10 @@ export function endYear(s: GameState): GameState {
     return st;
   }
   st.age = s.age + 1;
+  if (st.age === IDADE_MAIORIDADE && st.career.job === 'part' && !st.career.study?.partTime) {
+    st = { ...st, career: { ...st.career, job: 'full' } };
+    addLog('Você fez 18 anos: seu emprego passou a tempo integral.');
+  }
   st.year = s.year + 1;
   return openYear(st);
 }

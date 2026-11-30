@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IDADE_INICIAL } from '../../config/wellbeing';
 import { Card } from '../components/Card';
 import { useGame } from '../GameContext';
 
@@ -48,7 +49,7 @@ export function NovoJogo({ onShowRankings }: { onShowRankings?: () => void }) {
               </button>
             ))}
           </div>
-          <p>Você começa com 18 anos, sem dinheiro, sem dívida e morando com os pais.</p>
+          <p>Você começa com {IDADE_INICIAL} anos, no 3º ano do ensino médio, sem dinheiro, sem dívida e morando com os pais.</p>
           <button type="submit" className="btn btn-grande" disabled={!nomeLimpo}>Começar</button>
         </form>
         <button type="button" className="link" onClick={() => onShowRankings?.()}>Ver rankings</button>

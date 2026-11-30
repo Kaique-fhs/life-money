@@ -7,9 +7,9 @@ import type { GameState } from './types';
 describe('state', () => {
   it('newGame começa igual para todos', () => {
     const s = newGame('Ana', '👩', 123);
-    expect(s).toMatchObject({ age: 18, year: 1, cash: 0, happiness: 100, health: 90, housing: { kind: 'pais' }, car: null, gameOver: null });
+    expect(s).toMatchObject({ age: 17, year: 1, cash: 0, happiness: 100, health: 90, housing: { kind: 'pais' }, car: null, gameOver: null });
     expect(s.career.current).toBeNull();
-    expect(s.log[0].text).toContain('18 anos');
+    expect(s.log[0].text).toBe('Você tem 17 anos e está no 3º ano do ensino médio.');
   });
   it('newGame guarda o estado inicial do rng da semente', () => {
     expect(newGame('A', 'x', 123).rngState).toBe(rngFrom(123).state());

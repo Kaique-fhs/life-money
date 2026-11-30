@@ -6,6 +6,7 @@ import type { GameState } from './types';
 export function comRenda(cash: Cents, rendaAnual: Cents = brl(60000)): GameState {
   return {
     ...startGame('Ana', '👩', 1),
+    age: 18, // adulto: sem as regras de jovem aprendiz e com o encontro possível
     cash,
     currentYear: [{ label: 'Salário líquido (CLT)', amount: rendaAnual }],
   };

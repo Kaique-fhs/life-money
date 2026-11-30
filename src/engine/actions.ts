@@ -1,3 +1,4 @@
+import { IDADE_MAIORIDADE } from '../config/wellbeing';
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, FIES_NOTA_MINIMA, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import type { InsuranceId } from '../config/insurance';
 import { applySisu, takeEnem } from './enem';
@@ -98,7 +99,8 @@ function takeJob(s: GameState, career: CareerId): Result {
   if ((study && !study.partTime) || (pending && !pending.partTime)) return fail('Você está estudando em tempo integral.');
   const experience = s.career.current === career ? s.career.experience : 0;
   // Estudando em meio período, o emprego é de meio período (spec 6.1).
-  const job = study?.partTime || pending?.partTime ? 'part' : 'full';
+  // Menor de 18 é jovem aprendiz: meio período.
+  const job = study?.partTime || pending?.partTime || s.age < IDADE_MAIORIDADE ? 'part' : 'full';
   return { ok: true, state: { ...s, career: { ...s.career, current: career, job, experience } } };
 }
 

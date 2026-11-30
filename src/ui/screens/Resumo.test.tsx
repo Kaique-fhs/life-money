@@ -9,7 +9,7 @@ import { Resumo } from './Resumo';
 
 it('Resumo mostra diário e botão de fim do ano', () => {
   renderWithGame(<Resumo />, startGame('Ana', '👩', 1));
-  expect(screen.getByText(/Você fez 18 anos/)).toBeInTheDocument();
+  expect(screen.getByText(/Você tem 17 anos/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Fim do ano (+1 ano)' })).toBeInTheDocument();
 });
 
@@ -41,10 +41,10 @@ it('prévia sem aviso quando a felicidade prevista é >= 50', () => {
 it('clicar em fim do ano abre o extrato', async () => {
   renderWithGame(<Resumo />, { ...startGame('Ana', '👩', 1), cash: brl(10000) });
   await userEvent.click(screen.getByRole('button', { name: 'Fim do ano (+1 ano)' }));
-  expect(screen.getByText('Extrato dos 18 anos')).toBeInTheDocument();
+  expect(screen.getByText('Extrato dos 17 anos')).toBeInTheDocument();
   expect(screen.getByText('Sem lazer no ano')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-  expect(screen.queryByText('Extrato dos 18 anos')).toBeNull();
+  expect(screen.queryByText('Extrato dos 17 anos')).toBeNull();
 });
 
 const AVISO_NEGATIVA = 'Conta negativa: você pagará juros do cheque especial (151,8% ao ano).';
