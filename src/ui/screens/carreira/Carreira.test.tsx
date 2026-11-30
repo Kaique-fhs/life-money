@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FIES_NOTA_MINIMA, SISU_CORTE } from '../../../config/careers';
@@ -18,12 +19,12 @@ const comNota = (nota: number | null, melhor: number | null = nota): GameState =
   return { ...s, career: { ...s.career, enem: { ...s.career.enem, ultimaNota: nota, melhorNota: melhor } } };
 };
 const botao = (nome: string | RegExp) => screen.getByRole('button', { name: nome });
-const irParaEstudo = () => userEvent.click(screen.getByRole('tab', { name: /Estudo/ }));
 
-describe('aba Trabalho', () => {
-  it('abre em Trabalho com os empregos disponíveis e os que pedem graduação', async () => {
-    renderWithGame(<Carreiras />, novo());
-    expect(screen.getByRole('tab', { name: /Trabalho/ })).toHaveAttribute('aria-selected', 'true');
+describe('Carreira (trabalho)', () => {
+  it('mostra os empregos disponíveis e os que pedem graduação', async () => {
+    const onVerEstudo = vi.fn();
+    renderWithGame(<Carreiras foco="trabalho" onVerEstudo={onVerEstudo} />, novo());
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(botao('Aceitar emprego: Sem formação')).toBeInTheDocument();
     expect(botao('Aceitar emprego: Influenciador')).toBeInTheDocument();
     const secao = screen.getByRole('heading', { name: 'Precisam de graduação' }).closest('section, div.card, article') as HTMLElement;
@@ -32,12 +33,11 @@ describe('aba Trabalho', () => {
     }
     expect(within(secao).getByText(/Licenciatura/)).toBeInTheDocument();
     await userEvent.click(within(secao).getAllByRole('button', { name: 'Ver em Estudo' })[0]);
-    expect(screen.getByRole('tab', { name: /Estudo/ })).toHaveAttribute('aria-selected', 'true');
-    expect(botao('Inscrever no ENEM')).toBeInTheDocument();
+    expect(onVerEstudo).toHaveBeenCalledTimes(1);
   });
 
   it('aceitar emprego mostra experiência, demissão e cursos extras', async () => {
-    renderWithGame(<Carreiras />, novo());
+    renderWithGame(<Carreiras foco="trabalho" />, novo());
     await userEvent.click(botao('Aceitar emprego: Sem formação'));
     expect(screen.getByText(/0 anos de experiência/)).toBeInTheDocument();
     expect(botao('Pedir demissão')).toBeInTheDocument();
@@ -46,16 +46,15 @@ describe('aba Trabalho', () => {
   });
 
   it('influenciador também vê o equipamento', async () => {
-    renderWithGame(<Carreiras />, novo());
+    renderWithGame(<Carreiras foco="trabalho" />, novo());
     await userEvent.click(botao('Aceitar emprego: Influenciador'));
     expect(botao(/Comprar equipamento/)).toBeInTheDocument();
   });
 });
 
-describe('aba Estudo', () => {
+describe('Estudo', () => {
   it('jogo novo: ENEM com nota esperada e SiSU travado', async () => {
-    renderWithGame(<Carreiras />, novo());
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, novo());
     expect(botao('Inscrever no ENEM')).toBeInTheDocument();
     expect(screen.getByText(`Nota média esperada: ${notaMediaEsperada(0)}`)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Fazer cursinho' }));
@@ -65,16 +64,14 @@ describe('aba Estudo', () => {
   });
 
   it('inscrever no ENEM aparece no estado da carreira', async () => {
-    renderWithGame(<Carreiras />, novo());
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, novo());
     await userEvent.click(screen.getByRole('checkbox', { name: 'Fazer cursinho' }));
     await userEvent.click(botao('Inscrever no ENEM'));
     expect(screen.getByText('📝 Inscrito no ENEM deste ano (com cursinho)')).toBeInTheDocument();
   });
 
   it('com nota: mostra corte e chance, escolhe opções e mostra o resultado do SiSU', async () => {
-    renderWithGame(<Carreiras />, comNota(532));
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, comNota(532));
     expect(screen.getByText('Última nota do ENEM: 532')).toBeInTheDocument();
     const lic = screen.getByRole('group', { name: 'Licenciatura' });
     expect(lic).toHaveTextContent(`corte ~${SISU_CORTE.licenciatura}`);
@@ -90,15 +87,13 @@ describe('aba Estudo', () => {
   });
 
   it('FIES fica desativado sem nota de 450', async () => {
-    renderWithGame(<Carreiras />, comNota(null));
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, comNota(null));
     expect(screen.getAllByRole('checkbox', { name: 'Usar FIES' })[0]).toBeDisabled();
     expect(screen.getAllByText(`O FIES exige nota do ENEM de ${FIES_NOTA_MINIMA} ou mais.`).length).toBeGreaterThan(0);
   });
 
   it('FIES liberado com melhor nota de 450 ou mais', async () => {
-    renderWithGame(<Carreiras />, comNota(300, 480));
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, comNota(300, 480));
     expect(screen.getAllByRole('checkbox', { name: 'Usar FIES' })[0]).toBeEnabled();
   });
 });
@@ -109,8 +104,7 @@ describe('correções da revisão final', () => {
   it('SiSU: meio período vale para a opção que passou, não só para a 1ª', async () => {
     const Sonda = () => { const { state } = useGame(); return <output data-testid="s">{JSON.stringify({ study: state?.career.study, job: state?.career.job })}</output>; };
     const s = comEstado(comNota(560), (c) => ({ ...c, job: 'full', current: 'sem_formacao' }));
-    renderWithGame(<><Carreiras /><Sonda /></>, s);
-    await irParaEstudo();
+    renderWithGame(<><Carreiras foco="estudo" /><Sonda /></>, s);
     await userEvent.selectOptions(screen.getByLabelText('1ª opção'), 'medicina');
     await userEvent.selectOptions(screen.getByLabelText('2ª opção'), 'licenciatura');
     expect(screen.getByText(/Medicina não permite estudar e trabalhar/)).toBeInTheDocument();
@@ -125,21 +119,20 @@ describe('correções da revisão final', () => {
     const s17 = { ...novo(), age: 17 };
     const parcial = (s: GameState) => formatBRL(monthlyGross({ ...s, career: { ...s.career, current: 'sem_formacao', job: 'part' } }, fixedRng([0.5])));
     const integral = (s: GameState) => formatBRL(monthlyGross({ ...s, demand: 1, career: { ...s.career, current: 'sem_formacao', job: 'full', experience: 0 } }, fixedRng([0.5])));
-    const { unmount } = renderWithGame(<Carreiras />, s17);
+    const { unmount } = renderWithGame(<Carreiras foco="trabalho" />, s17);
     const sem = screen.getByRole('group', { name: /Sem formação/ });
     expect(sem).toHaveTextContent(`${parcial(s17)}/mês`);
     expect(sem).toHaveTextContent('20 h/sem');
     unmount();
     const s18 = { ...novo(), age: 18 };
-    renderWithGame(<Carreiras />, s18);
+    renderWithGame(<Carreiras foco="trabalho" />, s18);
     const sem18 = screen.getByRole('group', { name: /Sem formação/ });
     expect(sem18).toHaveTextContent(`${integral(s18)}/mês`);
     expect(sem18).toHaveTextContent('44 h/sem');
   });
 
   it('a regra do preparo diz que só o cursinho soma', async () => {
-    renderWithGame(<Carreiras />, novo());
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, novo());
     await userEvent.click(screen.getByRole('button', { name: 'Regra: Seu preparo' }));
     expect(screen.queryByText(/Cada ENEM feito aumenta/)).not.toBeInTheDocument();
     expect(screen.getByText(/Só o ano feito com cursinho soma 1 ano de preparo/)).toBeInTheDocument();
@@ -149,29 +142,25 @@ describe('correções da revisão final', () => {
     const estudando = comEstado(comNota(560), (c) => ({
       ...c, study: { courseId: 'licenciatura', mode: 'publica', fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 },
     }));
-    const { unmount } = renderWithGame(<Carreiras />, estudando);
-    await irParaEstudo();
+    const { unmount } = renderWithGame(<Carreiras foco="estudo" />, estudando);
     expect(botao('Inscrever no ENEM')).toBeDisabled();
     expect(screen.getAllByText(/curso em andamento/i).length).toBeGreaterThan(0);
     unmount();
     const pendente = comEstado(comNota(560), (c) => ({
       ...c, pendingStudy: { courseId: 'licenciatura', mode: 'publica', fies: false, partTime: true, yearsDone: 0, yearsTotal: 6 },
     }));
-    const r2 = renderWithGame(<Carreiras />, pendente);
-    await irParaEstudo();
+    const r2 = renderWithGame(<Carreiras foco="estudo" />, pendente);
     expect(screen.getAllByText(/matrícula para o próximo ano/i).length).toBeGreaterThan(0);
     r2.unmount();
     const feito = comEstado(comNota(560), (c) => ({ ...c, enem: { ...c.enem, sisuNoAno: true } }));
-    renderWithGame(<Carreiras />, feito);
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, feito);
     expect(botao('Inscrever no SiSU')).toBeDisabled();
     expect(screen.getByText(/SiSU já feito neste ano/)).toBeInTheDocument();
   });
 
   it('com preparo máximo o cursinho avisa que não soma e vem desmarcado', async () => {
     const s = comEstado(novo(), (c) => ({ ...c, enem: { ...c.enem, preparo: 3 } }));
-    renderWithGame(<Carreiras />, s);
-    await irParaEstudo();
+    renderWithGame(<Carreiras foco="estudo" />, s);
     expect(screen.getByRole('checkbox', { name: 'Fazer cursinho' })).not.toBeChecked();
     expect(screen.getByText(/Preparo no máximo: o cursinho não aumenta mais a nota/)).toBeInTheDocument();
   });

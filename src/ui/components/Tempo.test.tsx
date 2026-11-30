@@ -61,7 +61,7 @@ describe('BarraTempo', () => {
 });
 
 describe('tempo na carreira', () => {
-  it('a barra aparece no topo de Carreira e estudo', () => {
+  it('a barra aparece no topo de Carreira e de Estudo', () => {
     renderWithGame(<Carreiras />, novo());
     expect(screen.getByRole('img', { name: /Distribuição das horas/ })).toBeInTheDocument();
   });
@@ -75,8 +75,7 @@ describe('tempo na carreira', () => {
   });
 
   it('o cursinho mostra +12 h/sem', async () => {
-    renderWithGame(<Carreiras />, novo());
-    await userEvent.click(screen.getByRole('tab', { name: /Estudo/ }));
+    renderWithGame(<Carreiras foco="estudo" />, novo());
     expect(screen.getByText('+12 h/sem')).toBeInTheDocument();
   });
 });
