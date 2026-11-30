@@ -1,13 +1,15 @@
 import { BOOTCAMP_CUSTO, CARREIRAS, CURSINHO_CUSTO, CURSOS, INFLUENCER, QUALIFICACOES } from '../config/careers';
 import { courseName } from './careers';
 import { insufficientFunds, pay, type Result } from './bank';
-import { buyCar, buyHouse, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
+import { buyCar, buyHouse, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
+import { buyAsset, buyRental, pledgeAsset, releaseAsset, sellAsset, sellRental } from './invest';
 import { financeHouse, payOffDebt, takeLoan } from './loans';
 import type { Cents } from './money';
+import { retire } from './retirement';
 import { rngFrom } from './rng';
 import { price } from './state';
 import type {
-  CarTier, CareerId, CourseId, GameState, LeisureId, PayMethod, QualificationId, SubscriptionId, Tier4,
+  AssetId, CarTier, CareerId, CourseId, GameState, LeisureId, PayMethod, QualificationId, SubscriptionId, Tier4,
 } from './types';
 import { endYear } from './year';
 
@@ -15,6 +17,7 @@ export type Action =
   | { type: 'END_YEAR' }
   | { type: 'TAKE_JOB'; career: CareerId }
   | { type: 'QUIT_JOB' }
+  | { type: 'RETIRE' }
   | { type: 'TAKE_VESTIBULAR'; course: Exclude<CourseId, 'bootcamp'>; cursinho: boolean; partTime: boolean; pay?: PayMethod }
   | { type: 'ENROLL_PRIVATE'; course: CourseId; fies: boolean; partTime: boolean; pay?: PayMethod }
   | { type: 'BUY_QUALIFICATION'; id: QualificationId; pay?: PayMethod }
@@ -28,7 +31,14 @@ export type Action =
   | { type: 'PAY_CARD' }
   | { type: 'TAKE_LOAN'; amount: Cents; years: number }
   | { type: 'FINANCE_HOUSE'; tier: Tier4; downPayment: Cents; years: number }
-  | { type: 'PAY_OFF_DEBT'; id: string };
+  | { type: 'PAY_OFF_DEBT'; id: string }
+  | { type: 'BUY_ASSET'; id: AssetId; amount: Cents }
+  | { type: 'SELL_ASSET'; id: AssetId; amount: Cents }
+  | { type: 'PLEDGE_ASSET'; id: AssetId }
+  | { type: 'RELEASE_ASSET'; id: AssetId }
+  | { type: 'BUY_RENTAL'; tier: Tier4 }
+  | { type: 'SELL_RENTAL'; id: string }
+  | { type: 'SELL_HOUSE' };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const NOME_QUALIFICACAO: Record<QualificationId, string> = {
@@ -63,6 +73,7 @@ function payCard(s: GameState): Result {
 }
 
 function takeJob(s: GameState, career: CareerId): Result {
+  if (s.retired) return fail('Você está aposentado.');
   const need = CARREIRAS[career].requires;
   if (need.length > 0 && !need.some((c) => s.career.graduated.includes(c))) return fail('Você precisa se formar antes.');
   const study = s.career.study;
@@ -125,6 +136,7 @@ export function applyAction(s: GameState, a: Action): Result {
   switch (a.type) {
     case 'END_YEAR': return { ok: true, state: endYear(s) };
     case 'TAKE_JOB': return takeJob(s, a.career);
+    case 'RETIRE': return retire(s);
     case 'QUIT_JOB': return { ok: true, state: { ...s, career: { ...s.career, job: 'none' } } };
     case 'TAKE_VESTIBULAR': return takeVestibular(s, a);
     case 'ENROLL_PRIVATE': return enrollPrivate(s, a);
@@ -140,5 +152,12 @@ export function applyAction(s: GameState, a: Action): Result {
     case 'TAKE_LOAN': return takeLoan(s, a.amount, a.years);
     case 'FINANCE_HOUSE': return financeHouse(s, a.tier, a.downPayment, a.years);
     case 'PAY_OFF_DEBT': return payOffDebt(s, a.id);
+    case 'BUY_ASSET': return buyAsset(s, a.id, a.amount);
+    case 'SELL_ASSET': return sellAsset(s, a.id, a.amount);
+    case 'PLEDGE_ASSET': return pledgeAsset(s, a.id);
+    case 'RELEASE_ASSET': return releaseAsset(s, a.id);
+    case 'BUY_RENTAL': return buyRental(s, a.tier);
+    case 'SELL_RENTAL': return sellRental(s, a.id);
+    case 'SELL_HOUSE': return sellHouse(s);
   }
 }

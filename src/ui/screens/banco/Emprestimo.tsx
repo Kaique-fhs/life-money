@@ -14,11 +14,11 @@ export function Emprestimo() {
   const [anos, setAnos] = useState(EMPRESTIMO.anosMin);
   if (!state) return null;
   const amount = brl(Number(valor));
-  const parcela = Number.isInteger(amount) && amount > 0 ? annuityPayment(amount, loanRate(), anos) : null;
+  const parcela = Number.isInteger(amount) && amount > 0 ? annuityPayment(amount, loanRate(state), anos) : null;
   return (
     <Secao
       titulo="Empréstimo pessoal"
-      resumo={`Juros de ${formatPct(loanRate())} ao ano. Prazo de ${EMPRESTIMO.anosMin} a ${EMPRESTIMO.anosMax} anos.`}
+      resumo={`Juros de ${formatPct(loanRate(state))} ao ano. Prazo de ${EMPRESTIMO.anosMin} a ${EMPRESTIMO.anosMax} anos.`}
       regra={`Parcela anual fixa (tabela Price). A soma das parcelas das suas dívidas não pode passar de ${formatPct(EMPRESTIMO.fracaoRendaMax)} da renda líquida do ano (${formatBRL(incomeOfYear(state))}).`}
     >
       <label>
@@ -31,7 +31,7 @@ export function Emprestimo() {
           {PRAZOS.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
       </label>
-      <p>{`Taxa: ${formatPct(loanRate())} ao ano · parcela anual: ${parcela === null ? '—' : formatBRL(parcela)}`}</p>
+      <p>{`Taxa: ${formatPct(loanRate(state))} ao ano · parcela anual: ${parcela === null ? '—' : formatBRL(parcela)}`}</p>
       <p>{`Disponível: ${formatBRL(maxLoan(state, anos))}`}</p>
       <button type="button" className="btn" onClick={() => dispatch({ type: 'TAKE_LOAN', amount, years: anos })}>Pedir empréstimo</button>
     </Secao>

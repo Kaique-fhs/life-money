@@ -22,12 +22,12 @@ export function Financiamento() {
   const padrao = Math.ceil(valor * FINANCIAMENTO.entradaMin);
   const entradaCents = entrada === null ? padrao : brl(Number(entrada));
   const financiado = valor - entradaCents;
-  const parcela = Number.isInteger(entradaCents) && financiado > 0 ? firstSacPayment(financiado, mortgageRate(), anos) : null;
+  const parcela = Number.isInteger(entradaCents) && financiado > 0 ? firstSacPayment(financiado, mortgageRate(state), anos) : null;
   const teto = Math.round(FINANCIAMENTO.fracaoRendaMax * incomeOfYear(state));
   return (
     <Secao
       titulo="Financiamento imobiliário"
-      resumo={`Juros de ${formatPct(mortgageRate())} ao ano, entrada mínima de ${formatPct(FINANCIAMENTO.entradaMin)}.`}
+      resumo={`Juros de ${formatPct(mortgageRate(state))} ao ano, entrada mínima de ${formatPct(FINANCIAMENTO.entradaMin)}.`}
       regra={`Sistema SAC: a amortização é constante e a parcela cai a cada ano. A primeira parcela não pode passar de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda líquida do ano (${formatBRL(teto)}). Prazo de até ${FINANCIAMENTO.anosMax} anos. Se você vender ou perder a casa, o saldo é quitado.`}
     >
       <label>

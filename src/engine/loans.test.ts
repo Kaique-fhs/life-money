@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { financeHouse, maxLoan, payOffDebt, paymentDue, takeLoan, annualDebtPayments } from './loans';
+import { financeHouse, loanRate, maxLoan, payOffDebt, paymentDue, takeLoan, annualDebtPayments } from './loans';
 import { annuityPayment, brl } from './money';
 import { comRenda } from './testFixtures';
 import { openYear, startGame } from './year';
@@ -51,7 +51,7 @@ describe('empréstimos e financiamento', () => {
     expect(financeHouse(rico, 'economica', brl(40000), 31)).toEqual({ ok: false, error: 'Prazo de 1 a 30 anos.' });
     const r = financeHouse(rico, 'economica', brl(40000), 30);
     if (!r.ok) throw new Error();
-    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'economica', value: brl(200000) });
+    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'economica', value: brl(200000), cost: brl(200000) });
     expect(r.state.debts[0]).toMatchObject({ kind: 'imobiliario', principal: brl(160000), system: 'sac', label: 'Financiamento imobiliário' });
     expect(r.state.cash).toBe(brl(160000));
     expect(r.state.currentYear.at(-1)).toEqual({ label: 'Entrada: casa economica', amount: -brl(40000) });
@@ -83,5 +83,9 @@ describe('empréstimos e financiamento', () => {
     const n = openYear({ ...s, year: 2, age: s.age + 1 });
     expect(n.currentYear).toContainEqual({ label: 'Parcela: Financiamento imobiliário', amount: -brl(55000) });
     expect(n.debts[0]).toMatchObject({ principal: brl(290000), yearsLeft: 29 });
+  });
+  it('taxa do empréstimo acompanha a Selic do ano', () => {
+    const s = comRenda(0);
+    expect(loanRate({ ...s, economy: { ...s.economy, current: { ...s.economy.current, selic: 0.15 } } })).toBeCloseTo(0.25);
   });
 });

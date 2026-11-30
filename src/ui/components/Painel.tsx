@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatBRL } from '../../engine/money';
 import { netWorth } from '../../engine/state';
 import type { GameState, LedgerLine } from '../../engine/types';
+import { NOME_IMOVEL } from '../../config/lifestyle';
 import { useGame } from '../GameContext';
 import { yearSummary } from '../summary';
 import { Modal } from './Modal';
@@ -13,6 +14,9 @@ function patrimonio(s: GameState): LedgerLine[] {
   const linhas: LedgerLine[] = [{ label: 'Conta', amount: s.cash }];
   if (s.housing.kind === 'propria') linhas.push({ label: 'Casa própria', amount: s.housing.value });
   if (s.car) linhas.push({ label: 'Carro', amount: s.car.value });
+  const investido = Object.values(s.investments).reduce((soma, h) => soma + (h?.value ?? 0), 0);
+  if (investido > 0) linhas.push({ label: 'Investimentos', amount: investido });
+  for (const r of s.rentals) linhas.push({ label: `Imóvel ${NOME_IMOVEL[r.tier]} alugado`, amount: r.value });
   for (const d of s.debts) linhas.push({ label: `Dívida: ${d.label}`, amount: -d.principal });
   if (s.bank.cardInvoice > 0) linhas.push({ label: 'Fatura do cartão', amount: -s.bank.cardInvoice });
   if (s.bank.revolving > 0) linhas.push({ label: 'Rotativo do cartão', amount: -s.bank.revolving });

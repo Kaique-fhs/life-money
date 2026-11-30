@@ -37,7 +37,7 @@ describe('wellbeing', () => {
       ...newGame('A', 'x', 1),
       age: 30,
       car: { tier: 'medio', value: 1 },
-      housing: { kind: 'propria', tier: 'premium', value: 1 },
+      housing: { kind: 'propria', tier: 'premium', value: 1, cost: 1 },
       subscriptions: { academia: true, streaming: false, delivery: false, clube: true },
       leisureThisYear: ['viagem_nacional'],
       streaks: { 'car:medio': 1, 'house:premium': 4, 'sub:academia': 10, 'leisure:viagem_nacional': 2 },
@@ -51,9 +51,9 @@ describe('wellbeing', () => {
     ]);
   });
   it('rótulos de luxo e tiers sem extra', () => {
-    const lux = { ...newGame('A', 'x', 1), car: { tier: 'luxo', value: 1 }, housing: { kind: 'propria', tier: 'luxo', value: 1 }, leisureThisYear: ['restaurantes'] } as GameState;
+    const lux = { ...newGame('A', 'x', 1), car: { tier: 'luxo', value: 1 }, housing: { kind: 'propria', tier: 'luxo', value: 1, cost: 1 }, leisureThisYear: ['restaurantes'] } as GameState;
     expect(happinessLines(lux, 0, 0).map((l) => l.label)).toEqual(['Restaurantes e saídas', 'Carro de luxo', 'Casa própria de luxo']);
-    const low = { ...newGame('A', 'x', 1), car: { tier: 'popular', value: 1 }, housing: { kind: 'propria', tier: 'economica', value: 1 }, leisureThisYear: ['restaurantes'] } as GameState;
+    const low = { ...newGame('A', 'x', 1), car: { tier: 'popular', value: 1 }, housing: { kind: 'propria', tier: 'economica', value: 1, cost: 1 }, leisureThisYear: ['restaurantes'] } as GameState;
     expect(happinessLines(low, 0, 0).map((l) => l.label)).toEqual(['Restaurantes e saídas']);
   });
   it('saúde baixa aplica só a mais grave', () => {
@@ -95,7 +95,7 @@ describe('wellbeing', () => {
     const s = {
       ...newGame('A', 'x', 1),
       car: { tier: 'medio', value: 1 },
-      housing: { kind: 'propria', tier: 'padrao', value: 1 },
+      housing: { kind: 'propria', tier: 'padrao', value: 1, cost: 1 },
       subscriptions: { academia: true, streaming: false, delivery: false, clube: false },
       leisureThisYear: ['restaurantes'],
       streaks: { 'car:medio': 2, 'car:luxo': 5, 'sub:academia': 1, 'sub:clube': 4, 'leisure:viagem_nacional': 3 },

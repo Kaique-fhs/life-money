@@ -4,7 +4,7 @@ import { courseName } from './careers';
 import { newGame } from './state';
 import { comRenda } from './testFixtures';
 import type { GameState } from './types';
-import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, setHousing, toggleSubscription } from './lifestyle';
+import { annualCostLines, buyCar, buyHouse, depreciateCar, doLeisure, sellCar, sellHouse, setHousing, toggleSubscription } from './lifestyle';
 
 const rich = () => ({ ...newGame('A', 'x', 1), cash: brl(1000000) });
 
@@ -55,7 +55,7 @@ describe('estilo de vida', () => {
   it('compra casa e muda moradia', () => {
     const s = rich();
     const r = buyHouse(s, 'padrao'); if (!r.ok) throw 0;
-    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'padrao', value: 45000000 });
+    expect(r.state.housing).toEqual({ kind: 'propria', tier: 'padrao', value: 45000000, cost: 45000000 });
     expect(r.state.currentYear.at(-1)).toEqual({ label: 'Compra: casa padrão', amount: -45000000 });
     expect(buyHouse(newGame('A', 'x', 1), 'padrao')).toEqual({ ok: false, error: 'Saldo insuficiente.' });
     const a = setHousing(rich(), { kind: 'aluguel', tier: 'padrao' }); if (!a.ok) throw 0;
@@ -64,6 +64,18 @@ describe('estilo de vida', () => {
   it('morando com os pais: sem renda não custa nada; com renda, contribui 10%', () => {
     expect(annualCostLines(newGame('A', 'x', 1), 0)).toEqual([]);
     expect(annualCostLines(newGame('A', 'x', 1), brl(20000))).toEqual([{ label: 'Custo de vida', amount: -200000 }]);
+  });
+  it('aposentado morando com os pais paga custo de vida fixo e transporte; quem trabalha segue com 10%', () => {
+    const base = newGame('A', 'x', 1);
+    const ret = { ...base, retired: true };
+    expect(annualCostLines(ret, 0)).toEqual([
+      { label: 'Custo de vida', amount: -150000 * 12 },
+      { label: 'Transporte público', amount: -25000 * 12 },
+    ]);
+    expect(annualCostLines(ret, brl(20000))).toEqual(annualCostLines(ret, 0));
+    expect(annualCostLines(base, brl(20000))).toEqual([{ label: 'Custo de vida', amount: -200000 }]);
+    const comCarro = { ...ret, car: { tier: 'popular' as const, value: 7500000 } };
+    expect(annualCostLines(comCarro, 0).map((l) => l.label)).toEqual(['Custo de vida', 'Custos do carro']);
   });
   it('renda negativa morando com os pais não gera custo de vida positivo', () => {
     expect(annualCostLines(newGame('A', 'x', 1), -brl(1000))).toEqual([]);
@@ -84,7 +96,7 @@ describe('estilo de vida', () => {
     expect(lines).toContainEqual({ label: 'Custos do carro', amount: -750000 });
   });
   it('casa própria: condomínio, transporte público; sem carro', () => {
-    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000 } } as GameState;
+    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000, cost: 20000000 } } as GameState;
     expect(annualCostLines(s, 0)).toEqual([
       { label: 'Custo de vida', amount: -1800000 },
       { label: 'Condomínio e IPTU', amount: -160000 },
@@ -101,7 +113,7 @@ describe('estilo de vida', () => {
     expect(annualCostLines(f, 0)).toEqual([]);
   });
   it('casa própria: não troca moradia nem compra outra', () => {
-    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000 } } as GameState;
+    const s = { ...rich(), housing: { kind: 'propria', tier: 'economica', value: 20000000, cost: 20000000 } } as GameState;
     expect(setHousing(s, { kind: 'pais' })).toEqual({ ok: false, error: 'Você mora na sua casa própria.' });
     expect(buyHouse(s, 'padrao')).toEqual({ ok: false, error: 'Você já tem casa própria.' });
   });
@@ -115,5 +127,26 @@ describe('estilo de vida', () => {
   it('compra na conta usa o cheque especial quando há renda', () => {
     const r = doLeisure(comRenda(0), 'restaurantes'); if (!r.ok) throw 0;
     expect(r.state.cash).toBe(-brl(2400));
+  });
+});
+
+describe('venda da casa', () => {
+  const casa = { kind: 'propria' as const, tier: 'padrao' as const, value: brl(500000), cost: brl(450000) };
+  it('recebe valor menos corretagem e IR sobre o lucro; volta para os pais', () => {
+    const r = sellHouse({ ...comRenda(0), housing: casa });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(467000));
+    expect(r.state.housing).toEqual({ kind: 'pais' });
+  });
+  it('quita o financiamento imobiliário com a venda', () => {
+    const divida = { id: 'd1', kind: 'imobiliario' as const, label: 'Financiamento', principal: brl(100000), annualRate: 0.15, yearsLeft: 20, annualPayment: 0, carencia: false, system: 'sac' as const };
+    const r = sellHouse({ ...comRenda(0), housing: casa, debts: [divida] });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.cash).toBe(brl(367000));
+    expect(r.state.debts).toEqual([]);
+    expect(r.state.currentYear).toContainEqual({ label: 'Quitação do financiamento', amount: -brl(100000) });
+  });
+  it('sem casa própria é recusada', () => {
+    expect(sellHouse(comRenda(0))).toEqual({ ok: false, error: 'Você não tem casa própria.' });
   });
 });

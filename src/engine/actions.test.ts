@@ -185,4 +185,46 @@ describe('applyAction: empréstimos', () => {
     const rico = { ...comRenda(brl(200000)), currentYear: [{ label: 'Salário líquido (CLT)', amount: brl(300000) }] };
     expect(ok(rico, { type: 'FINANCE_HOUSE', tier: 'economica', downPayment: brl(40000), years: 30 }).housing.kind).toBe('propria');
   });
+  it('BUY_ASSET e SELL_ASSET passam pelo motor', () => {
+    const comprado = ok(comRenda(brl(10000)), { type: 'BUY_ASSET', id: 'cdb', amount: brl(4000) });
+    expect(comprado.investments.cdb?.value).toBe(brl(4000));
+    const vendido = ok(comprado, { type: 'SELL_ASSET', id: 'cdb', amount: brl(4000) });
+    expect(vendido.investments.cdb).toBeUndefined();
+    expect(vendido.cash).toBe(brl(10000));
+  });
+});
+
+describe('applyAction: garantias', () => {
+  const comCdb = (cash: number) => ok(comRenda(cash), { type: 'BUY_ASSET', id: 'cdb', amount: brl(1000) });
+  it('PLEDGE_ASSET e RELEASE_ASSET passam pelo motor', () => {
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(penhorado.investments.cdb?.pledged).toBe(true);
+    const liberado = ok(penhorado, { type: 'RELEASE_ASSET', id: 'cdb' });
+    expect(liberado.investments.cdb?.pledged).toBe(false);
+  });
+  it('recusa garantia sem posição, repetida, liberar sem garantia e liberar com conta negativa', () => {
+    expect(applyAction(comRenda(0), { type: 'PLEDGE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Você não tem esse investimento.' });
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(applyAction(penhorado, { type: 'PLEDGE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Já está em garantia.' });
+    expect(applyAction(comCdb(brl(2000)), { type: 'RELEASE_ASSET', id: 'cdb' })).toEqual({ ok: false, error: 'Não está em garantia.' });
+    expect(applyAction({ ...penhorado, cash: -1 }, { type: 'RELEASE_ASSET', id: 'cdb' }))
+      .toEqual({ ok: false, error: 'Só dá para liberar a garantia com a conta positiva.' });
+  });
+  it('vender ativo em garantia é recusado', () => {
+    const penhorado = ok(comCdb(brl(2000)), { type: 'PLEDGE_ASSET', id: 'cdb' });
+    expect(applyAction(penhorado, { type: 'SELL_ASSET', id: 'cdb', amount: brl(500) }).ok).toBe(false);
+  });
+});
+
+describe('applyAction: imóveis', () => {
+  it('BUY_RENTAL, SELL_RENTAL e SELL_HOUSE', () => {
+    const comprado = ok(comRenda(brl(2000000)), { type: 'BUY_RENTAL', tier: 'economica' });
+    expect(comprado.rentals).toHaveLength(1);
+    const vendido = ok(comprado, { type: 'SELL_RENTAL', id: comprado.rentals[0].id });
+    expect(vendido.rentals).toEqual([]);
+    const casa = { ...comRenda(0), housing: { kind: 'propria' as const, tier: 'padrao' as const, value: brl(500000), cost: brl(450000) } };
+    const s = ok(casa, { type: 'SELL_HOUSE' });
+    expect(s.cash).toBe(brl(467000));
+    expect(s.housing).toEqual({ kind: 'pais' });
+  });
 });

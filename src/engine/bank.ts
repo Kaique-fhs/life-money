@@ -1,8 +1,13 @@
-import { EVENTO_JUROS_CHEQUE, EVENTO_LIMITE_CARTAO, EVENTO_LIMITE_CHEQUE, ROTATIVO_JUROS_MES } from '../config/bank';
+import {
+  EVENTO_JUROS_CHEQUE, EVENTO_LIMITE_CARTAO, EVENTO_LIMITE_CHEQUE, GARANTIA_FRACAO, ORDEM_VENDA_FORCADA, ROTATIVO_JUROS_MES,
+} from '../config/bank';
 import { VENDA_FORCADA_DESCONTO_IMOVEL } from '../config/economy';
+import { ATIVOS, IR_INVESTIMENTO } from '../config/investments';
+import { NOME_IMOVEL } from '../config/lifestyle';
 import { compound, formatBRL, formatPct, type Cents } from './money';
 import type { Rng } from './rng';
-import type { GameState, LedgerLine, PayMethod } from './types';
+import { saleBreakdown } from './sale';
+import { ASSET_IDS, type AssetId, type GameState, type LedgerLine, type PayMethod } from './types';
 
 export type Result = { ok: true; state: GameState } | { ok: false; error: string };
 export const insufficientFunds = 'Saldo insuficiente.';
@@ -17,9 +22,15 @@ export function incomeOfYear(s: GameState): Cents {
   return line ? line.amount : 0;
 }
 
-// Limite do cheque especial: fração da renda líquida mensal do ano (0 sem renda). Usado no fechamento e na UI.
+// Soma do valor dos ativos em garantia.
+export function pledgedValue(s: GameState): Cents {
+  return Object.values(s.investments).reduce((sum, h) => sum + (h?.pledged ? h.value : 0), 0);
+}
+
+// Limite do cheque especial: fração da renda líquida mensal do ano (0 sem renda) mais a parte da garantia.
+// Usado no fechamento e na UI.
 export function creditLimit(s: GameState): Cents {
-  return Math.round((s.bank.overdraftFraction * incomeOfYear(s)) / 12);
+  return Math.round((s.bank.overdraftFraction * incomeOfYear(s)) / 12) + Math.round(GARANTIA_FRACAO * pledgedValue(s));
 }
 
 export function cardLimit(s: GameState): Cents {
@@ -93,16 +104,52 @@ export function bankClose(s: GameState): { state: GameState; lines: LedgerLine[]
   };
 }
 
-// Vende carro e depois casa enquanto o saldo estiver abaixo do limite do cheque especial.
+// Ativos com posição na ordem da venda forçada: garantia primeiro; em cada grupo, pela classe e depois pelo catálogo.
+function ordemDeVenda(s: GameState): AssetId[] {
+  const classe = (id: AssetId): number => ORDEM_VENDA_FORCADA.indexOf(ATIVOS[id].classe);
+  const doGrupo = (pledged: boolean): AssetId[] =>
+    ASSET_IDS.filter((id) => s.investments[id] && s.investments[id]!.pledged === pledged).sort((a, b) => classe(a) - classe(b));
+  return [...doGrupo(true), ...doGrupo(false)];
+}
+
+// Vende, na ordem: ativos (garantia primeiro), imóveis alugados, carro e casa, enquanto o saldo estiver abaixo do limite.
+// O limite é sempre o recebido: garantia vendida não o reduz no mesmo fechamento.
 export function forcedSale(s: GameState, limit: Cents): { state: GameState; lines: LedgerLine[]; bankrupt: boolean } {
   const lines: LedgerLine[] = [];
   let st: GameState = { ...s };
   const post = (label: string, amount: Cents): void => { lines.push({ label, amount }); st = { ...st, cash: st.cash + amount }; };
-  if (st.cash < -limit && st.car) {
+  const falta = (): Cents => -limit - st.cash;
+
+  for (const id of ordemDeVenda(s)) {
+    if (falta() <= 0) break;
+    const h = st.investments[id]!;
+    if (h.value <= 0) continue;
+    const need = falta();
+    const fracaoLucro = Math.max(0, 1 - h.cost / h.value);
+    let bruto = Math.min(h.value, Math.ceil(need / (1 - IR_INVESTIMENTO * fracaoLucro)));
+    while (saleBreakdown(h.value, h.cost, bruto, 0).net < need && bruto < h.value) bruto += 1;
+    const { costPart, ir } = saleBreakdown(h.value, h.cost, bruto, 0);
+    const investments = { ...st.investments };
+    if (bruto === h.value) delete investments[id];
+    else investments[id] = { ...h, value: h.value - bruto, cost: h.cost - costPart };
+    st = { ...st, investments };
+    const nome = ATIVOS[id].nome;
+    post(`Venda forçada: ${nome}`, bruto);
+    if (ir > 0) post(`IR sobre lucro: ${nome}`, -ir);
+  }
+  for (const r of s.rentals) {
+    if (falta() <= 0) break;
+    const venda = Math.round(r.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL));
+    const { ir } = saleBreakdown(venda, r.cost, venda, 0);
+    post(`Venda forçada: imóvel ${NOME_IMOVEL[r.tier]}`, venda);
+    if (ir > 0) post('IR sobre lucro: imóvel', -ir);
+    st = { ...st, rentals: st.rentals.filter((x) => x.id !== r.id) };
+  }
+  if (falta() > 0 && st.car) {
     post('Venda forçada: carro', st.car.value);
     st = { ...st, car: null };
   }
-  if (st.cash < -limit && st.housing.kind === 'propria') {
+  if (falta() > 0 && st.housing.kind === 'propria') {
     post('Venda forçada: casa', Math.round(st.housing.value * (1 - VENDA_FORCADA_DESCONTO_IMOVEL)));
     const mortgage = st.debts.find((d) => d.kind === 'imobiliario');
     if (mortgage) {

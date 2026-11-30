@@ -1,11 +1,26 @@
 import { CARTAO_LIMITE_FATOR, CHEQUE_ESPECIAL_JUROS_MES, CHEQUE_ESPECIAL_LIMITE_FRACAO } from '../config/bank';
 import type { Cents } from './money';
 import { rngFrom } from './rng';
-import type { GameState } from './types';
+import { IPCA_INICIAL, SELIC_INICIAL } from '../config/economy';
+import { ASSET_IDS, type AssetId, type BankState, type EconomyState, type GameState } from './types';
+
+export const defaultBank = (): BankState => ({
+  overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
+  cardFactor: CARTAO_LIMITE_FATOR, cardInvoice: 0, cardLines: [], revolving: 0, nextDebtId: 1,
+});
+
+export const defaultEconomy = (rngState: number): EconomyState => ({
+  rngState, current: { year: 1, ipca: IPCA_INICIAL, selic: SELIC_INICIAL, phase: 'normal' }, history: [],
+});
+
+export const defaultMarket = (): GameState['market'] => ({
+  index: Object.fromEntries(ASSET_IDS.map((id) => [id, [100]])) as Partial<Record<AssetId, number[]>>,
+  lastReturn: {},
+});
 
 export function newGame(name: string, avatar: string, seed: number): GameState {
   return {
-    version: 2,
+    version: 3,
     rngState: rngFrom(seed).state(),
     player: { name, avatar },
     age: 18,
@@ -37,10 +52,14 @@ export function newGame(name: string, avatar: string, seed: number): GameState {
     leisureThisYear: [],
     streaks: {},
     debts: [],
-    bank: {
-      overdraftRate: CHEQUE_ESPECIAL_JUROS_MES, overdraftFraction: CHEQUE_ESPECIAL_LIMITE_FRACAO,
-      cardFactor: CARTAO_LIMITE_FATOR, cardInvoice: 0, cardLines: [], revolving: 0, nextDebtId: 1,
-    },
+    bank: defaultBank(),
+    economy: defaultEconomy((rngFrom(seed).state() ^ 0x9e3779b9) >>> 0),
+    investments: {},
+    rentals: [],
+    market: defaultMarket(),
+    retired: false,
+    inss: { years: 0, sumRealGross: 0 },
+    netWorthHistory: [],
     currentYear: [],
     log: [{ age: 18, text: 'Você fez 18 anos. A vida financeira começa agora.' }],
     lastReport: null,
@@ -54,9 +73,15 @@ export function price(base: Cents, s: GameState): Cents {
   return Math.round(base * s.priceIndex);
 }
 
+// Soma dos ativos financeiros e dos imóveis alugados (invest.ts reusa; aqui para não criar ciclo).
+export function investedWealth(s: GameState): Cents {
+  const ativos = Object.values(s.investments).reduce((sum, h) => sum + (h?.value ?? 0), 0);
+  return ativos + s.rentals.reduce((sum, r) => sum + r.value, 0);
+}
+
 export function netWorth(s: GameState): Cents {
   const house = s.housing.kind === 'propria' ? s.housing.value : 0;
   const car = s.car ? s.car.value : 0;
   const debts = s.debts.reduce((sum, d) => sum + d.principal, 0);
-  return s.cash + house + car - debts - s.bank.cardInvoice - s.bank.revolving;
+  return s.cash + house + car + investedWealth(s) - debts - s.bank.cardInvoice - s.bank.revolving;
 }

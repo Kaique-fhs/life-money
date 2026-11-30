@@ -1,6 +1,7 @@
 import { DEMANDA_MAX, DEMANDA_MIN, FIES_ANOS, FIES_JUROS } from '../config/careers';
 import { bankClose, bankEvents, creditLimit, forcedSale, incomeOfYear } from './bank';
-import { IPCA_FIXO } from '../config/economy';
+import { advanceEconomy } from './economy';
+import { marketClose } from './invest';
 import {
   advanceCareer, advanceStudy, annualNetIncome, courseName, resolveVestibular, tuitionThisYear,
 } from './careers';
@@ -8,6 +9,9 @@ import { FELICIDADE_MINIMA_ANO } from '../config/wellbeing';
 import { annualCostLines, depreciateCar } from './lifestyle';
 import { annualDebtPayments, paymentDue } from './loans';
 import { annuityPayment, type Cents } from './money';
+import { IDADE_INSS, META_INDEPENDENCIA } from '../config/retirement';
+import { MESES_RENDA_CLT } from '../config/economy';
+import { inssBenefitMonthly, reachedFi, recordContribution } from './retirement';
 import { rngFrom } from './rng';
 import { netWorth, newGame } from './state';
 import type { Debt, GameOverReason, GameState, LedgerLine, LogEntry } from './types';
@@ -28,12 +32,19 @@ export function startGame(name: string, avatar: string, seed: number): GameState
 export function openYear(s: GameState): GameState {
   const rng = rngFrom(s.rngState);
   const st: GameState = { ...s };
-  if (st.year > 1) st.priceIndex = st.priceIndex * (1 + IPCA_FIXO);
+  if (st.year > 1) st.priceIndex = st.priceIndex * (1 + st.economy.current.ipca);
   st.demand = rng.uniform(DEMANDA_MIN, DEMANDA_MAX);
 
   const lines: LedgerLine[] = [];
   const income = annualNetIncome(st, rng);
   if (income.amount > 0) lines.push({ label: income.label, amount: income.amount });
+  const contributed = recordContribution(st, income.contributionBase);
+  st.inss = contributed.inss;
+  if (st.age >= IDADE_INSS) {
+    const benefit = MESES_RENDA_CLT * inssBenefitMonthly(st);
+    // O rótulo não começa com 'Salário líquido'/'Receita líquida': incomeOfYear depende desse prefixo para não contar o INSS como renda de trabalho.
+    if (benefit > 0) lines.push({ label: 'Aposentadoria do INSS', amount: benefit });
+  }
   lines.push(...annualCostLines(st, income.amount));
 
   // Parcelas: o juros do ano sai da parcela, o restante abate o principal.
@@ -94,6 +105,12 @@ export function endYear(s: GameState): GameState {
   if (health.medicalCost > 0) post('Gastos médicos', -health.medicalCost);
   st.health = clampHealth(st.health + sumDelta(health.lines));
 
+  // 1b. Mercado do ano que acaba (fluxo de rng da economia; não consome o rng principal)
+  const market = marketClose(st);
+  st = market.state;
+  closing.push(...market.lines);
+  market.notes.forEach(addLog);
+
   // 2. Fechamento bancário: fatura, rotativo, juros do cheque e cartão estourado
   const closeBank = bankClose(st);
   st = closeBank.state;
@@ -105,6 +122,12 @@ export function endYear(s: GameState): GameState {
   st = sale.state;
   closing.push(...sale.lines);
   if (sale.bankrupt) over = 'falencia';
+
+  // 3b. Independência financeira (depois do banco e da venda forçada)
+  if (st.fiAge === null && reachedFi(st)) {
+    st.fiAge = s.age;
+    addLog(`Independência financeira aos ${s.age} anos: seus investimentos pagam ${META_INDEPENDENCIA} anos de despesas.`);
+  }
 
   // 4. Felicidade (depois do banco; a renda do ano é a lançada na abertura)
   const renda = incomeOfYear(s);
@@ -162,6 +185,10 @@ export function endYear(s: GameState): GameState {
       const ev = bankEvents(st, rng);
       st = ev.state;
       ev.notes.forEach(addLog);
+      // 11. Economia do próximo ano (fluxo de rng próprio)
+      const eco = advanceEconomy(st);
+      st = eco.state;
+      addLog(eco.note);
     }
   }
 
@@ -172,6 +199,7 @@ export function endYear(s: GameState): GameState {
   };
   st.currentYear = money;
   st.peakNetWorth = Math.max(st.peakNetWorth, netWorth(st));
+  st.netWorthHistory = [...st.netWorthHistory, { age: s.age, value: netWorth(st) }];
   st.rngState = rng.state();
 
   // 12. Próximo ano ou fim

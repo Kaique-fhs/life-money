@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { brl, compound } from './money';
 import { newGame } from './state';
+import { comRenda } from './testFixtures';
 import type { GameState } from './types';
 import { annualDebtPayments, creditLimit, endYear, openYear, startGame } from './year';
 
@@ -16,7 +17,17 @@ describe('ciclo do ano', () => {
     expect(s.age).toBe(19); expect(s.year).toBe(2);
     expect(s.lastReport!.age).toBe(18);
     expect(s.lastReport!.happiness).toContainEqual({ label: 'Sem lazer no ano', delta: -5 });
-    expect(s.priceIndex).toBeCloseTo(1.045);
+    // O IPCA do ano 2 vem do sorteio da economia (Plano 3), não mais do IPCA fixo de 4,5%.
+    expect(s.priceIndex).toBeCloseTo(1 + s.economy.current.ipca);
+  });
+  it('o IPCA do ano corrige o índice de preços na abertura', () => {
+    const next = endYear(startGame('A', 'x', 1));
+    expect(next.priceIndex).toBeCloseTo(1 + next.economy.current.ipca);
+  });
+  it('o fluxo principal de rng consome o mesmo que antes no fim do ano', () => {
+    // Valor capturado no HEAD 2162248, antes da economia variável.
+    const RNG_ESPERADO = 2399460287;
+    expect(endYear(startGame('A', 'x', 1)).rngState).toBe(RNG_ESPERADO);
   });
   it('conta negativa dentro de limite zero leva à falência sem bens', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: -brl(1000) });
@@ -28,6 +39,18 @@ describe('ciclo do ano', () => {
     const s = endYear({ ...base, cash: -brl(10000), car: { tier: 'popular', value: 7500000 } });
     expect(s.gameOver).toBeNull(); expect(s.car).toBeNull();
     expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: carro', amount: 7500000 });
+  });
+  it('endYear com garantia: o limite inclui 70% da garantia e nada é vendido', () => {
+    // Conta -R$ 3.000: com os juros do cheque (8% ao mês, ano composto) fica perto de -R$ 7.600, acima do limite
+    // de R$ 2.500 e abaixo de R$ 9.500 (2.500 + 70% da garantia). Sem a garantia, venderia.
+    const s = endYear({
+      ...comRenda(-brl(3000)),
+      investments: { cdb: { value: brl(10000), cost: brl(10000), pledged: true } },
+      car: { tier: 'popular', value: 7500000 },
+    });
+    expect(s.gameOver).toBeNull();
+    expect(s.car).not.toBeNull();
+    expect(s.lastReport!.money.some((l) => l.label.startsWith('Venda forçada'))).toBe(false);
   });
   it('dois anos seguidos de esgotamento encerram o jogo', () => {
     const s = endYear({ ...startGame('Ana', '👩', 99), cash: brl(10000), happiness: 40, burnoutStreak: 1 });
@@ -73,10 +96,16 @@ describe('ciclo do ano', () => {
   it('venda forçada da casa a 80% vira aluguel econômico e evita a falência', () => {
     const base = startGame('Ana', '👩', 99);
     const valor = brl(300000);
-    const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor } });
-    expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(valor * 0.8) });
+    const s = endYear({ ...base, cash: -brl(10000), housing: { kind: 'propria', tier: 'economica', value: valor, cost: valor } });
+    expect(s.lastReport!.money).toContainEqual({ label: 'Venda forçada: casa', amount: Math.round(Math.round(valor * (1 + 0.045 - 0.01)) * 0.8) }); // a casa valoriza no marketClose, que roda antes
     expect(s.housing).toEqual({ kind: 'aluguel', tier: 'economica' });
     expect(s.gameOver).toBeNull();
+  });
+  it('com investimento, o extrato tem dividendos e o rng principal não muda', () => {
+    const base = startGame('Ana', '👩', 99);
+    const com = endYear({ ...base, investments: { aurora: { value: brl(10000), cost: brl(10000), pledged: false } } });
+    expect(com.lastReport!.money.some((l) => l.label === 'Dividendos de ações' && l.amount > 0)).toBe(true);
+    expect(com.rngState).toBe(endYear(base).rngState);
   });
   it('peakNetWorth sobe com o patrimônio e nunca desce', () => {
     const base = startGame('Ana', '👩', 99);

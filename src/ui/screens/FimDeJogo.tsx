@@ -5,11 +5,13 @@ import { netWorth } from '../../engine/state';
 import type { GameOverReason } from '../../engine/types';
 import { addEntry, entryFromGame } from '../../storage/rankings';
 import { Card } from '../components/Card';
+import { Grafico } from '../components/Grafico';
 import { useGame } from '../GameContext';
 import { ExtratoAno } from './ExtratoAno';
 
 const RANKED_KEY = 'lifemoney.ranked';
 const START_AGE = 18;
+const ACONTECIMENTOS = 10;
 
 const MOTIVO: Record<GameOverReason, string> = {
   morte: 'Faleceu',
@@ -44,6 +46,15 @@ export function FimDeJogo({ onShowRankings }: { onShowRankings?: () => void }) {
         <li><span>Anos vividos</span><span className="num">{over.age - START_AGE}</span></li>
         <li><span>Patrimônio máximo</span><span className="num">{formatBRL(pico)}</span></li>
         <li><span>Carreira</span><span>{careerName(state.career.current ?? 'sem_formacao')}</span></li>
+        <li><span>Independência financeira</span><span className="num">{state.fiAge === null ? 'Não atingida' : `${state.fiAge} anos`}</span></li>
+      </ul>
+      <h3>Patrimônio ao longo da vida</h3>
+      <Grafico pontos={state.netWorthHistory.map((p) => p.value)} rotulo="Patrimônio ao longo da vida" />
+      <h3>Principais acontecimentos</h3>
+      <ul className="lista diario">
+        {state.log.slice(-ACONTECIMENTOS).reverse().map((e, i) => (
+          <li key={i}><span><strong>{e.age} anos</strong> — {e.text}</span></li>
+        ))}
       </ul>
       {state.lastReport && (
         <>

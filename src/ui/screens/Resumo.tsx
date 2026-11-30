@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { ROTATIVO_JUROS_MES } from '../../config/bank';
 import { FELICIDADE_MINIMA_ANO } from '../../config/wellbeing';
+import { RETIRADA_SEGURA } from '../../config/retirement';
 import { closingProjection } from '../../engine/bank';
 import { compound, formatBRL, formatPct } from '../../engine/money';
+import { safeWithdrawal } from '../../engine/retirement';
+import { investedWealth } from '../../engine/state';
 import { annualDebtPayments, creditLimit, incomeOfYear } from '../../engine/year';
 import { previewHappiness } from '../../engine/wellbeing';
 import { Card } from '../components/Card';
 import { Money } from '../components/Money';
 import { useGame } from '../GameContext';
 import { ExtratoAno } from './ExtratoAno';
+import { FASE } from './investir/fases';
 
 const DIARIO_MAX = 30;
 
@@ -20,6 +24,7 @@ export function Resumo() {
   const p = closingProjection(state);
   const previa = previewHappiness(p.state, annualDebtPayments(p.state), incomeOfYear(state));
   const limite = creditLimit(state);
+  const { ipca, selic, phase } = state.economy.current;
   const diario = state.log.slice(-DIARIO_MAX).reverse();
 
   const fimDoAno = () => {
@@ -35,7 +40,13 @@ export function Resumo() {
           ))}
         </ul>
       </Card>
+      <Card title="Economia do ano">
+        <p>{`IPCA ${formatPct(ipca)} · Selic ${formatPct(selic)} · Fase ${FASE[phase]}`}</p>
+      </Card>
       <Card title="Prévia do fim do ano">
+        {state.retired && (
+          <p>{`Aposentado: vive de rendimentos. Retirada segura de ${formatPct(RETIRADA_SEGURA)} ao ano: ${formatBRL(safeWithdrawal(state))}.`}</p>
+        )}
         <p>Felicidade prevista: <span className="num">{previa}</span></p>
         <p>Saldo atual: <Money value={state.cash} /></p>
         <p>Saldo depois dos juros: <Money value={p.cashAfter} /></p>
@@ -44,7 +55,7 @@ export function Resumo() {
           <p role="status" className="neg">{`Risco de falência: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}, e seus bens não cobrem a diferença. Pague dívidas, venda bens ou corte gastos antes de fechar o ano.`}</p>
         )}
         {!p.bankrupt && p.forcedSale && (
-          <p role="status" className="neg">{`Venda forçada: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}. O banco vai vender seu carro ou sua casa.`}</p>
+          <p role="status" className="neg">{`Venda forçada: com os juros, sua conta fecha o ano em ${formatBRL(p.cashAfter)}, além do limite de ${formatBRL(p.limit)}. ${investedWealth(state) > 0 ? 'O banco vai vender seus investimentos e bens.' : 'O banco vai vender seu carro ou sua casa.'}`}</p>
         )}
         {!p.bankrupt && !p.forcedSale && p.cashAfter < 0 && (
           <p role="status" className="neg">{`Conta negativa: você pagará juros do cheque especial (${formatPct(compound(state.bank.overdraftRate, 12))} ao ano).`}</p>

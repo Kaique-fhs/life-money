@@ -1,4 +1,4 @@
-import { SELIC_FIXA, EMPRESTIMO, FINANCIAMENTO } from '../config/bank';
+import { EMPRESTIMO, FINANCIAMENTO } from '../config/bank';
 import { CASA_PRECO } from '../config/lifestyle';
 import { incomeOfYear, pay, type Result } from './bank';
 import { annuityPayment, formatBRL, formatPct, type Cents } from './money';
@@ -7,8 +7,8 @@ import type { Debt, GameState, Tier4 } from './types';
 
 const fail = (error: string): Result => ({ ok: false, error });
 
-export const loanRate = (): number => SELIC_FIXA + EMPRESTIMO.spread;
-export const mortgageRate = (): number => SELIC_FIXA + FINANCIAMENTO.spread;
+export const loanRate = (s: GameState): number => s.economy.current.selic + EMPRESTIMO.spread;
+export const mortgageRate = (s: GameState): number => s.economy.current.selic + FINANCIAMENTO.spread;
 
 // Primeira parcela do SAC: amortização constante mais juros sobre o saldo inteiro.
 export function firstSacPayment(principal: Cents, rate: number, years: number): Cents {
@@ -29,7 +29,7 @@ export function annualDebtPayments(s: GameState): Cents {
 export function maxLoan(s: GameState, years: number): Cents {
   const folga = Math.round(EMPRESTIMO.fracaoRendaMax * incomeOfYear(s)) - annualDebtPayments(s);
   if (folga <= 0) return 0;
-  const r = loanRate();
+  const r = loanRate(s);
   return Math.floor((folga * (1 - (1 + r) ** -years)) / r);
 }
 
@@ -41,8 +41,8 @@ export function takeLoan(s: GameState, amount: Cents, years: number): Result {
   const max = maxLoan(s, years);
   if (amount > max) return fail(`Valor acima do disponível: ${formatBRL(max)}.`);
   const debt: Debt = {
-    id: `d${s.bank.nextDebtId}`, kind: 'pessoal', label: 'Empréstimo pessoal', principal: amount, annualRate: loanRate(),
-    yearsLeft: years, annualPayment: annuityPayment(amount, loanRate(), years), carencia: false, system: 'price',
+    id: `d${s.bank.nextDebtId}`, kind: 'pessoal', label: 'Empréstimo pessoal', principal: amount, annualRate: loanRate(s),
+    yearsLeft: years, annualPayment: annuityPayment(amount, loanRate(s), years), carencia: false, system: 'price',
   };
   return {
     ok: true,
@@ -69,19 +69,19 @@ export function financeHouse(s: GameState, tier: Tier4, downPayment: Cents, year
   const financiado = valor - downPayment;
   if (
     financiado > 0 &&
-    firstSacPayment(financiado, mortgageRate(), years) > Math.round(FINANCIAMENTO.fracaoRendaMax * incomeOfYear(s))
+    firstSacPayment(financiado, mortgageRate(s), years) > Math.round(FINANCIAMENTO.fracaoRendaMax * incomeOfYear(s))
   ) {
     return fail(`Parcela acima de ${formatPct(FINANCIAMENTO.fracaoRendaMax)} da renda.`);
   }
   const debts: Debt[] = financiado > 0
     ? [...s.debts, {
       id: `d${s.bank.nextDebtId}`, kind: 'imobiliario', label: 'Financiamento imobiliário', principal: financiado,
-      annualRate: mortgageRate(), yearsLeft: years, annualPayment: 0, carencia: false, system: 'sac',
+      annualRate: mortgageRate(s), yearsLeft: years, annualPayment: 0, carencia: false, system: 'sac',
     }]
     : s.debts;
   const nextDebtId = financiado > 0 ? s.bank.nextDebtId + 1 : s.bank.nextDebtId;
   return pay(s, `Entrada: casa ${tier}`, downPayment, 'conta', {
-    housing: { kind: 'propria', tier, value: valor }, debts, bank: { ...s.bank, nextDebtId },
+    housing: { kind: 'propria', tier, value: valor, cost: valor }, debts, bank: { ...s.bank, nextDebtId },
   });
 }
 
