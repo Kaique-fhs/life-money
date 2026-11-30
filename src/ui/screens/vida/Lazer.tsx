@@ -18,7 +18,7 @@ export function Lazer() {
       resumo="Qualquer lazer no ano evita a perda de felicidade por ficar sem lazer. Cada um pode ser feito uma vez por ano."
       regra="Lazer dá felicidade e um pouco de saúde. Os extras rendem menos a cada ano seguido. Passar o ano sem nenhum lazer tira felicidade."
     >
-      <div className="lista">
+      <div className="grade-botoes">
         {IDS.map((id) => {
           const feito = state.leisureThisYear.includes(id);
           const l = LAZER[id];
@@ -30,7 +30,8 @@ export function Lazer() {
               aria-pressed={feito}
               onClick={() => dispatch({ type: 'DO_LEISURE', id, pay: forma })}
             >
-              {`${l.nome} · ${formatBRL(price(l.custo, state))} · +${l.felicidade}${feito ? ' · feito' : ''}`}
+              <span className="botao-nome">{l.nome}</span>
+              <span className="botao-fatos">{`${formatBRL(price(l.custo, state))} · +${l.felicidade} 😊${feito ? ' · feito ✓' : ''}`}</span>
             </button>
           );
         })}

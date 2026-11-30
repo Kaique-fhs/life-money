@@ -2,6 +2,7 @@ import { META_INDEPENDENCIA, RETIRADA_SEGURA } from '../../../config/retirement'
 import { formatBRL, formatPct } from '../../../engine/money';
 import { fiTarget, safeWithdrawal } from '../../../engine/retirement';
 import { investedWealth } from '../../../engine/state';
+import { Numeros } from '../../components/Numeros';
 import { useGame } from '../../GameContext';
 import { Secao } from '../vida/Secao';
 
@@ -14,12 +15,18 @@ export function Independencia() {
   return (
     <Secao
       titulo="Independência financeira"
-      resumo={`Investido ${formatBRL(investido)} de uma meta de ${formatBRL(meta)}.`}
+      resumo="Quando o investido cobrir a meta, você pode parar de trabalhar."
       regra={`Você é independente quando o investido cobre a meta (${META_INDEPENDENCIA}× as despesas anuais que você terá aposentado). A retirada segura é de ${formatPct(RETIRADA_SEGURA)} ao ano sobre o investido.`}
     >
-      <label htmlFor="progresso-fi">Progresso até a meta</label>
+      <Numeros
+        itens={[
+          { rotulo: 'Investido', valor: <span className="num">{formatBRL(investido)}</span> },
+          { rotulo: 'Meta', valor: <span className="num">{formatBRL(meta)}</span> },
+          { rotulo: `Retirada segura (${formatPct(RETIRADA_SEGURA)}/ano)`, valor: <span className="num">{formatBRL(safeWithdrawal(state))}</span> },
+        ]}
+      />
+      <label htmlFor="progresso-fi" className="rotulo">{`Progresso até a meta: ${formatPct(Math.min(investido / max, 1))}`}</label>
       <progress id="progresso-fi" max={max} value={Math.min(investido, max)} />
-      <p>{`Retirada segura de ${formatPct(RETIRADA_SEGURA)}: ${formatBRL(safeWithdrawal(state))} por ano.`}</p>
       {state.fiAge !== null && !state.retired && (
         <>
           <p>{`Com a independência, você pode parar de trabalhar e viver da retirada de ${formatPct(RETIRADA_SEGURA)} ao ano.`}</p>

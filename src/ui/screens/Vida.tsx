@@ -1,40 +1,72 @@
 import { useState } from 'react';
-import { Modal } from '../components/Modal';
+import { LAZER } from '../../config/lifestyle';
+import { careerName } from '../../engine/careers';
+import { INSURANCE_IDS } from '../../engine/insurance';
+import { Grade, type ItemMenu } from '../components/Submenu';
+import { useGame } from '../GameContext';
 import { Carreiras } from './Carreiras';
-import { Aprendizado } from './vida/Aprendizado';
 import { Assinaturas } from './vida/Assinaturas';
-import { EstadoCarreira } from './vida/EstadoCarreira';
 import { Familia } from './vida/Familia';
-import { Influenciador } from './vida/Influenciador';
 import { Lazer } from './vida/Lazer';
 import { Moradia } from './vida/Moradia';
 import { EscolhaPagamento, FormaPagamentoProvider } from './vida/pagamento';
-import { Secao } from './vida/Secao';
 import { Seguros } from './vida/Seguros';
+import { NOME_CARRO, NOME_TIER } from './vida/textos';
 import { Transporte } from './vida/Transporte';
 
+type Assunto = 'carreira' | 'moradia' | 'familia' | 'transporte' | 'lazer' | 'assinaturas' | 'seguros';
+
+// Assuntos em que dá para pagar algo: mostram a escolha conta/cartão.
+const PAGA: Assunto[] = ['carreira', 'transporte', 'lazer', 'assinaturas'];
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 export function Vida() {
-  const [carreiras, setCarreiras] = useState(false);
+  const { state } = useGame();
+  const [aberto, setAberto] = useState<Assunto | null>(null);
+  if (!state) return null;
+
+  const { current, job } = state.career;
+  const { partner, children } = state.family;
+  const h = state.housing;
+  const lazeres = state.leisureThisYear.length;
+  const assinaturas = Object.values(state.subscriptions).filter(Boolean).length;
+  const seguros = INSURANCE_IDS.filter((id) => state.insurance[id]).length;
+
+  const itens: ItemMenu<Assunto>[] = [
+    {
+      id: 'carreira', icone: '💼', titulo: 'Carreira e estudo',
+      status: state.retired ? 'Aposentado' : job !== 'none' && current ? careerName(current) : 'Sem emprego',
+    },
+    {
+      id: 'moradia', icone: '🏠', titulo: 'Moradia',
+      status: h.kind === 'pais' ? 'Com os pais' : h.kind === 'aluguel' ? `Aluguel ${NOME_TIER[h.tier]}` : `Casa ${NOME_TIER[h.tier]}`,
+    },
+    {
+      id: 'familia', icone: '👨‍👩‍👧', titulo: 'Família',
+      status: [
+        partner ? (partner.stage === 'casado' ? 'Casado(a)' : 'Namorando') : 'Solteiro(a)',
+        children.length > 0 ? plural(children.length, 'filho', 'filhos') : null,
+      ].filter(Boolean).join(' · '),
+    },
+    { id: 'transporte', icone: '🚗', titulo: 'Transporte', status: state.car ? `Carro ${NOME_CARRO[state.car.tier]}` : 'Transporte público' },
+    { id: 'lazer', icone: '🎉', titulo: 'Lazer do ano', status: lazeres === 0 ? 'Nenhum ainda' : `${lazeres} de ${Object.keys(LAZER).length} feitos` },
+    { id: 'assinaturas', icone: '📺', titulo: 'Assinaturas', status: assinaturas === 0 ? 'Nenhuma ligada' : plural(assinaturas, 'ligada', 'ligadas') },
+    { id: 'seguros', icone: '🛡️', titulo: 'Seguros', status: seguros === 0 ? 'Nenhum contratado' : plural(seguros, 'contratado', 'contratados') },
+  ];
+
   return (
     <FormaPagamentoProvider>
-      <EscolhaPagamento />
-      <Secao
-        titulo="Carreira e estudo"
-        resumo="Estude para abrir carreiras melhores ou aceite um emprego agora."
-        regra="Cursos públicos exigem vestibular (o cursinho aumenta a chance); cursos particulares cobram mensalidade, com FIES opcional. Estudar e trabalhar em meio período alonga o curso e paga meio salário mínimo."
-      >
-        <EstadoCarreira />
-        <button type="button" className="btn" onClick={() => setCarreiras(true)}>Ver carreiras</button>
-      </Secao>
-      <Aprendizado />
-      <Moradia />
-      <Familia />
-      <Transporte />
-      <Lazer />
-      <Assinaturas />
-      <Seguros />
-      <Influenciador />
-      {carreiras && <Modal title="Carreiras" onClose={() => setCarreiras(false)}><Carreiras /></Modal>}
+      <Grade rotulo="Vida" itens={itens} aberto={aberto} onAbrir={setAberto}>
+        {aberto && PAGA.includes(aberto) && <EscolhaPagamento />}
+        {aberto === 'carreira' && <Carreiras />}
+        {aberto === 'moradia' && <Moradia />}
+        {aberto === 'familia' && <Familia />}
+        {aberto === 'transporte' && <Transporte />}
+        {aberto === 'lazer' && <Lazer />}
+        {aberto === 'assinaturas' && <Assinaturas />}
+        {aberto === 'seguros' && <Seguros />}
+      </Grade>
     </FormaPagamentoProvider>
   );
 }

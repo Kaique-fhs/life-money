@@ -115,3 +115,170 @@ input[type='text'], select { min-height: 44px; font-size: 1rem; max-width: 100%;
 .selo { background: var(--amarelo); color: #1E2430; border-radius: 12px; padding: 2px 8px; font-size: .8rem; font-weight: 700; }
 .grafico { color: var(--texto-suave); display: block; }
 progress { width: 100%; height: 20px; }
+
+/* Submenus: grade de atalhos (Vida) e sub-abas (Banco, Investir, tipos de ativo). */
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px; }
+.atalho {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: var(--card); color: var(--texto); border: 2px solid transparent; border-radius: 20px; padding: 12px 14px; min-height: 96px;
+}
+.atalho:hover { border-color: var(--amarelo); }
+.atalho-icone { font-size: 1.6rem; line-height: 1; margin-bottom: 4px; }
+.atalho-titulo { font-weight: 700; }
+.atalho-status { font-size: .85rem; color: var(--texto-suave); }
+.assunto-topo { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; }
+.assunto-titulo { margin: 0; font-size: 1.2rem; }
+.voltar { background: none; border: 1px solid var(--amarelo); color: var(--amarelo); border-radius: 20px; padding: 4px 14px; flex: none; }
+.subabas { flex-wrap: nowrap; overflow-x: auto; margin: 12px 12px 0; padding-bottom: 4px; scrollbar-width: thin; }
+.subabas [role='tab'] { flex: none; white-space: nowrap; }
+.card .subabas { margin: 0 0 8px; }
+
+/* Resumo da seção com o botão de regra redondo ao lado. */
+.secao-resumo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; color: var(--texto-suave); }
+.ajuda {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--amarelo);
+  background: #fff; color: var(--texto); font-weight: 700;
+}
+
+/* Opção escolhível: nome, números em etiquetas e a ação. */
+.opcoes { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.opcao {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  background: #fff; border: 1px solid #0002; border-radius: 16px; padding: 10px 12px;
+}
+.opcao-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 180px; }
+.opcao-acao { flex: none; }
+.fatos { display: flex; flex-wrap: wrap; gap: 4px; }
+.fato { background: #0000000d; border-radius: 10px; padding: 2px 8px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.nota { color: var(--texto-suave); font-size: .85rem; }
+.lista-seguros li { flex-direction: column; align-items: flex-start; gap: 4px; }
+
+/* Botões em grade (lazer): nome em cima, números embaixo. */
+.grade-botoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.grade-botoes .btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-radius: 16px; padding: 8px 12px; }
+.grade-botoes .btn[aria-pressed='true'] { background: var(--verde-sobre-claro); color: #fff; }
+.botao-fatos { font-weight: 400; font-size: .85rem; }
+
+/* ===== Apresentação geral: largura contida, colunas na tela larga, hierarquia de texto ===== */
+.painel-dentro, .conteudo { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.conteudo { padding: 8px 12px 96px; }
+.painel { padding: 8px 12px 10px; }
+.painel-ano { margin: 0; font-size: 1rem; }
+.painel-grade { gap: 6px; margin-top: 6px; }
+.painel-item { padding: 6px 12px; border-radius: 14px; }
+.painel .money, .painel .num { font-size: clamp(1.05rem, 4.5vw, 1.35rem); }
+.painel-linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: .9rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
+  background: #ffffff14; color: var(--tab-texto); border: 1px solid #ffffff2e; border-radius: 999px; padding: 4px 12px;
+  font-size: .9rem;
+}
+button.chip:hover { border-color: var(--amarelo); }
+.chip-sobra .money { font-size: 1rem; }
+@media (min-width: 720px) {
+  .painel-grade { grid-template-columns: repeat(4, 1fr); }
+}
+.tabbar { justify-content: center; }
+.tabbar button { max-width: 180px; }
+
+/* Cartões e títulos */
+.card { border-radius: 18px; padding: 16px 18px; margin: 12px 0; }
+.card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.card h3 { margin: 16px 0 6px; font-size: 1rem; }
+.card p { line-height: 1.45; }
+.secao-resumo { font-size: .95rem; margin: 0 0 12px; align-items: center; }
+.ajuda { width: 36px; height: 36px; min-height: 36px; font-size: .95rem; }
+
+/* Duas colunas na tela larga (Resumo, Fim de jogo) */
+.colunas { display: grid; gap: 0 16px; }
+@media (min-width: 900px) {
+  .colunas { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* Blocos de número */
+.numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.numero { background: #fff; border: 1px solid #0000001a; border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.numero dt { font-size: .8rem; color: var(--texto-suave); margin-bottom: 2px; }
+.numero dd { margin: 0; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.numero.destaque { border-color: var(--amarelo); }
+
+/* Avisos */
+.alerta {
+  background: #FDECEC; color: var(--vermelho-sobre-claro); border-left: 4px solid var(--vermelho-sobre-claro);
+  border-radius: 10px; padding: 8px 12px; margin: 8px 0;
+}
+.alerta::before { content: '⚠️ '; }
+.faixa { background: var(--amarelo); color: #1E2430; border-radius: 14px; padding: 10px 16px; margin: 12px 0 0; font-weight: 700; }
+.faixa-clara { background: #FFF4D6; border-radius: 10px; padding: 8px 12px; }
+.vazio { color: var(--texto-suave); }
+
+/* Linha do tempo (diário) */
+.linha-tempo { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+.linha-tempo li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 4px 0; align-items: baseline; }
+.linha-tempo li.novo-ano { border-top: 1px solid #0000001a; padding-top: 8px; margin-top: 4px; }
+.linha-tempo li:first-child { border-top: 0; margin-top: 0; }
+.idade { font-size: .8rem; font-weight: 700; background: #1E2430; color: var(--amarelo); border-radius: 999px; padding: 2px 8px; text-align: center; white-space: nowrap; }
+.idade.repete { visibility: hidden; }
+
+/* Botões */
+.btn-sec { background: transparent; color: var(--texto); border: 2px solid #1E24304d; font-weight: 600; }
+.acoes, .acoes-fim { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.acoes-fim .btn-sec { color: var(--tab-texto); border-color: #ffffff66; }
+.btn-grande { width: 100%; margin: 12px 0 0; }
+
+/* Opções em grade de cartões na tela larga */
+.opcoes { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.opcao { flex-direction: column; align-items: stretch; }
+.opcao-texto { flex: 1 1 auto; }
+.opcao-acao .btn { width: 100%; }
+.lista-bloco { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.lista-bloco li { background: #fff; border: 1px solid #0002; border-radius: 16px; padding: 12px; }
+
+/* Cartões de acontecimento */
+.cartoes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.cartao { background: #fff; border: 1px solid #0002; border-top: 4px solid var(--amarelo); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.cartao.imprevisto { border-top-color: var(--vermelho-sobre-claro); }
+.cartao.oportunidade { border-top-color: var(--verde-sobre-claro); }
+.cartao p { margin: 0; }
+.cartao.resolvido { border-top-color: #0003; }
+.cartao-titulo { font-size: 1.05rem; }
+.selo-tipo { font-size: .75rem; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .03em; }
+.rodape-card { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+
+/* Fim de jogo */
+.fim-topo { display: flex; align-items: center; gap: 14px; }
+.fim-topo h2 { margin: 0; }
+.fim-icone { font-size: 2.4rem; }
+.fim-motivo { margin: 2px 0 0; font-size: 1.05rem; font-weight: 600; color: var(--vermelho-sobre-claro); }
+
+/* Grade e sub-abas encostam na largura do conteúdo */
+.grade { margin: 12px 0; }
+.subabas { margin: 12px 0 0; }
+.assunto-topo { margin: 8px 0 0; }
+.faixa::before { content: '🎲 '; }
+/* Blocos de número: 2 por linha no cartão estreito; lado a lado quando o cartão é largo. */
+.card { container-type: inline-size; }
+.numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 640px) {
+  .numeros { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+/* Carreiras: cartões lado a lado; cada curso numa caixa própria. */
+.grade-cartoes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; margin-top: 12px; }
+.grade-cartoes > .card { margin: 0; }
+.curso { background: #fff; border: 1px solid #0002; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.curso p { margin: 4px 0; }
+.curso-titulo { font-weight: 700; }
+.curso label { padding: 4px 0; min-height: 40px; }
+.fato-ok { background: var(--verde-sobre-claro); color: #fff; }
+.escolha-pagamento { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.escolha-pagamento > div { display: flex; gap: 6px; }
+.escolha-pagamento p { margin: 0; font-size: .9rem; }
+.estado { margin: 4px 0 8px; } .estado .fato { font-size: .95rem; padding: 4px 10px; }
+.grade-cartoes .numero dd { font-size: 1rem; white-space: nowrap; overflow-wrap: normal; }
+
+/* Carreira: visão geral das profissões para escolher qual seguir. */
+.perfis { list-style: none; padding: 0; margin: 0; }
+.perfil { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; }
+.perfil h3 { margin: 0; font-size: 1.1rem; }
+.perfil p { margin: 0; }
+.perfil .btn { margin-top: auto; align-self: flex-start; }
