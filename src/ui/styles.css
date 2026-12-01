@@ -421,3 +421,14 @@ button.chip:hover { border-color: var(--amarelo); }
   .topico-cab { flex-wrap: wrap; }
   .topico-resumo { flex-basis: 100%; text-align: left; order: 3; }
 }
+
+/* Árvore de capacitação: nós ligados por uma linha vertical. */
+.opcoes.arvore { grid-template-columns: 1fr; gap: 12px; }
+.arvore > .opcao { position: relative; }
+.arvore > .opcao + .opcao::before {
+  content: ''; position: absolute; left: 22px; top: -12px; height: 12px; border-left: 3px solid var(--superficie-borda);
+}
+.no-estado { display: inline-block; font-weight: 800; font-size: .85rem; padding: 4px 10px; border-radius: 10px; white-space: nowrap; }
+.no-feito { background: var(--verde); color: #0B1A12; }
+.no-andamento { background: var(--amarelo); color: var(--texto-sobre-amarelo); }
+.no-bloqueado { background: var(--superficie); color: var(--texto-suave); border: 2px solid var(--superficie-borda); }
